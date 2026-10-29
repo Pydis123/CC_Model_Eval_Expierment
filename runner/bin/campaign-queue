@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# Run several campaigns one after another, unattended, in the foreground.
+#
+#   runner/bin/campaign-queue [<queue-file>] [--dry-run]
+#
+# The queue file (default: campaign-queue.txt at the repo root) has one campaign
+# per line: the name followed by its pin flags, exactly as runner/bin/campaign
+# takes them. Blank lines and lines starting with # are skipped.
+#
+# For each line, in order:
+#   1. runner/bin/campaign <name> <pins>   (init if needed, pin, preflight)
+#   2. php runner/bin/cli run-all           in the FOREGROUND, so this script
+#      waits; run-all itself waits out rate-limit windows and offline spells
+#   3. when run-all returns, read the campaign's state file:
+#        remaining_runs empty  -> campaign complete, continue
+#        remaining_runs left   -> run-all stopped early (PAUSE, circuit breaker,
+#                                 model swap); the queue stops here and says why
+#
+# A campaign whose state file already has no remaining runs is skipped, so the
+# queue can be re-run after a stop and picks up where it left off.
+# runner/bin/pause still works: it stops the current campaign after its current
+# run, and the queue stops with it.
+#
+# Start it in a terminal you can leave alone, e.g.:
+#   nohup runner/bin/campaign-queue >> results/campaign-queue.log 2>&1 &
+# or just run it in a terminal tab and walk away. A macOS notification is
+# posted when the queue finishes or stops.
+set -uo pipefail
+
+cd "$(dirname "$0")/../.."
+
+QUEUE="campaign-queue.txt"
+DRY=0
+for arg in "$@"; do
+  case "$arg" in
+    --dry-run) DRY=1 ;;
+    -*) echo "unknown flag: $arg" >&2; exit 2 ;;
+    *) QUEUE="$arg" ;;
+  esac
+done
+[[ -f "$QUEUE" ]] || { echo "queue file $QUEUE not found" >&2; exit 2; }
+
+export PATH="$HOME/.local/bin:$PATH"
+
+remaining() { # <state-file> -> number of remaining runs (or 'missing')
+  php -r '$s=@json_decode((string)@file_get_contents($argv[1]),true); echo is_array($s)?count($s["remaining_runs"]??[]):"missing";' "$1"
+}
+completed() {
+  php -r '$s=@json_decode((string)@file_get_contents($argv[1]),true); echo is_array($s)?count($s["completed_runs"]??[]):0;' "$1"
+}
+notify() { # <title> <message>
+  if command -v osascript >/dev/null 2>&1; then
+    osascript -e "display notification \"$2\" with title \"$1\"" >/dev/null 2>&1 || true
+  fi
+}
+stamp() { date -u +%FT%TZ; }
+
+if [[ -f results/run-all.pid ]] && kill -0 "$(cat results/run-all.pid)" 2>/dev/null; then
+  echo "run-all already running (pid $(cat results/run-all.pid)); refusing to start a queue." >&2
+  exit 1
+fi
+
+echo "== campaign queue $QUEUE started $(stamp) =="
+STATUS=0
+while IFS= read -r line || [[ -n "$line" ]]; do
+  line="${line%%#*}"
+  line="$(echo "$line" | xargs 2>/dev/null || true)"
+  [[ -z "$line" ]] && continue
+  # shellcheck disable=SC2206
+  parts=($line)
+  name="${parts[0]}"
+  pins=("${parts[@]:1}")
+  state="state-${name}.json"
+  log="results/run-all-${name}.log"
+
+  echo
+  echo "---- $name  $(stamp) ----"
+  if [[ -f "$state" && "$(remaining "$state")" == "0" ]]; then
+    echo "already complete ($(completed "$state") runs); skipping."
+    continue
+  fi
+
+  if ! runner/bin/campaign "$name" "${pins[@]}"; then
+    echo "SETUP FAILED for $name (preflight or pinning); queue stopped." >&2
+    STATUS=1
+    break
+  fi
+
+  if [[ $DRY -eq 1 ]]; then
+    echo "dry run: would start run-all for $name ($(remaining "$state") runs queued)."
+    continue
+  fi
+
+  # shellcheck disable=SC1091
+  source results/current-campaign.env
+  echo "run-all starting; log: $log  ($(remaining "$state") runs queued)"
+  php runner/bin/cli run-all >> "$log" 2>&1 &
+  pid=$!
+  echo "$pid" > results/run-all.pid
+  wait "$pid"
+  rc=$?
+  rm -f results/run-all.pid
+
+  left="$(remaining "$state")"
+  echo "run-all exited rc=$rc at $(stamp); completed $(completed "$state"), remaining $left"
+  if [[ "$left" == "0" ]]; then
+    echo "$name complete."
+    continue
+  fi
+
+  case "$rc" in
+    0)  reason="stopped cleanly with runs left (PAUSE sentinel? see $log)";;
+    10) reason="circuit breaker: 5 consecutive unexpected errors (see $log)";;
+    11) reason="suspected silent model swap (see $log)";;
+    *)  reason="exit code $rc (see $log)";;
+  esac
+  echo "QUEUE STOPPED at $name: $reason" >&2
+  STATUS=1
+  break
+done < "$QUEUE"
+
+echo
+if [[ $STATUS -eq 0 ]]; then
+  echo "== queue finished $(stamp) =="
+  notify "LLM dispatch" "Campaign queue finished."
+else
+  echo "== queue stopped $(stamp) =="
+  notify "LLM dispatch" "Campaign queue STOPPED - check the log."
+fi
+exit $STATUS

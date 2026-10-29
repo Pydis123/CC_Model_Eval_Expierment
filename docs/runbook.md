@@ -38,6 +38,25 @@ wrapper makes the safe path the default path.
    Never edit a results file by hand. Then update the public docs in the same
    session per `CLAUDE.md`.
 
+## Unattended: several campaigns in a row
+
+`runner/bin/campaign-queue` runs the campaigns listed in `campaign-queue.txt`
+one after another in the foreground, waiting for each `run-all` to finish
+(rate-limit windows and offline spells are waited out by `run-all` itself).
+Start it in a terminal tab and walk away:
+
+```bash
+runner/bin/campaign-queue                       # or:
+nohup runner/bin/campaign-queue >> results/campaign-queue.log 2>&1 &
+```
+
+It stops, with the reason, if a campaign ends with runs left (PAUSE, the
+5-error circuit breaker, a suspected model swap) or a preflight fails; re-run
+it afterwards and it skips what is already complete. `runner/bin/pause` still
+works — it stops the current campaign after its current run, and the queue
+stops with it. A macOS notification is posted when the queue finishes or
+stops. `--dry-run` does setup + preflight for every line without dispatching.
+
 ## Judge calibration (before publishing a findings-task result)
 
 ```bash

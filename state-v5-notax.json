@@ -1,0 +1,225 @@
+{
+    "schema_version": 1,
+    "experiment_started_at": null,
+    "pinned_models": {
+        "haiku55": "claude-haiku-5-5",
+        "sonnet55": "claude-sonnet-5-5",
+        "opus55": "claude-opus-5-5"
+    },
+    "next_run_idx": 0,
+    "completed_runs": [],
+    "remaining_runs": [
+        {
+            "run_id": "ab75d433bd86",
+            "task_id": "101-plan-review-notax",
+            "model_tier": "haiku55",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "4fab33bdef1d",
+            "task_id": "101-plan-review-notax",
+            "model_tier": "opus55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "88db547f3865",
+            "task_id": "101-plan-review-notax",
+            "model_tier": "opus55",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "ab4ade8f1394",
+            "task_id": "101-plan-review-notax",
+            "model_tier": "haiku55",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "b5aabee4ee40",
+            "task_id": "101-plan-review-notax",
+            "model_tier": "haiku55",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "41224113d8e0",
+            "task_id": "101-plan-review-notax",
+            "model_tier": "sonnet55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "4e3f47722fb4",
+            "task_id": "101-plan-review-notax",
+            "model_tier": "sonnet55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "0ac38e5be51b",
+            "task_id": "101-plan-review-notax",
+            "model_tier": "sonnet55",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "eb7fda80f204",
+            "task_id": "101-plan-review-notax",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "076d6a7c2db5",
+            "task_id": "101-plan-review-notax",
+            "model_tier": "sonnet55",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "02be88666fc4",
+            "task_id": "101-plan-review-notax",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "08d901609692",
+            "task_id": "101-plan-review-notax",
+            "model_tier": "opus55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "0069bc48c1b4",
+            "task_id": "101-plan-review-notax",
+            "model_tier": "sonnet55",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "7f032e7a8099",
+            "task_id": "101-plan-review-notax",
+            "model_tier": "opus55",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "12db5b717038",
+            "task_id": "101-plan-review-notax",
+            "model_tier": "opus55",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "ce0f8af43bf2",
+            "task_id": "103-code-review-notax",
+            "model_tier": "opus55",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "219ba16dad24",
+            "task_id": "103-code-review-notax",
+            "model_tier": "haiku55",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "6c3e764bf2f3",
+            "task_id": "103-code-review-notax",
+            "model_tier": "haiku55",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "b16af6b49e5b",
+            "task_id": "103-code-review-notax",
+            "model_tier": "sonnet55",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "2a6d04995538",
+            "task_id": "103-code-review-notax",
+            "model_tier": "sonnet55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "447282c88c2c",
+            "task_id": "103-code-review-notax",
+            "model_tier": "opus55",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "ce0cf0a950df",
+            "task_id": "103-code-review-notax",
+            "model_tier": "sonnet55",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "e57f04e446e6",
+            "task_id": "103-code-review-notax",
+            "model_tier": "opus55",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "2eaaa11290c2",
+            "task_id": "103-code-review-notax",
+            "model_tier": "opus55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "6ef7443e69d1",
+            "task_id": "103-code-review-notax",
+            "model_tier": "sonnet55",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "21028209c93e",
+            "task_id": "103-code-review-notax",
+            "model_tier": "haiku55",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "98255a1f8106",
+            "task_id": "103-code-review-notax",
+            "model_tier": "opus55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "ab4de59533ab",
+            "task_id": "103-code-review-notax",
+            "model_tier": "sonnet55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "8e9db77e1e90",
+            "task_id": "103-code-review-notax",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "4220865d46ee",
+            "task_id": "103-code-review-notax",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": null
+        }
+    ],
+    "current_session_tokens_est": 0,
+    "current_session_started_at": null
+}

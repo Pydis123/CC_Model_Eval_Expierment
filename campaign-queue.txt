@@ -1,0 +1,9 @@
+# Campaigns for runner/bin/campaign-queue, one per line: <name> <pin flags>.
+# Run top to bottom, unattended. Re-running skips campaigns already complete.
+# Order: 102 data first (feeds judge calibration, P8), then the ablation,
+# then the regression smoke, then the Fable canary.
+
+v5-effort      --haiku55high=claude-haiku-5-5 --sonnet55med=claude-sonnet-5-5 --opus55high=claude-opus-5-5
+v5-notax       --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5
+v5-regression  --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5
+v5-canary      --fable51=claude-fable-5-1

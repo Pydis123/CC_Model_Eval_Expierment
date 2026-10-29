@@ -1,0 +1,350 @@
+{
+    "schema_version": 1,
+    "experiment_started_at": null,
+    "pinned_models": {
+        "haiku55": "claude-haiku-5-5",
+        "sonnet55": "claude-sonnet-5-5"
+    },
+    "next_run_idx": 0,
+    "completed_runs": [],
+    "remaining_runs": [
+        {
+            "run_id": "d7d81612c9cb",
+            "task_id": "001-i18n-status-flik",
+            "model_tier": "sonnet55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "239010faaea8",
+            "task_id": "001-i18n-status-flik",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "9ea67dc5a436",
+            "task_id": "001-i18n-status-flik",
+            "model_tier": "sonnet55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "2b6206363d0f",
+            "task_id": "001-i18n-status-flik",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "82e34bca84f4",
+            "task_id": "002-crud-ticket-tag",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "8eccd2d72e64",
+            "task_id": "002-crud-ticket-tag",
+            "model_tier": "sonnet55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "35807892b030",
+            "task_id": "002-crud-ticket-tag",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "37feb74bcda0",
+            "task_id": "002-crud-ticket-tag",
+            "model_tier": "sonnet55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "870078baaa91",
+            "task_id": "003-n-plus-one-fix",
+            "model_tier": "sonnet55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "903820687be1",
+            "task_id": "003-n-plus-one-fix",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "201b3070b1af",
+            "task_id": "003-n-plus-one-fix",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "f23fa558f107",
+            "task_id": "003-n-plus-one-fix",
+            "model_tier": "sonnet55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "c4448fcd24db",
+            "task_id": "004-sla-deadline-migration",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "b8a95800bdbd",
+            "task_id": "004-sla-deadline-migration",
+            "model_tier": "sonnet55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "d1046a929b94",
+            "task_id": "004-sla-deadline-migration",
+            "model_tier": "sonnet55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "ee6ab0073f5f",
+            "task_id": "004-sla-deadline-migration",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "b78e50ac1377",
+            "task_id": "005-state-service-refactor",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "d14bdd32e08c",
+            "task_id": "005-state-service-refactor",
+            "model_tier": "sonnet55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "afad766cdeaf",
+            "task_id": "005-state-service-refactor",
+            "model_tier": "sonnet55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "39e85e85c53f",
+            "task_id": "005-state-service-refactor",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "70fff22e2244",
+            "task_id": "006-intermittent-test-bugfix",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "b9321ee57c26",
+            "task_id": "006-intermittent-test-bugfix",
+            "model_tier": "sonnet55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "4f704affba55",
+            "task_id": "006-intermittent-test-bugfix",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "7228b86a0c91",
+            "task_id": "006-intermittent-test-bugfix",
+            "model_tier": "sonnet55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "089d1f010cf6",
+            "task_id": "007-batch-close-rbac",
+            "model_tier": "sonnet55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "8f30b91d1964",
+            "task_id": "007-batch-close-rbac",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "269cf93936bc",
+            "task_id": "007-batch-close-rbac",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "d070c4c69ac8",
+            "task_id": "007-batch-close-rbac",
+            "model_tier": "sonnet55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "459a1c1e19a5",
+            "task_id": "008-comment-composer-alpine",
+            "model_tier": "sonnet55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "ddb6d8d6d0f5",
+            "task_id": "008-comment-composer-alpine",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "95339e47c959",
+            "task_id": "008-comment-composer-alpine",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "ce0fcfbd0d1c",
+            "task_id": "008-comment-composer-alpine",
+            "model_tier": "sonnet55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "a4bbbc5f74cf",
+            "task_id": "104-multi-tenancy",
+            "model_tier": "sonnet55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "6f64ffe16432",
+            "task_id": "104-multi-tenancy",
+            "model_tier": "sonnet55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "46949bda77df",
+            "task_id": "104-multi-tenancy",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "7b45bf8fca1e",
+            "task_id": "104-multi-tenancy",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "e03d8de32dde",
+            "task_id": "105-webhook-delivery",
+            "model_tier": "sonnet55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "6c245d3366f4",
+            "task_id": "105-webhook-delivery",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "528b39a73a1a",
+            "task_id": "105-webhook-delivery",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "ce04ce21287d",
+            "task_id": "105-webhook-delivery",
+            "model_tier": "sonnet55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "e86cc9e9b7c1",
+            "task_id": "106-bug-no-repro",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "d2d338364eae",
+            "task_id": "106-bug-no-repro",
+            "model_tier": "sonnet55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "fd60776c507f",
+            "task_id": "106-bug-no-repro",
+            "model_tier": "sonnet55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "77a18e4cc346",
+            "task_id": "106-bug-no-repro",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "5d9674abbf65",
+            "task_id": "107-transactional-refactor",
+            "model_tier": "sonnet55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "c6a025f589d6",
+            "task_id": "107-transactional-refactor",
+            "model_tier": "sonnet55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "bd75d63e6d53",
+            "task_id": "107-transactional-refactor",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "63f807623a73",
+            "task_id": "107-transactional-refactor",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": null
+        }
+    ],
+    "current_session_tokens_est": 0,
+    "current_session_started_at": null
+}

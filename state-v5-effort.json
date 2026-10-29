@@ -1,0 +1,225 @@
+{
+    "schema_version": 1,
+    "experiment_started_at": null,
+    "pinned_models": {
+        "haiku55high": "claude-haiku-5-5",
+        "sonnet55med": "claude-sonnet-5-5",
+        "opus55high": "claude-opus-5-5"
+    },
+    "next_run_idx": 0,
+    "completed_runs": [],
+    "remaining_runs": [
+        {
+            "run_id": "ffc3c9d91eb2",
+            "task_id": "102-security-audit",
+            "model_tier": "opus55high",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "4200f7ff8b65",
+            "task_id": "102-security-audit",
+            "model_tier": "sonnet55med",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "812b7d5fac52",
+            "task_id": "102-security-audit",
+            "model_tier": "sonnet55med",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "48024f7daa79",
+            "task_id": "102-security-audit",
+            "model_tier": "opus55high",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "b2352c5e9fa8",
+            "task_id": "102-security-audit",
+            "model_tier": "sonnet55med",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "60d0689bae51",
+            "task_id": "102-security-audit",
+            "model_tier": "opus55high",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "3e4f7320a4db",
+            "task_id": "102-security-audit",
+            "model_tier": "haiku55high",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "ffbd95470a7a",
+            "task_id": "102-security-audit",
+            "model_tier": "sonnet55med",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "41ea8cf3bbaf",
+            "task_id": "102-security-audit",
+            "model_tier": "opus55high",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "dd8b877dd00d",
+            "task_id": "102-security-audit",
+            "model_tier": "opus55high",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "d232ef55f1d4",
+            "task_id": "102-security-audit",
+            "model_tier": "haiku55high",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "afd7508505f3",
+            "task_id": "102-security-audit",
+            "model_tier": "haiku55high",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "d36b0cb20e80",
+            "task_id": "102-security-audit",
+            "model_tier": "haiku55high",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "3ff9b5e59b1b",
+            "task_id": "102-security-audit",
+            "model_tier": "haiku55high",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "47f476a8324e",
+            "task_id": "102-security-audit",
+            "model_tier": "sonnet55med",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "36796c4f73be",
+            "task_id": "103-code-review",
+            "model_tier": "opus55high",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "290d1efce6f4",
+            "task_id": "103-code-review",
+            "model_tier": "haiku55high",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "346c8b5834f5",
+            "task_id": "103-code-review",
+            "model_tier": "opus55high",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "aa44c3ba664f",
+            "task_id": "103-code-review",
+            "model_tier": "opus55high",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "5f959cf6c6df",
+            "task_id": "103-code-review",
+            "model_tier": "sonnet55med",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "003e45db4785",
+            "task_id": "103-code-review",
+            "model_tier": "haiku55high",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "7614c2855da8",
+            "task_id": "103-code-review",
+            "model_tier": "sonnet55med",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "8ba4073f356d",
+            "task_id": "103-code-review",
+            "model_tier": "opus55high",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "adbcc52b0bab",
+            "task_id": "103-code-review",
+            "model_tier": "haiku55high",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "d6afd540d115",
+            "task_id": "103-code-review",
+            "model_tier": "sonnet55med",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "b5fb14a73d46",
+            "task_id": "103-code-review",
+            "model_tier": "haiku55high",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "26530b07fde5",
+            "task_id": "103-code-review",
+            "model_tier": "opus55high",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "b39e16939692",
+            "task_id": "103-code-review",
+            "model_tier": "haiku55high",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "2c3c667cd5a7",
+            "task_id": "103-code-review",
+            "model_tier": "sonnet55med",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "b85da9eb1bcc",
+            "task_id": "103-code-review",
+            "model_tier": "sonnet55med",
+            "n": 3,
+            "claimed_at": null
+        }
+    ],
+    "current_session_tokens_est": 0,
+    "current_session_started_at": null
+}

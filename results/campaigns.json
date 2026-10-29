@@ -87,6 +87,83 @@
             "judge_model": "claude-opus-4-8",
             "n_replicates": 1,
             "registered": "2026-10-29T14:15:51Z"
+        },
+        "v5-effort": {
+            "config": "experiment_config-v5-effort.json",
+            "state": "state-v5-effort.json",
+            "results": "results/results-v5-effort.jsonl",
+            "log": "results/run-all-v5-effort.log",
+            "task_ids": [
+                "102-security-audit",
+                "103-code-review"
+            ],
+            "tiers": [
+                "haiku55high",
+                "sonnet55med",
+                "opus55high"
+            ],
+            "effort": {
+                "haiku55high": "high",
+                "sonnet55med": "medium",
+                "opus55high": "high"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 5,
+            "registered": "2026-10-29T15:07:51Z"
+        },
+        "v5-notax": {
+            "config": "experiment_config-v5-notax.json",
+            "state": "state-v5-notax.json",
+            "results": "results/results-v5-notax.jsonl",
+            "log": "results/run-all-v5-notax.log",
+            "task_ids": [
+                "101-plan-review-notax",
+                "103-code-review-notax"
+            ],
+            "tiers": [
+                "haiku55",
+                "sonnet55",
+                "opus55"
+            ],
+            "effort": {
+                "haiku55": "medium",
+                "sonnet55": "high",
+                "opus55": "medium"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 5,
+            "registered": "2026-10-29T15:07:52Z"
+        },
+        "v5-regression": {
+            "config": "experiment_config-v5-regression.json",
+            "state": "state-v5-regression.json",
+            "results": "results/results-v5-regression.jsonl",
+            "log": "results/run-all-v5-regression.log",
+            "task_ids": [
+                "001-i18n-status-flik",
+                "002-crud-ticket-tag",
+                "003-n-plus-one-fix",
+                "004-sla-deadline-migration",
+                "005-state-service-refactor",
+                "006-intermittent-test-bugfix",
+                "007-batch-close-rbac",
+                "008-comment-composer-alpine",
+                "104-multi-tenancy",
+                "105-webhook-delivery",
+                "106-bug-no-repro",
+                "107-transactional-refactor"
+            ],
+            "tiers": [
+                "haiku55",
+                "sonnet55"
+            ],
+            "effort": {
+                "haiku55": "medium",
+                "sonnet55": "high"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 2,
+            "registered": "2026-10-29T15:07:53Z"
         }
     }
 }
