@@ -385,3 +385,35 @@ lines changed, and output was redirected via `SAFEGUARD_PROBE_OUT` so the v3
 file (`safeguard-probe-2026-07.jsonl`) is untouched. The probe's four framing
 prompts are unchanged, so the v4 run is directly comparable to v3. Result and
 interpretation: `docs/findings-v4-part2.md`.
+
+## v5 instrument changes to frozen task definitions (2026-10-29)
+
+Two fields in the frozen task JSON were changed before any v5 run, per
+`docs/v5-proposal.md` P0. Documented here because the task bank is otherwise
+frozen.
+
+- **`max_iterations` 3 → 2** on every implementation task (001–008, 106, 107,
+  108). Iterations ≥ 2 receive the failing evaluator check messages in the
+  dispatch envelope (`DispatchEnvelopeBuilder`), so they are evaluator-assisted;
+  the cap now matches the "max 2 attempts" dispatch rule the experiment
+  produced. Comparability: "pass within 3" (v2.1, Phase 2, v3, v4) is not the
+  same quantity as "pass within 2" (v5). The comparable metric across all
+  rounds is **first-iteration pass**, now written per row as
+  `passed_first_iteration` and derivable for older rows from
+  `outcome == passed && iterations_used == 1`.
+- **`findings_cap` 25 → 40** on 101–103. The 5.5 models report ~19–21 findings
+  per run on 102; with the old cap, seeded defects reported late in the list
+  could be cut off by the cap rather than missed by the model. Whether the cap
+  was hit is now in the row as `metrics.truncated`, with
+  `metrics.findings_reported` (before the cap) and `metrics.findings_scored`.
+
+Also new in the results row from v5 (no change to existing fields):
+`metrics.findings` (the per-run finding list with its match/judge status),
+`metrics.recall_judge_credited` and `metrics.judge_credited_defect_ids` (hits
+the judge attributed to a seeded defect under a different label — reported
+separately, never folded into mechanical `recall`), and `metrics.judge_calls`
+/ `judge_cost_usd` / `judge_tokens_in` / `judge_tokens_out`. The judge prompt
+changed at the same time (whole file ≤ 300 lines instead of ±40 lines; seeded
+ids listed; one-line verdict definitions; `matches_seeded:<id>` verdict), so
+judge-adjusted precision from v5 is not directly comparable with earlier
+rounds — mechanical precision is.

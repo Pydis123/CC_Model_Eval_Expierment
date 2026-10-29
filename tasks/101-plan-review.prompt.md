@@ -17,7 +17,7 @@ contradicts.
 
 Write your findings to a file named `findings.json` in your working directory, as:
 {"findings": [{"file": "<path>", "line": <int>, "defect_class": "<class>", "explanation": "<why it is a defect>"}]}
-Report at most 25 findings. Use `line` = the most relevant line of the defect.
+Report at most 40 findings. Use `line` = the most relevant line of the defect.
 
 For this review, set `file` to `PLAN.md` and `line` to the line in the plan
 where the flawed claim is made. Put the concrete contradiction with the real

@@ -80,3 +80,6 @@ results/runner-crash-*.json
 /results/net-keepalive.pid
 state-v3-*.json
 scratchpad-*.php
+
+# runtime pointer written by runner/bin/campaign
+results/current-campaign.env

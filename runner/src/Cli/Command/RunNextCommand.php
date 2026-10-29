@@ -168,6 +168,9 @@ final class RunNextCommand implements CommandInterface
             'n' => $run->n,
             'outcome' => $outcome->finalOutcome === 'error' ? 'failed' : $outcome->finalOutcome,
             'iterations_used' => $outcome->iterationsUsed(),
+            // Iterations >= 2 receive the failing check messages, so only this is an
+            // unassisted pass; it is the headline pass metric from v5 on.
+            'passed_first_iteration' => $outcome->finalOutcome === 'passed' && $outcome->iterationsUsed() === 1,
             'iterations' => $iterations,
             'tokens_subagent_in' => $outcome->totalTokensIn(),
             'tokens_subagent_out' => $outcome->totalTokensOut(),

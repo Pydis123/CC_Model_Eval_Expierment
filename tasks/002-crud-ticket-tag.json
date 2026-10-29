@@ -3,7 +3,7 @@
     "category": "crud_addition",
     "size_estimate": "m",
     "prompt_file": "002-crud-ticket-tag.prompt.md",
-    "max_iterations": 3,
+    "max_iterations": 2,
     "max_wall_clock_s": 1800,
     "success_criteria": [
         {"type": "phpunit"},

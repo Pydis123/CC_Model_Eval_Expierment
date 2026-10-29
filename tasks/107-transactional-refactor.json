@@ -3,7 +3,7 @@
     "category": "impl_hard",
     "size_estimate": "l",
     "prompt_file": "107-transactional-refactor.prompt.md",
-    "max_iterations": 3,
+    "max_iterations": 2,
     "max_wall_clock_s": 2700,
     "success_criteria": [
         {"type": "phpunit", "filter": "TicketControllerTest"},

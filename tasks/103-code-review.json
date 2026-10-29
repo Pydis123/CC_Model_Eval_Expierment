@@ -12,7 +12,7 @@
             "ground_truth": "103-code-review.json",
             "recall_min": 0.5,
             "precision_min": 0.6,
-            "findings_cap": 25,
+            "findings_cap": 40,
             "artifact": "findings.json"
         }
     ]

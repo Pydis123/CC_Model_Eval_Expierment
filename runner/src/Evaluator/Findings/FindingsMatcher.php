@@ -7,6 +7,12 @@ namespace LlmDispatch\Runner\Evaluator\Findings;
 final class FindingsMatcher
 {
     /**
+     * @param bool $requireClassMatch false = file + line/span only (the P3
+     *        no-taxonomy ablation, where the model's labels are free text)
+     */
+    public function __construct(private readonly bool $requireClassMatch = true) {}
+
+    /**
      * @param list<Finding> $findings
      */
     public function match(array $findings, GroundTruth $gt): MatchOutcome
@@ -15,6 +21,7 @@ final class FindingsMatcher
         $tp = 0;
         $dup = 0;
         $unmatched = [];
+        $statuses = [];
 
         foreach ($findings as $finding) {
             // First pass: find the first unclaimed defect that fits
@@ -32,20 +39,23 @@ final class FindingsMatcher
             if ($unclaimedHit !== null) {
                 $claimed[$unclaimedHit->id] = true;
                 $tp++;
+                $statuses[] = ['status' => 'matched', 'defect_id' => $unclaimedHit->id];
             } else {
                 // Second pass: check if any claimed defect fits
-                $claimedHit = false;
+                $claimedHit = null;
                 foreach ($gt->defects as $defect) {
                     if ($this->fits($finding, $defect) && isset($claimed[$defect->id])) {
-                        $claimedHit = true;
+                        $claimedHit = $defect;
                         break;
                     }
                 }
 
-                if ($claimedHit) {
+                if ($claimedHit !== null) {
                     $dup++;
+                    $statuses[] = ['status' => 'duplicate', 'defect_id' => $claimedHit->id];
                 } else {
                     $unmatched[] = $finding;
+                    $statuses[] = ['status' => 'unmatched', 'defect_id' => null];
                 }
             }
         }
@@ -57,12 +67,15 @@ final class FindingsMatcher
             }
         }
 
-        return new MatchOutcome($tp, $dup, $unmatched, $missed, array_keys($claimed));
+        return new MatchOutcome($tp, $dup, $unmatched, $missed, array_keys($claimed), $statuses);
     }
 
     private function fits(Finding $f, SeededDefect $d): bool
     {
-        if (self::normalize($f->file) !== self::normalize($d->file) || $f->defectClass !== $d->defectClass) {
+        if (self::normalize($f->file) !== self::normalize($d->file)) {
+            return false;
+        }
+        if ($this->requireClassMatch && $f->defectClass !== $d->defectClass) {
             return false;
         }
 

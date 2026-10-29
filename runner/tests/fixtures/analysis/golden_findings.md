@@ -43,6 +43,10 @@ Across 2 tasks and 3 model tiers (haiku, sonnet, opus), Policy B (cheapest-first
 | Total wall-clock (s) | 358 | [210, 510] |
 | Tasks failed (avg) | 0.00 |  |
 
+## Safeguard interference
+
+No in-band refusals or model reroutes recorded across any attempt.
+
 ## Reproducibility
 
 This file is regenerated deterministically by `runner/bin/cli report`. Same input + same seed = identical output. Verify by:

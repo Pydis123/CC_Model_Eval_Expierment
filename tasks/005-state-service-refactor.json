@@ -3,7 +3,7 @@
     "category": "refactor",
     "size_estimate": "l",
     "prompt_file": "005-state-service-refactor.prompt.md",
-    "max_iterations": 3,
+    "max_iterations": 2,
     "max_wall_clock_s": 2400,
     "success_criteria": [
         {"type": "phpunit"},

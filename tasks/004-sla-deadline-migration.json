@@ -3,7 +3,7 @@
     "category": "migration_backfill",
     "size_estimate": "m",
     "prompt_file": "004-sla-deadline-migration.prompt.md",
-    "max_iterations": 3,
+    "max_iterations": 2,
     "max_wall_clock_s": 1800,
     "success_criteria": [
         {"type": "phpunit"},

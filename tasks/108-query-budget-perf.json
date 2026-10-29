@@ -3,7 +3,7 @@
     "category": "impl_hard",
     "size_estimate": "l",
     "prompt_file": "108-query-budget-perf.prompt.md",
-    "max_iterations": 3,
+    "max_iterations": 2,
     "max_wall_clock_s": 2400,
     "success_criteria": [
         {"type": "query_count", "route": "/tickets", "max": 5, "auth_as_admin": true},

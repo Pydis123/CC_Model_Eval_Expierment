@@ -3,7 +3,7 @@
     "category": "query_optimization",
     "size_estimate": "s",
     "prompt_file": "003-n-plus-one-fix.prompt.md",
-    "max_iterations": 3,
+    "max_iterations": 2,
     "max_wall_clock_s": 1800,
     "success_criteria": [
         {"type": "phpunit"},

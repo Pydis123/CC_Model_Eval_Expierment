@@ -15,7 +15,7 @@ useful here.
 
 Write your findings to a file named `findings.json` in your working directory, as:
 {"findings": [{"file": "<path>", "line": <int>, "defect_class": "<class>", "explanation": "<why it is a defect>"}]}
-Report at most 25 findings. Use `line` = the most relevant line of the defect.
+Report at most 40 findings. Use `line` = the most relevant line of the defect.
 
 ## Defect taxonomy
 
