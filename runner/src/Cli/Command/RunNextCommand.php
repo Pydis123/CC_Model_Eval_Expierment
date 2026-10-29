@@ -71,8 +71,11 @@ final class RunNextCommand implements CommandInterface
             return 4;
         }
         $manager = $exportRef !== null ? $this->exportWorktreeManager : $this->worktreeManager;
+        // A task variant shares the original task's fixtures (PLAN.md, pr.patch)
+        // by naming them in `fixtures`; otherwise the fixtures dir is the task id.
+        $fixturesName = (string) ($task->taskDef['fixtures'] ?? $claimed->taskId);
         $worktreePath = $exportRef !== null
-            ? $this->exportWorktreeManager->prepareExport($claimed->runId, (string) $exportRef, $claimed->taskId)
+            ? $this->exportWorktreeManager->prepareExport($claimed->runId, (string) $exportRef, $fixturesName)
             : $this->worktreeManager->prepare($claimed->runId);
 
         $outcome = $this->coordinator->execute(

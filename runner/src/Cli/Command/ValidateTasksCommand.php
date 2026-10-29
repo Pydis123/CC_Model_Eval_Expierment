@@ -86,13 +86,19 @@ final class ValidateTasksCommand implements CommandInterface
 
         $exportRef = $task['export_ref'] ?? null;
         if (is_string($exportRef) && is_string($task['id'] ?? null)) {
-            $fixturesDir = $this->repoRoot . '/tasks/fixtures/' . $task['id'] . '/';
+            $declared = $task['fixtures'] ?? null;
+            $fixturesName = is_string($declared) ? $declared : $task['id'];
+            $fixturesDir = $this->repoRoot . '/tasks/fixtures/' . $fixturesName . '/';
             if (is_dir($fixturesDir)) {
                 if (is_readable($fixturesDir)) {
-                    echo "OK {$task['id']}: fixtures dir readable\n";
+                    echo "OK {$task['id']}: fixtures dir readable ({$fixturesName})\n";
                 } else {
                     $reasons[] = "fixtures dir not readable: {$fixturesDir}";
                 }
+            } elseif ($declared !== null) {
+                // Declared but absent: the run would silently lack PLAN.md / the
+                // PR patch and every dispatch would fail (v5-notax, 2026-10-29).
+                $reasons[] = "fixtures dir missing: {$fixturesDir}";
             }
         }
 

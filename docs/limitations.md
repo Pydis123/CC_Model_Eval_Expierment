@@ -417,3 +417,26 @@ changed at the same time (whole file ≤ 300 lines instead of ±40 lines; seeded
 ids listed; one-line verdict definitions; `matches_seeded:<id>` verdict), so
 judge-adjusted precision from v5 is not directly comparable with earlier
 rounds — mechanical precision is.
+
+## 2026-10-29 — v5-notax first run invalid: variants had no fixtures (30 runs discarded)
+
+The first `v5-notax` campaign (30 runs, 18:03–18:36 UTC, ≈$2.80) produced
+0/30 passes, and none of them is a model result. The export worktree stages
+`tasks/fixtures/<task id>/` into the run; the notax variants
+(`101-plan-review-notax`, `103-code-review-notax`) are new task ids with no
+fixtures directory, so every run started without `PLAN.md` (101) or without
+the `review-target` PR branch (103). All 30 subagents reported exactly that
+and declined to write `findings.json` (two were mis-labelled
+`refused_in_band` by the refusal regex on their "I couldn't do this review"
+wording). `preflight` passed because the fixtures check only verified
+readability when the directory existed.
+
+Kept as `results/results-v5-notax-invalid-2026-10-29-nofixtures.jsonl`,
+excluded from every analysis. `state-v5-notax.json` was restored to its
+committed initial pinned state for a re-run with the same config.
+
+Fix: tasks may declare `fixtures: "<original task id>"` (schema, `run-next`,
+`validate-tasks`); both notax variants now name their original's fixtures,
+and `validate-tasks` fails when a declared fixtures directory is missing.
+Incidentally, the invalid runs are a clean 30/30 "no fabricated review when
+the input is missing" observation for Haiku/Sonnet/Opus 5.5.

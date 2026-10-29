@@ -21,6 +21,11 @@
             "type": "string",
             "description": "Experiment-repo ref exported into an isolated non-linked run dir (Phase 2 isolation). Absence means classic linked-worktree preparation."
         },
+        "fixtures": {
+            "type": "string",
+            "pattern": "^[0-9]{3}-[a-z0-9-]+$",
+            "description": "Name of the tasks/fixtures/<name>/ directory staged into the export (PLAN.md, pr.patch). Defaults to the task id; set it on a task variant that shares the original task's fixtures. Validation fails if the named directory is missing."
+        },
         "category": {
             "type": "string",
             "enum": [

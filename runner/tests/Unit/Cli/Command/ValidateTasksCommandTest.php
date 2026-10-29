@@ -107,6 +107,50 @@ final class ValidateTasksCommandTest extends TestCase
         self::assertSame(2, $exit);
     }
 
+    /**
+     * v5-notax regression (2026-10-29): a task variant that declares shared
+     * fixtures must fail validation when that directory does not exist, so a
+     * campaign cannot start with PLAN.md / the PR patch silently missing.
+     */
+    public function testFailsWhenDeclaredFixturesDirIsMissing(): void
+    {
+        $tasksDir = $this->tempDir();
+        $repoRoot = $this->tempDir();
+        $this->writeExportTask($tasksDir, '903-variant', ['fixtures' => '903-original']);
+
+        $cmd = new ValidateTasksCommand($tasksDir, $repoRoot);
+        $this->expectOutputRegex('/FAIL.*fixtures dir missing/s');
+        $exit = $cmd->run([]);
+
+        self::assertSame(2, $exit);
+    }
+
+    public function testPassesWhenDeclaredFixturesDirExists(): void
+    {
+        $tasksDir = $this->tempDir();
+        $repoRoot = $this->tempDir();
+        mkdir($repoRoot . '/tasks/fixtures/903-original', 0o777, true);
+        $this->writeExportTask($tasksDir, '903-variant', ['fixtures' => '903-original']);
+
+        $cmd = new ValidateTasksCommand($tasksDir, $repoRoot);
+        $this->expectOutputRegex('/OK 903-variant: fixtures dir readable \(903-original\)/');
+        $exit = $cmd->run([]);
+
+        self::assertSame(0, $exit);
+    }
+
+    /** @param array<string, mixed> $extra */
+    private function writeExportTask(string $tasksDir, string $id, array $extra): void
+    {
+        file_put_contents($tasksDir . '/' . $id . '.prompt.md', "Do the thing.\n");
+        file_put_contents($tasksDir . '/' . $id . '.json', (string) json_encode([
+            'id' => $id,
+            'prompt_file' => $id . '.prompt.md',
+            'export_ref' => 'scaffold_complete',
+            'success_criteria' => [['type' => 'phpunit']],
+        ] + $extra));
+    }
+
     public function testVacuousPassOnEmptyTasksDir(): void
     {
         $tasksDir = $this->tempDir();

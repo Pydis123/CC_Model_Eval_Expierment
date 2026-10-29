@@ -81,7 +81,8 @@ final class RunNextCommandTest extends TestCase
         return $manager;
     }
 
-    private function writeExportTask(): void
+    /** @param array<string, mixed> $extra */
+    private function writeExportTask(array $extra = []): void
     {
         file_put_contents($this->tasksDir . '/task-export.json', json_encode([
             'id' => 'task-export',
@@ -90,8 +91,61 @@ final class RunNextCommandTest extends TestCase
             'max_wall_clock_s' => 900,
             'success_criteria' => [['type' => 'phpunit']],
             'export_ref' => 'phase2-audit-target',
-        ]));
+        ] + $extra));
         file_put_contents($this->tasksDir . '/task-export.prompt.md', 'Do it.');
+    }
+
+    private function exportCommand(RecordingExportWorktreeManager $exportManager): RunNextCommand
+    {
+        $classicManager = new WorktreeManager(
+            new RecordingProcessExecutor(),
+            '/fake/repo',
+            $this->worktreeBase,
+            $this->worktreeBase . '/failed',
+            'scaffold_complete',
+        );
+        $coordinator = new RunCoordinator(
+            cli: $this->stubCli($this->passingResponse()),
+            evaluator: $this->passingEvaluator(),
+            envelopeBuilder: new DispatchEnvelopeBuilder(),
+            failedChecksSummarizer: new FailedChecksSummarizer(),
+            rateLimitWaiter: new RateLimitWaiter(0),
+            sleeper: fn(int $s) => null,
+            now: fn() => 3_000_000_000,
+        );
+
+        return new RunNextCommand(
+            stateManager: $this->seedStateForTask('task-export'),
+            resultsLogger: new ResultsLogger($this->resultsPath),
+            taskPromptLoader: new TaskPromptLoader($this->tasksDir),
+            worktreeManager: $classicManager,
+            coordinator: $coordinator,
+            allowedTools: ['Bash'],
+            now: fn() => '2026-04-23T14:00:00Z',
+            exportWorktreeManager: $exportManager,
+        );
+    }
+
+    /**
+     * A task variant (e.g. 103-code-review-notax) shares the original task's
+     * fixtures by naming them in `fixtures`; the export must stage that
+     * directory, not one named after the variant's own id.
+     */
+    public function testFixturesKeySelectsSharedFixtureDirForExport(): void
+    {
+        $this->writeExportTask(['fixtures' => 'task-original']);
+        $exportManager = new RecordingExportWorktreeManager(
+            new RecordingProcessExecutor(),
+            $this->worktreeBase,
+            $this->worktreeBase . '/failed',
+        );
+
+        ob_start();
+        $exit = $this->exportCommand($exportManager)->run([]);
+        ob_end_clean();
+
+        $this->assertSame(0, $exit);
+        $this->assertSame(['run-1', 'phase2-audit-target', 'task-original'], $exportManager->exportCalls[0]);
     }
 
     /** @param list<string> $texts */

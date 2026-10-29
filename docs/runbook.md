@@ -21,6 +21,10 @@ wrapper makes the safe path the default path.
 2. **Freeze.** Everything §7 of `docs/v5-proposal.md` lists for the campaign is
    committed before step 3: thresholds, prompt texts, defect lists with
    provenance, effort pins, and a one-paragraph prediction per tier.
+   A task *variant* (new id, same PLAN.md / PR patch) must declare
+   `"fixtures": "<original task id>"` in its JSON, or the run starts without
+   the input and every dispatch fails (v5-notax, 2026-10-29); `validate-tasks`
+   now rejects a declared-but-missing fixtures directory.
 3. **Prepare + preflight** (operator terminal):
 
    ```bash
