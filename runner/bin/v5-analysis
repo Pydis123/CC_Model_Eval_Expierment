@@ -1,0 +1,281 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * v5 pre-analysis over existing results — no dispatches, read-only.
+ *
+ * Reproduces every number in docs/v5-proposal.md from the committed JSONL:
+ *   a) recall spread per cell + power / equivalence N
+ *   b) detection matrix: seeded defect id × tier
+ *   c) ensemble simulation: union of k Haiku runs vs one Opus run
+ *   d) mechanical vs judge-adjusted precision, judge-dependent passes
+ *   e) pass table under stricter recall thresholds
+ *
+ * Only aggregate result rows are read. Ground-truth files and task prompts
+ * are never opened; defect ids are treated as opaque labels.
+ */
+
+$root = dirname(__DIR__, 2);
+
+$sources = [
+    'phase2' => 'results/results-v2-phase2-2026-07.jsonl',
+    'v3'     => 'results/results-v3-opus5-2026-07.jsonl',
+    'v4'     => 'results/results-v4-haiku55-2026-10.jsonl',
+    'v4p1'   => 'results/results-v4-part1-2026-10.jsonl',
+    'v4p2'   => 'results/results-v4-part2-2026-10.jsonl',
+];
+
+$findingsTasks = ['101-plan-review', '102-security-audit', '103-code-review'];
+$tierOrder = ['haiku', 'haiku45', 'haiku55', 'haiku55high', 'sonnet', 'sonnet55', 'opus', 'opus5', 'opus55', 'fable', 'fable51'];
+
+$rows = [];
+foreach ($sources as $round => $rel) {
+    $fh = fopen($root . '/' . $rel, 'r');
+    if ($fh === false) {
+        fwrite(STDERR, "cannot open $rel\n");
+        exit(1);
+    }
+    while (($line = fgets($fh)) !== false) {
+        $r = json_decode($line, true);
+        if (!is_array($r) || !isset($r['task_id'])) {
+            continue;
+        }
+        $r['_round'] = $round;
+        $cost = 0.0;
+        foreach ($r['iterations'] ?? [] as $it) {
+            $cost += (float) ($it['cost_usd'] ?? 0);
+        }
+        $r['_cost'] = $cost;
+        $rows[] = $r;
+    }
+    fclose($fh);
+}
+
+$tierSort = static fn(string $a, string $b): int => (array_search($a, $tierOrder, true) ?: 99) <=> (array_search($b, $tierOrder, true) ?: 99);
+
+// cells[task][tier] = list of rows (findings tasks only, all rounds)
+$cells = [];
+$totalDefects = [];
+foreach ($rows as $r) {
+    $t = $r['task_id'];
+    if (!in_array($t, $findingsTasks, true)) {
+        continue;
+    }
+    $m = $r['metrics'] ?? null;
+    if (!is_array($m) || !isset($m['recall'])) {
+        continue; // rerouted / errored rows carry no metrics
+    }
+    $cells[$t][$r['model_tier']][] = $r;
+    $tot = (int) ($m['true_positives'] ?? 0) + count($m['missed_defect_ids'] ?? []);
+    $totalDefects[$t] = max($totalDefects[$t] ?? 0, $tot);
+}
+ksort($cells);
+
+function mean(array $v): float
+{
+    return count($v) ? array_sum($v) / count($v) : 0.0;
+}
+function sd(array $v): float
+{
+    $n = count($v);
+    if ($n < 2) {
+        return 0.0;
+    }
+    $mu = mean($v);
+    $ss = 0.0;
+    foreach ($v as $x) {
+        $ss += ($x - $mu) ** 2;
+    }
+    return sqrt($ss / ($n - 1));
+}
+
+echo "######## a) recall spread per cell ########\n";
+echo "(N = scored runs; one defect on the task is worth 1/total recall)\n\n";
+$pooledSd = [];
+foreach ($cells as $t => $tiers) {
+    uksort($tiers, $tierSort);
+    printf("%s  (seeded defects: %d, granularity 1/%d = %.3f)\n", $t, $totalDefects[$t], $totalDefects[$t], 1 / $totalDefects[$t]);
+    $sds = [];
+    foreach ($tiers as $tier => $list) {
+        $rec = array_map(static fn($r) => (float) $r['metrics']['recall'], $list);
+        $round = $list[0]['_round'];
+        printf("  %-12s %-6s N=%d  mean=%.3f sd=%.3f  min=%.2f max=%.2f  [%s]\n",
+            $tier, $round, count($rec), mean($rec), sd($rec), min($rec), max($rec),
+            implode(' ', array_map(static fn($x) => sprintf('%.2f', $x), $rec)));
+        if (count($rec) >= 3) {
+            $sds[] = sd($rec);
+        }
+    }
+    $pooledSd[$t] = sqrt(mean(array_map(static fn($s) => $s * $s, $sds)));
+    printf("  pooled within-cell sd = %.3f\n\n", $pooledSd[$t]);
+}
+
+echo "---- power: N per tier to detect a recall difference d (two-sample, alpha .05 two-sided, power .80) ----\n";
+echo "     n = 2 * (1.960 + 0.842)^2 * sd^2 / d^2  — normal approximation, ignores the 1/k granularity floor\n";
+echo "---- equivalence: N per tier to show |diff| < 0.05 (TOST, alpha .05, power .80, true diff 0) ----\n";
+echo "     n = 2 * (1.645 + 1.282)^2 * sd^2 / 0.05^2\n\n";
+foreach ($pooledSd as $t => $s) {
+    $line = sprintf("  %-20s sd=%.3f ", $t, $s);
+    foreach ([0.03, 0.05, 0.10] as $d) {
+        $n = 2 * ((1.960 + 0.842) ** 2) * $s * $s / ($d * $d);
+        $line .= sprintf(" d=%.2f→N=%3d ", $d, (int) ceil($n));
+    }
+    $ne = 2 * ((1.645 + 1.282) ** 2) * $s * $s / (0.05 ** 2);
+    $line .= sprintf(" | equiv±0.05→N=%d", (int) ceil($ne));
+    echo $line, "\n";
+}
+echo "\n  NB: with granularity 1/12 (102) a 0.03 difference is below one finding per run; it is not\n";
+echo "  observable at any N without a larger defect bank. The sd is also deflated by the ceiling\n";
+echo "  (many cells at exactly 1.00), so these N are optimistic for the ceiling cells.\n\n";
+
+echo "######## b) detection matrix: seeded defect id × tier  (found / N) ########\n\n";
+foreach ($cells as $t => $tiers) {
+    uksort($tiers, $tierSort);
+    $ids = [];
+    foreach ($tiers as $list) {
+        foreach ($list as $r) {
+            foreach ($r['metrics']['missed_defect_ids'] ?? [] as $d) {
+                $ids[$d] = true;
+            }
+        }
+    }
+    ksort($ids);
+    $alwaysFound = $totalDefects[$t] - count($ids);
+    printf("%s — %d of %d seeded defects found by every scored run of every tier (ceiling); the %d below discriminate:\n",
+        $t, $alwaysFound, $totalDefects[$t], count($ids));
+    printf("  %-42s", 'defect id');
+    foreach ($tiers as $tier => $list) {
+        printf(" %-11s", $tier);
+    }
+    echo "\n";
+    foreach (array_keys($ids) as $d) {
+        printf("  %-42s", $d);
+        foreach ($tiers as $tier => $list) {
+            $n = count($list);
+            $missed = 0;
+            foreach ($list as $r) {
+                if (in_array($d, $r['metrics']['missed_defect_ids'] ?? [], true)) {
+                    $missed++;
+                }
+            }
+            printf(" %-11s", sprintf('%d/%d', $n - $missed, $n));
+        }
+        echo "\n";
+    }
+    echo "\n";
+}
+
+echo "######## c) ensemble: union of k Haiku 5.5 runs vs one Opus 5.5 run (v4) ########\n";
+echo "(union recall = defects found by at least one of the k runs; cost = k × mean Haiku cost; precision of the\n";
+echo " union is NOT computable — findings are not stored per run, only matched/missed ids)\n\n";
+foreach ($cells as $t => $tiers) {
+    $h = $tiers['haiku55'] ?? [];
+    $o = $tiers['opus55'] ?? [];
+    if (count($h) < 3 || count($o) === 0) {
+        printf("%s: skipped (haiku55 N=%d, opus55 N=%d in the v4 files)\n\n", $t, count($h), count($o));
+        continue;
+    }
+    $tot = $totalDefects[$t];
+    $missedSets = array_map(static fn($r) => $r['metrics']['missed_defect_ids'] ?? [], $h);
+    $hc = mean(array_map(static fn($r) => $r['_cost'], $h));
+    $oc = mean(array_map(static fn($r) => $r['_cost'], $o));
+    $oRec = mean(array_map(static fn($r) => (float) $r['metrics']['recall'], $o));
+    printf("%s  (opus55: recall %.3f, cost $%.2f/run; haiku55 single: recall %.3f, cost $%.2f/run)\n",
+        $t, $oRec, $oc, mean(array_map(static fn($r) => (float) $r['metrics']['recall'], $h)), $hc);
+    $n = count($missedSets);
+    foreach ([2, 3] as $k) {
+        $unions = [];
+        $idx = range(0, $n - 1);
+        $combos = combinations($idx, $k);
+        foreach ($combos as $c) {
+            $inter = null;
+            foreach ($c as $i) {
+                $inter = $inter === null ? $missedSets[$i] : array_values(array_intersect($inter, $missedSets[$i]));
+            }
+            $unions[] = 1 - count($inter) / $tot;
+        }
+        printf("  k=%d: union recall mean=%.3f (min %.2f, max %.2f over %d combos)  cost $%.2f  (%.0f%% of one Opus run)\n",
+            $k, mean($unions), min($unions), max($unions), count($unions), $k * $hc, 100 * $k * $hc / $oc);
+    }
+    echo "\n";
+}
+
+function combinations(array $items, int $k): array
+{
+    if ($k === 0) {
+        return [[]];
+    }
+    $out = [];
+    $n = count($items);
+    for ($i = 0; $i <= $n - $k; $i++) {
+        foreach (combinations(array_slice($items, $i + 1), $k - 1) as $rest) {
+            $out[] = array_merge([$items[$i]], $rest);
+        }
+    }
+    return $out;
+}
+
+echo "######## d) mechanical vs judge-adjusted precision ########\n";
+echo "(pass requires precision_adjusted ≥ 0.60; 'judge-dependent' = mechanical < 0.60 but adjusted ≥ 0.60)\n\n";
+foreach ($cells as $t => $tiers) {
+    uksort($tiers, $tierSort);
+    echo $t, "\n";
+    foreach ($tiers as $tier => $list) {
+        $mech = array_map(static fn($r) => (float) $r['metrics']['precision_mechanical'], $list);
+        $adj = array_map(static fn($r) => (float) $r['metrics']['precision_adjusted'], $list);
+        $dep = 0;
+        $verdicts = ['duplicate' => 0, 'real_unseeded' => 0, 'hallucination' => 0];
+        foreach ($list as $r) {
+            $m = $r['metrics'];
+            if ((float) $m['precision_mechanical'] < 0.6 && (float) $m['precision_adjusted'] >= 0.6) {
+                $dep++;
+            }
+            foreach ($m['judge_verdicts'] ?? [] as $v) {
+                if (isset($verdicts[$v])) {
+                    $verdicts[$v]++;
+                }
+            }
+        }
+        printf("  %-12s N=%d  mech=%.2f  adj=%.2f  judge-dependent passes=%d/%d  verdicts: dup=%d unseeded=%d halluc=%d\n",
+            $tier, count($list), mean($mech), mean($adj), $dep, count($list),
+            $verdicts['duplicate'], $verdicts['real_unseeded'], $verdicts['hallucination']);
+    }
+    echo "\n";
+}
+
+echo "######## e) pass table under stricter recall thresholds (precision_adjusted ≥ 0.60 kept) ########\n\n";
+printf("  %-20s %-12s %-6s %s\n", 'task', 'tier', 'round', 'r≥0.5  r≥0.8  r≥0.9');
+foreach ($cells as $t => $tiers) {
+    uksort($tiers, $tierSort);
+    foreach ($tiers as $tier => $list) {
+        $c = ['0.5' => 0, '0.8' => 0, '0.9' => 0]; // string keys: float keys truncate to int 0
+        foreach ($list as $r) {
+            $m = $r['metrics'];
+            foreach ($c as $th => $_) {
+                if ((float) $m['recall'] >= (float) $th - 1e-9 && (float) $m['precision_adjusted'] >= 0.6) {
+                    $c[$th]++;
+                }
+            }
+        }
+        $n = count($list);
+        printf("  %-20s %-12s %-6s %d/%d    %d/%d    %d/%d\n", $t, $tier, $list[0]['_round'], $c['0.5'], $n, $c['0.8'], $n, $c['0.9'], $n);
+    }
+}
+echo "\n";
+
+echo "######## cost + wall-clock per v4 cell (list price, subagent iterations only — no judge, no PM) ########\n\n";
+foreach ($rows as $r) {
+    if (!str_starts_with($r['_round'], 'v4')) {
+        continue;
+    }
+    $k = $r['task_id'] . '|' . $r['model_tier'];
+    $agg[$k]['cost'][] = $r['_cost'];
+    $agg[$k]['wall'][] = (float) ($r['wall_clock_total_s'] ?? 0);
+}
+ksort($agg);
+foreach ($agg as $k => $v) {
+    [$t, $tier] = explode('|', $k);
+    printf("  %-24s %-12s N=%d  cost mean $%.2f  wall mean %.0fs\n", $t, $tier, count($v['cost']), mean($v['cost']), mean($v['wall']));
+}
