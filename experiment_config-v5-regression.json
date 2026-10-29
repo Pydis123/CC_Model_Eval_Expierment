@@ -1,0 +1,44 @@
+{
+    "schema_version": 1,
+    "experiment_name": "llm-dispatch-v5-regression",
+    "plan_seed": 42,
+    "n_replicates": 2,
+    "max_iterations_per_run": 2,
+    "max_wall_clock_seconds": 1800,
+    "tiers": [
+        "haiku55",
+        "sonnet55"
+    ],
+    "task_ids": [
+        "001-i18n-status-flik",
+        "002-crud-ticket-tag",
+        "003-n-plus-one-fix",
+        "004-sla-deadline-migration",
+        "005-state-service-refactor",
+        "006-intermittent-test-bugfix",
+        "007-batch-close-rbac",
+        "008-comment-composer-alpine",
+        "104-multi-tenancy",
+        "105-webhook-delivery",
+        "106-bug-no-repro",
+        "107-transactional-refactor"
+    ],
+    "judge_model": "claude-opus-4-8",
+    "pinned_models": {
+        "haiku55": null,
+        "sonnet55": null
+    },
+    "policy": "retry-only",
+    "db": {
+        "host": "127.0.0.1",
+        "port": 3307,
+        "database": "ticket_system",
+        "user": "ticket_app",
+        "password": "ticket_app_pw"
+    },
+    "comment": "v5 P9 regression smoke (docs/v5-proposal.md): the twelve cells never run on the 5.5 lineup, Haiku 5.5 + Sonnet 5.5 at their API-default effort, N=2. Expected: every cell 2/2 on first iteration; any cell that is not gets its own N=5 follow-up campaign. 12 x 2 x 2 = 48 runs. Pin: --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5. Note max_iterations is now 2 on the implementation tasks; the comparable metric against v2.1/Phase 2 is passed_first_iteration.",
+    "effort": {
+        "haiku55": "medium",
+        "sonnet55": "high"
+    }
+}

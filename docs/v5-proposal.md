@@ -427,6 +427,17 @@ subagent cost for Haiku runs; P1 makes it visible).
 
 ### P0 — Instrument first (no runs, ~2 days of runner work)
 
+**Status: done 2026-10-29** — `max_iterations: 2` and `findings_cap: 40` in the
+task JSON, `passed_first_iteration` in the row, the judge prompt/verdict
+changes, judge usage logging, the per-run finding list, plus
+`runner/bin/campaign`, `runner/bin/judge-calibration`, `results/campaigns.json`
+and `docs/runbook.md`. 527 runner tests green. See the 2026-10-29 entry in
+`docs/limitations.md` for the comparability notes. **Sequencing change for
+P8:** pre-v5 rows carry no finding list (the worktrees are gone), so the judge
+cannot be calibrated on v4 data; P8 runs on the *first* v5 findings campaign's
+rows before its numbers are published, and that campaign's config pins the
+judge prompt that is now in the tree.
+
 The three §4a findings. None of them is a v5 experiment; all of them change
 what every v5 run measures, so they go in before the first dispatch.
 

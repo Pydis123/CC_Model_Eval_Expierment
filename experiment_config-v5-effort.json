@@ -1,0 +1,37 @@
+{
+    "schema_version": 1,
+    "experiment_name": "llm-dispatch-v5-effort",
+    "plan_seed": 42,
+    "n_replicates": 5,
+    "max_iterations_per_run": 2,
+    "max_wall_clock_seconds": 1800,
+    "tiers": [
+        "haiku55high",
+        "sonnet55med",
+        "opus55high"
+    ],
+    "task_ids": [
+        "102-security-audit",
+        "103-code-review"
+    ],
+    "judge_model": "claude-opus-4-8",
+    "pinned_models": {
+        "haiku55high": null,
+        "sonnet55med": null,
+        "opus55high": null
+    },
+    "policy": "retry-only",
+    "db": {
+        "host": "127.0.0.1",
+        "port": 3307,
+        "database": "ticket_system",
+        "user": "ticket_app",
+        "password": "ticket_app_pw"
+    },
+    "comment": "v5 P4 matched-effort arm (docs/v5-proposal.md). Completes the effort grid on 102/103: v4 already has Haiku 5.5 medium, Sonnet 5.5 high, Opus 5.5 medium; this adds Haiku high, Sonnet medium, Opus high. Pin: --haiku55high=claude-haiku-5-5 --sonnet55med=claude-sonnet-5-5 --opus55high=claude-opus-5-5. Comparison is within tier across effort. 3 x 2 x 5 = 30 runs. Launched by the operator via runner/bin/campaign v5-effort; the judge prompt in the tree at launch is the P0 version (see docs/limitations.md 2026-10-29).",
+    "effort": {
+        "haiku55high": "high",
+        "sonnet55med": "medium",
+        "opus55high": "high"
+    }
+}

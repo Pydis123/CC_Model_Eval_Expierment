@@ -1,0 +1,20 @@
+{
+    "schema_version": 1,
+    "experiment_started_at": null,
+    "pinned_models": {
+        "fable51": "claude-fable-5-1"
+    },
+    "next_run_idx": 0,
+    "completed_runs": [],
+    "remaining_runs": [
+        {
+            "run_id": "ca10364ed342",
+            "task_id": "102-security-audit",
+            "model_tier": "fable51",
+            "n": 1,
+            "claimed_at": null
+        }
+    ],
+    "current_session_tokens_est": 0,
+    "current_session_started_at": null
+}

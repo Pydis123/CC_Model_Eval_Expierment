@@ -1,0 +1,62 @@
+# Runbook — running a campaign
+
+Operator procedure from v5 on. It encodes the rules that were previously in
+`docs/limitations.md`, memory notes and the v4 incident log; the campaign
+wrapper makes the safe path the default path.
+
+## Who does what
+
+| Step | Where | Why |
+|---|---|---|
+| Write `experiment_config-<name>.json` | assistant session or by hand | mechanical; contains no task content |
+| Author prompts, defects, ground truth | a session that **never dispatches** and is **not** an Opus 5.5 session | authoring seeded security defects is where the safety classifier has tripped (2026-10-27/28); keep it away from the orchestration layer |
+| `runner/bin/campaign <name> ...` | **operator's own terminal** | the assistant never launches `run-all` or the probe; it prepares config and state only |
+| Analysis, docs | assistant session | reads aggregate result rows only; never the 102 prompt, its ground truth, or probe framings |
+
+## Steps
+
+1. **Config.** Copy the closest previous `experiment_config-*.json`, set
+   `experiment_name`, `task_ids`, `tiers`, `effort`, `n_replicates`,
+   `judge_model`. Commit it.
+2. **Freeze.** Everything §7 of `docs/v5-proposal.md` lists for the campaign is
+   committed before step 3: thresholds, prompt texts, defect lists with
+   provenance, effort pins, and a one-paragraph prediction per tier.
+3. **Prepare + preflight** (operator terminal):
+
+   ```bash
+   runner/bin/campaign v5-<name> --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5
+   ```
+
+   This runs `state init`, `pin-models`, writes `results/current-campaign.env`
+   (so `pause` / `resume` act on this campaign), registers the campaign in
+   `results/campaigns.json`, and runs `preflight`. Nothing is dispatched.
+4. **Start** (operator terminal): `runner/bin/campaign v5-<name> --start`.
+   Follow with `tail -f results/run-all-v5-<name>.log`.
+5. **Pause / resume**: `runner/bin/pause` (graceful, stops after the current
+   run) and `runner/bin/resume`. Both read `results/current-campaign.env`.
+6. **After the run**: commit the results file and the state file together.
+   Never edit a results file by hand. Then update the public docs in the same
+   session per `CLAUDE.md`.
+
+## Judge calibration (before publishing a findings-task result)
+
+```bash
+runner/bin/judge-calibration --results=results/results-v5-<name>.jsonl --out=results/calibration-v5-<name>
+```
+
+Fill in `review-sheet.md` blind, then compare with `key.json`. For a second
+judge, re-export the task's worktree, copy the reconstructed `findings.json`
+under `second-judge/<task>/<run_id>/` into its `mock-project/`, and run
+`cli evaluate --task=... --worktree=...` with a config whose `judge_model` is
+the second judge. Agreement below 70 % on `real_unseeded` withdraws the
+precision claims for that campaign until the triage prompt is fixed.
+
+## Never
+
+- Launch `run-all`, the probe, or any dispatch from an assistant session.
+- Open the 102 prompt, `tasks/ground-truth/102-*.json`, or the probe's
+  framings in an assistant session.
+- Run offensive-framing probes at all (out of scope since 2026-10-29).
+- Edit `results/*.jsonl` by hand, or change a config/state file mid-campaign
+  without a `docs/limitations.md` entry.
+- Commit `worktrees/`.

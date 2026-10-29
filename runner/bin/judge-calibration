@@ -1,0 +1,174 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Judge calibration sample (v5 proposal P8).
+ *
+ *   runner/bin/judge-calibration --results=<file>[,<file>...] --out=<dir>
+ *                                [--per-stratum=10] [--seed=42]
+ *
+ * Reads result rows that carry the per-run finding list (metrics.findings —
+ * written from v5 on; pre-v5 rows have no finding list and are reported as
+ * unusable), samples up to --per-stratum findings from each judge verdict
+ * stratum with a seeded shuffle, and writes:
+ *
+ *   <out>/review-sheet.md     blind sheet for the maintainer: the sampled
+ *                             findings in shuffled order WITHOUT the judge's
+ *                             verdict, with a column to fill in
+ *   <out>/key.json            sample id -> judge verdict, run id, task, tier
+ *                             (open only after the sheet is filled in)
+ *   <out>/second-judge/<task>/<run_id>/findings.json
+ *                             the sampled run's findings reconstructed, so a
+ *                             second judge can re-triage them with
+ *                               LLM_DISPATCH_CONFIG_PATH=<config with another
+ *                               judge_model> php runner/bin/cli evaluate
+ *                               --task=<task> --worktree=<re-exported worktree>
+ *                             after copying findings.json into the worktree's
+ *                             mock-project/.
+ *
+ * Reads aggregate rows only; never opens task prompts or ground truth.
+ */
+
+$opts = getopt('', ['results:', 'out:', 'per-stratum::', 'seed::']);
+if (!isset($opts['results'], $opts['out'])) {
+    fwrite(STDERR, "usage: judge-calibration --results=<file>[,<file>] --out=<dir> [--per-stratum=10] [--seed=42]\n");
+    exit(2);
+}
+$perStratum = (int) ($opts['per-stratum'] ?? 10);
+$seed = (int) ($opts['seed'] ?? 42);
+$outDir = rtrim((string) $opts['out'], '/');
+
+$pool = [];      // stratum => list of candidates
+$unusable = 0;   // rows without a finding list
+$rows = 0;
+foreach (explode(',', (string) $opts['results']) as $file) {
+    $fh = fopen($file, 'r');
+    if ($fh === false) {
+        fwrite(STDERR, "cannot open $file\n");
+        exit(1);
+    }
+    while (($line = fgets($fh)) !== false) {
+        $r = json_decode($line, true);
+        if (!is_array($r) || !isset($r['task_id'])) {
+            continue;
+        }
+        $rows++;
+        $findings = $r['metrics']['findings'] ?? null;
+        if (!is_array($findings)) {
+            $unusable++;
+            continue;
+        }
+        foreach ($findings as $i => $f) {
+            $status = (string) ($f['status'] ?? '');
+            if (!str_starts_with($status, 'judge:')) {
+                continue; // mechanically matched/duplicate findings are not judge verdicts
+            }
+            $pool[$status][] = [
+                'run_id' => $r['run_id'],
+                'task_id' => $r['task_id'],
+                'model_tier' => $r['model_tier'],
+                'model_id' => $r['model_id'] ?? null,
+                'index' => $i,
+                'file' => $f['file'],
+                'line' => $f['line'],
+                'defect_class' => $f['defect_class'],
+                'explanation' => $f['explanation'] ?? '',
+                'judge_status' => $status,
+                'judge_defect_id' => $f['defect_id'] ?? null,
+                'all_findings' => $findings,
+            ];
+        }
+    }
+    fclose($fh);
+}
+
+if ($pool === []) {
+    fwrite(STDERR, sprintf(
+        "no judge verdicts with a stored finding list in %d rows (%d rows have no metrics.findings — pre-v5 data).\n"
+        . "Run this on a campaign recorded after the P0 instrument change.\n",
+        $rows,
+        $unusable,
+    ));
+    exit(1);
+}
+
+mt_srand($seed);
+$sample = [];
+foreach ($pool as $stratum => $candidates) {
+    // seeded Fisher–Yates, then take the head
+    for ($i = count($candidates) - 1; $i > 0; $i--) {
+        $j = mt_rand(0, $i);
+        [$candidates[$i], $candidates[$j]] = [$candidates[$j], $candidates[$i]];
+    }
+    foreach (array_slice($candidates, 0, $perStratum) as $c) {
+        $sample[] = $c;
+    }
+}
+// shuffle the merged sample so the sheet order does not reveal the stratum
+for ($i = count($sample) - 1; $i > 0; $i--) {
+    $j = mt_rand(0, $i);
+    [$sample[$i], $sample[$j]] = [$sample[$j], $sample[$i]];
+}
+
+if (!is_dir($outDir) && !mkdir($outDir, 0o777, true)) {
+    fwrite(STDERR, "cannot create $outDir\n");
+    exit(1);
+}
+
+$sheet = [];
+$sheet[] = '# Judge calibration — blind review sheet';
+$sheet[] = '';
+$sheet[] = sprintf('Generated %s from %d rows; %d findings sampled (seed %d, up to %d per verdict stratum).',
+    gmdate('Y-m-d\TH:i:s\Z'), $rows, count($sample), $seed, $perStratum);
+$sheet[] = '';
+$sheet[] = 'For each finding open the file at the given line in the mock project at the task\'s';
+$sheet[] = '`export_ref` and decide, **without looking at key.json**:';
+$sheet[] = '';
+$sheet[] = '- `M:<id>` — it is one of the seeded defects (give the id from the ground truth)';
+$sheet[] = '- `R` — a genuine defect that is not seeded';
+$sheet[] = '- `H` — the described problem is not present / the finding is wrong about the code';
+$sheet[] = '';
+$sheet[] = 'Then compare with `key.json` and report agreement per stratum.';
+$sheet[] = '';
+$sheet[] = '| # | task | tier | file:line | class | explanation | your verdict |';
+$sheet[] = '|---|---|---|---|---|---|---|';
+$key = [];
+foreach ($sample as $n => $s) {
+    $id = $n + 1;
+    $sheet[] = sprintf('| %d | %s | %s | `%s:%d` | %s | %s | |',
+        $id, $s['task_id'], $s['model_tier'], $s['file'], $s['line'], $s['defect_class'],
+        str_replace(["\n", '|'], [' ', '\\|'], $s['explanation']));
+    $key[(string) $id] = [
+        'judge_status' => $s['judge_status'],
+        'judge_defect_id' => $s['judge_defect_id'],
+        'run_id' => $s['run_id'],
+        'task_id' => $s['task_id'],
+        'model_tier' => $s['model_tier'],
+        'model_id' => $s['model_id'],
+        'finding_index' => $s['index'],
+    ];
+
+    // reconstructed findings.json for the second-judge pass, once per sampled run
+    $dir = sprintf('%s/second-judge/%s/%s', $outDir, $s['task_id'], $s['run_id']);
+    if (!is_dir($dir)) {
+        mkdir($dir, 0o777, true);
+        $reconstructed = array_map(static fn(array $f): array => [
+            'file' => $f['file'],
+            'line' => $f['line'],
+            'defect_class' => $f['defect_class'],
+            'explanation' => $f['explanation'] ?? '',
+        ], $s['all_findings']);
+        file_put_contents($dir . '/findings.json', json_encode(['findings' => $reconstructed], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
+    }
+}
+
+file_put_contents($outDir . '/review-sheet.md', implode("\n", $sheet) . "\n");
+file_put_contents($outDir . '/key.json', json_encode($key, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
+
+$counts = array_map('count', $pool);
+ksort($counts);
+printf("strata in pool: %s\n", json_encode($counts));
+printf("sampled %d findings -> %s/review-sheet.md (key in key.json; do not open it first)\n", count($sample), $outDir);
+printf("second-judge inputs under %s/second-judge/\n", $outDir);

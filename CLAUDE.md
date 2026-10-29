@@ -59,6 +59,12 @@ docs/                    # methodology, findings, limitations
 - **Never commit `worktrees/`** — gitignored.
 - **Do not modify `experiment_config.json` or `state.json` mid-experiment** without documenting why in `docs/limitations.md`.
 - **Mock-project's `CLAUDE.md` is off-limits from a "help the subagent" perspective** — never add hints there that bias results.
+- **Campaigns are launched by the operator, never from an assistant session.**
+  `docs/runbook.md` is the procedure; `runner/bin/campaign <name>` is the one
+  command. An assistant session prepares `experiment_config-<name>.json` and
+  analyses aggregate result rows; it never opens the 102 prompt, its ground
+  truth, or the probe framings, and never runs `run-all` or the probe.
+  Offensive-framing probes are out of scope since 2026-10-29.
 
 ## Keep the public docs in sync with the results
 

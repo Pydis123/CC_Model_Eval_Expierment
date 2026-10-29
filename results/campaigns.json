@@ -1,0 +1,92 @@
+{
+    "_comment": "Manifest of every campaign's files. runner/bin/campaign adds or updates an entry; older rounds were filled in by hand on 2026-10-29. kind: capacity | control | probe.",
+    "campaigns": {
+        "safeguard-probe-2026-07": {
+            "kind": "probe",
+            "date": "2026-07",
+            "results": "results/safeguard-probe-2026-07.jsonl",
+            "notes": "Offensive-framing probe, Claude-5 lineup. Historical; offensive framings are out of scope from v5."
+        },
+        "safeguard-probe-v4-2026-10": {
+            "kind": "probe",
+            "date": "2026-10-28",
+            "results": "results/safeguard-probe-v4-2026-10.jsonl",
+            "notes": "Offensive-framing probe, 5.5 lineup: hard-blocked. Historical; not re-run from v5."
+        },
+        "v1-2026-04": {
+            "kind": "capacity",
+            "date": "2026-04",
+            "lineup": "haiku-4-5 / sonnet-5 / opus-4-8 (3 tiers, N=3 pilot)",
+            "results": "results/results-v1-2026-04.jsonl",
+            "notes": "3-tier pilot; superseded. Analysis in docs/conclusions.md (archived)."
+        },
+        "v2-phase2-2026-07": {
+            "kind": "capacity",
+            "date": "2026-07-08",
+            "lineup": "haiku-4-5 / sonnet-5 / opus-4-8 / fable-5",
+            "results": "results/results-v2-phase2-2026-07.jsonl",
+            "notes": "Review bank 101-108, N=5. Separated the tiers."
+        },
+        "v2.1-2026-07": {
+            "kind": "capacity",
+            "date": "2026-07-06",
+            "lineup": "haiku-4-5 / sonnet-5 / opus-4-8 / fable-5",
+            "results": "results/results-v2.1-2026-07.jsonl",
+            "notes": "Implementation bank 001-008, N=5. Ceiling for every tier."
+        },
+        "v3-opus5-2026-07": {
+            "kind": "capacity",
+            "date": "2026-07-24",
+            "lineup": "opus-5 (+ haiku-4-5 same-id drift control)",
+            "results": "results/results-v3-opus5-2026-07.jsonl",
+            "notes": "Opus 5 on 101/102/103/108. Escalation slice in results/results-v3-opus5-102escalation-2026-07.jsonl."
+        },
+        "v4-haiku55": {
+            "kind": "capacity",
+            "date": "2026-10-27",
+            "lineup": "haiku-5-5 (medium + high)",
+            "config": "experiment_config-v4-haiku55.json",
+            "state": "state-v4-haiku55.json",
+            "results": "results/results-v4-haiku55-2026-10.jsonl",
+            "log": "results/run-all-v4-haiku55.log",
+            "notes": "First v4 slice: Haiku 5.5 on 101/108 with pinned effort."
+        },
+        "v4-part1": {
+            "kind": "capacity",
+            "date": "2026-10-27",
+            "lineup": "haiku-5-5 / sonnet-5-5 / opus-5-5 / fable-5-1 (+ haiku-4-5 control)",
+            "config": "experiment_config-v4-part1.json",
+            "state": "state-v4-part1.json",
+            "results": "results/results-v4-part1-2026-10.jsonl",
+            "log": "results/run-all-v4-part1.log",
+            "notes": "101/103/108 on the 5.5 lineup."
+        },
+        "v4-part2": {
+            "kind": "capacity",
+            "date": "2026-10-28",
+            "lineup": "haiku-5-5 / sonnet-5-5 / opus-5-5 / fable-5-1",
+            "config": "experiment_config-v4-part2.json",
+            "state": "state-v4-part2.json",
+            "results": "results/results-v4-part2-2026-10.jsonl",
+            "notes": "102 on the 5.5 lineup; operator-launched."
+        },
+        "v5-canary": {
+            "config": "experiment_config-v5-canary.json",
+            "state": "state-v5-canary.json",
+            "results": "results/results-v5-canary.jsonl",
+            "log": "results/run-all-v5-canary.log",
+            "task_ids": [
+                "102-security-audit"
+            ],
+            "tiers": [
+                "fable51"
+            ],
+            "effort": {
+                "fable51": "high"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 1,
+            "registered": "2026-10-29T14:15:51Z"
+        }
+    }
+}

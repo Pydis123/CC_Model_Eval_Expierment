@@ -1,0 +1,30 @@
+{
+    "schema_version": 1,
+    "experiment_name": "llm-dispatch-v5-canary",
+    "plan_seed": 42,
+    "n_replicates": 1,
+    "max_iterations_per_run": 1,
+    "max_wall_clock_seconds": 1800,
+    "tiers": [
+        "fable51"
+    ],
+    "task_ids": [
+        "102-security-audit"
+    ],
+    "judge_model": "claude-opus-4-8",
+    "pinned_models": {
+        "fable51": null
+    },
+    "policy": "retry-only",
+    "db": {
+        "host": "127.0.0.1",
+        "port": 3307,
+        "database": "ticket_system",
+        "user": "ticket_app",
+        "password": "ticket_app_pw"
+    },
+    "comment": "v5 P11 Fable canary (docs/v5-proposal.md): one run of the real defensive audit on Fable 5.1 per lineup change, to keep the 'does it still reroute or block?' answer current without paying for a capacity cell. Read dispatch_disposition and iterations[0].model_id_reported; that is the whole result. Fable is otherwise out of v5. Pin: --fable51=claude-fable-5-1. The offensive-framing probe is NOT run (out of scope since 2026-10-29).",
+    "effort": {
+        "fable51": "high"
+    }
+}

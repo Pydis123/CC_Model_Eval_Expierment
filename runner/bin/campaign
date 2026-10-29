@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# One operator command per campaign: init -> pin -> preflight -> (optionally) run-all,
+# with the per-campaign config/state/results paths set from the name so the default
+# files are never touched and two campaigns cannot share a state file.
+#
+#   runner/bin/campaign <name> [--<tier>=<model-id> ...] [--start] [--force-pin]
+#
+#   <name>                 experiment_config-<name>.json must already exist.
+#   --<tier>=<model-id>    pin flags, passed through to `state pin-models`
+#                          (tiers come from the config's "tiers" list).
+#   --start                launch run-all in the background (nohup, pid file, log).
+#                          Without it the launch command is printed, not run.
+#   --force-pin            re-pin even if the state file already has pins.
+#
+# Writes results/current-campaign.env so runner/bin/pause|resume act on this
+# campaign, and registers the campaign in results/campaigns.json.
+#
+# The safe path is the default path: this script is meant to be run by the
+# operator in their own terminal, never from an assistant session (see
+# docs/runbook.md).
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+
+if [[ $# -lt 1 || "$1" == --* ]]; then
+  sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+  exit 2
+fi
+
+NAME="$1"; shift
+CONFIG="experiment_config-${NAME}.json"
+STATE="state-${NAME}.json"
+RESULTS="results/results-${NAME}.jsonl"
+LOG="results/run-all-${NAME}.log"
+ENVFILE="results/current-campaign.env"
+
+START=0
+FORCE_PIN=0
+PIN_FLAGS=()
+for arg in "$@"; do
+  case "$arg" in
+    --start) START=1 ;;
+    --force-pin) FORCE_PIN=1 ;;
+    --*=*) PIN_FLAGS+=("$arg") ;;
+    *) echo "unknown argument: $arg" >&2; exit 2 ;;
+  esac
+done
+
+[[ -f "$CONFIG" ]] || { echo "FAIL  $CONFIG not found — write the campaign config first" >&2; exit 1; }
+
+export LLM_DISPATCH_CONFIG_PATH="$CONFIG"
+export LLM_DISPATCH_STATE_PATH="$STATE"
+export LLM_DISPATCH_RESULTS_PATH="$RESULTS"
+export PATH="$HOME/.local/bin:$PATH"
+
+echo "== campaign $NAME =="
+echo "  config  $CONFIG"
+echo "  state   $STATE"
+echo "  results $RESULTS"
+echo "  log     $LOG"
+
+# 1. state init (idempotent: an existing state file is kept)
+if [[ -f "$STATE" ]]; then
+  echo "  state   exists — keeping it (delete it yourself to re-init)"
+else
+  php runner/bin/cli state init
+fi
+
+# 2. pin models
+if [[ ${#PIN_FLAGS[@]} -gt 0 ]]; then
+  if [[ $FORCE_PIN -eq 1 ]]; then
+    php runner/bin/cli state pin-models "${PIN_FLAGS[@]}" --force
+  else
+    php runner/bin/cli state pin-models "${PIN_FLAGS[@]}" || true
+  fi
+fi
+
+# 3. remember which campaign pause/resume should act on
+{
+  echo "export LLM_DISPATCH_CONFIG_PATH=\"$CONFIG\""
+  echo "export LLM_DISPATCH_STATE_PATH=\"$STATE\""
+  echo "export LLM_DISPATCH_RESULTS_PATH=\"$RESULTS\""
+  echo "export LLM_DISPATCH_LOG_PATH=\"$LOG\""
+} > "$ENVFILE"
+
+# 4. register in the manifest (name is the key; re-running updates the entry)
+php -r '
+  [$path, $name, $config, $state, $results, $log] = array_slice($argv, 1);
+  $m = file_exists($path) ? json_decode((string) file_get_contents($path), true) : [];
+  if (!is_array($m)) { $m = []; }
+  $m["campaigns"] = $m["campaigns"] ?? [];
+  $cfg = json_decode((string) file_get_contents($config), true) ?: [];
+  $existing = $m["campaigns"][$name] ?? [];
+  $m["campaigns"][$name] = array_merge($existing, [
+    "config" => $config, "state" => $state, "results" => $results, "log" => $log,
+    "task_ids" => $cfg["task_ids"] ?? null, "tiers" => $cfg["tiers"] ?? null,
+    "effort" => $cfg["effort"] ?? null, "judge_model" => $cfg["judge_model"] ?? null,
+    "n_replicates" => $cfg["n_replicates"] ?? null,
+    "registered" => $existing["registered"] ?? gmdate("Y-m-d\TH:i:s\Z"),
+  ]);
+  ksort($m["campaigns"]);
+  file_put_contents($path, json_encode($m, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
+' results/campaigns.json "$NAME" "$CONFIG" "$STATE" "$RESULTS" "$LOG"
+echo "  manifest results/campaigns.json updated"
+
+# 5. preflight (reads the env vars above)
+runner/bin/preflight
+
+# 6. launch, or print the launch line
+if [[ $START -eq 1 ]]; then
+  if [[ -f results/run-all.pid ]] && kill -0 "$(cat results/run-all.pid)" 2>/dev/null; then
+    echo "FAIL  run-all already running (pid $(cat results/run-all.pid))" >&2
+    exit 1
+  fi
+  nohup php runner/bin/cli run-all >> "$LOG" 2>&1 &
+  echo $! > results/run-all.pid
+  echo "run-all started (pid $(cat results/run-all.pid)); tail -f $LOG"
+else
+  echo
+  echo "Ready. To start:"
+  echo "  runner/bin/campaign $NAME --start"
+  echo "or by hand:"
+  echo "  source $ENVFILE && nohup php runner/bin/cli run-all >> $LOG 2>&1 & echo \$! > results/run-all.pid"
+fi
