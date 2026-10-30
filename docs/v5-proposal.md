@@ -830,3 +830,42 @@ assistant session.
 Results JSONL stays append-only; each v5 campaign gets its own
 `experiment_config-v5-<item>.json`, `state-v5-<item>.json` and results file via
 the `LLM_DISPATCH_*_PATH` env vars, as in v4.
+
+## 8. Execution order (decided 2026-10-30)
+
+The maintainer's decision: **finish the whole programme, not a cut-down
+version**; speed is not a constraint, quality under reasonable conditions is.
+Done so far: P0, P3 (`v5-notax`), P4 (`v5-effort`), P8 (prompt v2 + v3,
+re-judge, two blind readings), P9 (`v5-regression`), P11 (`v5-canary`), P12
+(removed), P10 (folded into P2/P7). Order for the rest, each step committed
+and documented before the next:
+
+1. **Prompt v3 re-judge of the 101 rows** (operator, ~$10) and a third blind
+   reading of those rows. Closes P8 for plan review.
+2. **P1 housekeeping**: `report` reads `results/campaigns.json` and emits the
+   per-campaign markdown (variable N, rerouted cells, judge cost per run,
+   `precision_mechanical` beside `precision_adjusted`, recall distribution and
+   detection matrix at 0.8 as well as the frozen 0.5); `docs/methodology.md`
+   rewritten to the current design; `docs/conclusions.md` and the tier-picker
+   to `docs/archive/`; Haiku 5.5 declared the drift anchor. No runs.
+3. **Interim write-up**: `docs/findings-v5-part1.md` for the four campaigns
+   run so far, and the README / presentation sync that `CLAUDE.md` requires
+   (one v5 row, "in progress"), so the public docs never lag a finished run.
+4. **Authoring that this session type may do** (no security defects):
+   P7 vague variants of 002 / 007 / 108; P13 red-flag task with its two traps;
+   P14 convention-adherence task; P15 vertical-feature task; P6
+   `dispatch_policy: ensemble-k` in the runner plus offline union scoring of
+   the stored v5-effort Haiku findings. Each frozen with a prediction per
+   tier (§7) and `validate-tasks` green.
+5. **P2 / P5 defect authoring** in a separate non-dispatching session that is
+   not Opus 5.5 and not Fable (runbook table): new 102 defect sets with
+   provenance and detectability proofs, hard-class definition fixed before
+   any run.
+6. **Campaign queue** (operator): P6, P7, P13–P15, then P2/P5, with cost
+   estimates in each `experiment_config-v5-*.json` and the queue file.
+7. **Final analysis**: `docs/findings-v5.md`, judge calibration repeated on
+   every new findings task, README / presentations / research addendum /
+   global model guidance synced in the same session as the last campaign.
+
+Steps 1–3 need nothing new authored; 4 and 5 can proceed while the operator
+runs 1.

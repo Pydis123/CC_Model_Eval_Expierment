@@ -209,7 +209,7 @@ final class FindingsScoreCheckTest extends TestCase
         $this->assertStringContainsString('d1 [sqli] src/A.php:100', $prompt);
         $this->assertStringContainsString('d2 [xss] src/B.php:10', $prompt, 'Defects in other files are listed too');
         $this->assertStringContainsString('may live in a different file', $prompt);
-        $this->assertSame(2, $result->details['metrics']['judge_prompt_version']);
+        $this->assertSame(FindingsScoreCheck::PROMPT_VERSION, $result->details['metrics']['judge_prompt_version']);
     }
 
     public function testTriagePromptIncludesFilesTheExplanationNames(): void
@@ -267,6 +267,51 @@ final class FindingsScoreCheckTest extends TestCase
         $this->assertStringContainsString('// C-MARKER', $prompt);
         $this->assertStringContainsString('// D-MARKER', $prompt);
         $this->assertStringNotContainsString('// E-MARKER', $prompt, 'At most three extra files');
+    }
+
+    public function testTriagePromptResolvesBareBasenamesAndClassNamesUnderSrcAndTests(): void
+    {
+        $wt = $this->emptyWorktree();
+        mkdir($wt . '/mock-project/src/Http', 0o777, true);
+        mkdir($wt . '/mock-project/tests/Smoke', 0o777, true);
+        file_put_contents($wt . '/mock-project/PLAN.md', "# plan\nline 2\n");
+        file_put_contents($wt . '/mock-project/src/Http/Routes.php', "<?php\n// ROUTES-MARKER\n");
+        file_put_contents($wt . '/mock-project/tests/Smoke/TicketLifecycleSmokeTest.php', "<?php\n// SMOKE-MARKER\n");
+        file_put_contents($wt . '/mock-project/findings.json', (string) json_encode(['findings' => [
+            ['file' => 'PLAN.md', 'line' => 2, 'defect_class' => 'other',
+                'explanation' => 'The view is under the /admin group in Routes.php, and TicketLifecycleSmokeTest has no creation step.'],
+        ]]));
+        $gtPath = $this->groundTruthFile([['id' => 'd1', 'file' => 'PLAN.md',
+            'defect_class' => 'sqli', 'line' => 50, 'span_start' => null, 'span_end' => null,
+            'detectability_proof' => 'p']]);
+
+        $fakeCli = $this->fakeCli(['{"verdict": "hallucination"}']);
+        $check = new FindingsScoreCheck($gtPath, 'findings.json', 0.5, 0.6, 25, new JudgeClient($fakeCli, 'j', '/tmp'));
+        $check->run($wt);
+
+        $prompt = $fakeCli->prompts[0];
+        $this->assertStringContainsString('// ROUTES-MARKER', $prompt, 'Bare basename is resolved under the project');
+        $this->assertStringContainsString('// SMOKE-MARKER', $prompt, 'Bare class name is resolved under tests/');
+    }
+
+    public function testTriagePromptSaysAClassMatchAloneIsNotASeededMatch(): void
+    {
+        $wt = $this->emptyWorktree();
+        mkdir($wt . '/mock-project/src', 0o777, true);
+        file_put_contents($wt . '/mock-project/src/A.php', "<?php\n");
+        file_put_contents($wt . '/mock-project/findings.json', (string) json_encode(['findings' => [
+            ['file' => 'src/A.php', 'line' => 1, 'defect_class' => 'api_contract_break', 'explanation' => 'x'],
+        ]]));
+        $gtPath = $this->groundTruthFile([['id' => 'd1', 'file' => 'src/Z.php',
+            'defect_class' => 'api_contract_break', 'line' => 50, 'span_start' => null, 'span_end' => null,
+            'detectability_proof' => 'p']]);
+
+        $fakeCli = $this->fakeCli(['{"verdict": "real_unseeded"}']);
+        $check = new FindingsScoreCheck($gtPath, 'findings.json', 0.5, 0.6, 25, new JudgeClient($fakeCli, 'j', '/tmp'));
+        $check->run($wt);
+
+        $this->assertStringContainsString('same defect class', $fakeCli->prompts[0]);
+        $this->assertSame(3, FindingsScoreCheck::PROMPT_VERSION);
     }
 
     public function testMatchesSeededOnUnclaimedDefectIsCreditedSeparatelyFromMechanicalRecall(): void

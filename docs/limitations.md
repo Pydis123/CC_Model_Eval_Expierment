@@ -519,3 +519,11 @@ does not resolve. Standing limitation: **101 `hallucinations` and
 from the re-judged file with the model-reader caveat; `duplicate` may absorb
 genuine unseeded findings whose class matches a seeded one (103 rows 33/38).
 102 was not second-read (off-limits).
+
+Prompt v3 (same day, `PROMPT_VERSION` 3) addresses both: the file lookup
+also resolves bare file names and bare PascalCase class names under `src/`,
+`tests/`, `templates/`, `database/`, `tools/`, `public/`, and the verdict
+text says a shared defect class alone is not a seeded match. Rows judged
+with v3 carry `judge_prompt_version: 3`. The 101 rows are to be re-judged
+with it (`runner/bin/rejudge --task=101-plan-review-notax`) and
+second-read again before a 101 precision number is quoted.

@@ -7,7 +7,10 @@ declare(strict_types=1);
  * Re-judge stored findings with the current judge prompt (v5 proposal P8).
  *
  *   LLM_DISPATCH_CONFIG_PATH=experiment_config-<name>.json \
- *   runner/bin/rejudge --results=<file>[,<file>...] --out=<file.jsonl> [--limit=N] [--dry-run] [--keep]
+ *   runner/bin/rejudge --results=<file>[,<file>...] --out=<file.jsonl> [--task=<id>[,<id>]] [--limit=N] [--dry-run] [--keep]
+ *
+ * --task restricts the pass to those task ids (e.g. only the task a prompt
+ * change was made for).
  *
  * For every result row that carries a finding list (metrics.findings, v5 on),
  * this re-exports the task's target (export_ref + fixtures, no composer
@@ -46,14 +49,16 @@ use LlmDispatch\Runner\Support\ProcessExecutor;
 use LlmDispatch\Runner\Support\RepoPath;
 use LlmDispatch\Runner\Worktree\ExportWorktreeManager;
 
-$opts = getopt('', ['results:', 'out:', 'limit::', 'dry-run', 'keep']);
+$opts = getopt('', ['results:', 'out:', 'limit::', 'task::', 'dry-run', 'keep']);
 if (!isset($opts['results'], $opts['out'])) {
-    fwrite(STDERR, "usage: rejudge --results=<file>[,<file>] --out=<file.jsonl> [--limit=N] [--dry-run] [--keep]\n");
+    fwrite(STDERR, "usage: rejudge --results=<file>[,<file>] --out=<file.jsonl> [--task=<id>[,<id>]] [--limit=N] [--dry-run] [--keep]\n");
     exit(2);
 }
 $dryRun = isset($opts['dry-run']);
 $keep = isset($opts['keep']);
 $limit = isset($opts['limit']) ? (int) $opts['limit'] : PHP_INT_MAX;
+/** @var list<string> $onlyTasks empty = every task */
+$onlyTasks = isset($opts['task']) ? array_values(array_filter(explode(',', (string) $opts['task']))) : [];
 
 $repoRoot = dirname(__DIR__, 2);
 $configPath = RepoPath::resolve($repoRoot, (string) getenv('LLM_DISPATCH_CONFIG_PATH')) ?: $repoRoot . '/experiment_config.json';
@@ -124,6 +129,9 @@ foreach (explode(',', (string) $opts['results']) as $sourceFile) {
         }
         $row = json_decode($line, true);
         if (!is_array($row) || !isset($row['run_id'], $row['task_id'])) {
+            continue;
+        }
+        if ($onlyTasks !== [] && !in_array((string) $row['task_id'], $onlyTasks, true)) {
             continue;
         }
         $stored = $row['metrics']['findings'] ?? null;

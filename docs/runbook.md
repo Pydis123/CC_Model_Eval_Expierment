@@ -92,10 +92,21 @@ LLM_DISPATCH_CONFIG_PATH=experiment_config-v5-effort.json \
 
 Operator terminal: every unmatched finding is one judge dispatch (v5 effort +
 notax: ~470 calls, ~$0.08 each with prompt v1, somewhat more with v2's extra
-files). The source results files are never modified; the output row carries
-`metrics_original` next to the new `metrics`, plus `judge_prompt_version`.
-Then run `judge-calibration` on the re-judged file and repeat the blind
-reading before any precision number is published.
+files; the v2 pass cost $38.79). The source results files are never
+modified; the output row carries `metrics_original` next to the new
+`metrics`, plus `judge_prompt_version`. Then run `judge-calibration` on the
+re-judged file and repeat the blind reading before any precision number is
+published.
+
+`--task=<id>[,<id>]` limits a pass to the tasks a prompt change was made for.
+Prompt v3 (bare file and class names resolved; class match alone is not a
+seeded match) targets plan review, so its re-judge is:
+
+```bash
+LLM_DISPATCH_CONFIG_PATH=experiment_config-v5-effort.json \
+  runner/bin/rejudge --results=results/results-v5-notax.jsonl --task=101-plan-review-notax \
+                     --out=results/rejudge-v5-prompt3.jsonl      # 15 rows, ~110 judge calls
+```
 
 ## Never
 

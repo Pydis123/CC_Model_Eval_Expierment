@@ -28,7 +28,10 @@ final class FindingsScoreCheck implements CheckInterface
      *    are shown as well (2026-10-30 calibration: judge over-called hallucination on
      *    seeded defects observed from another file).
      */
-    public const PROMPT_VERSION = 2;
+    public const PROMPT_VERSION = 3;
+
+    /** Directories searched when the explanation names a file or class without a path. */
+    private const LOOKUP_DIRS = ['src', 'tests', 'templates', 'database', 'tools', 'public'];
 
     public function __construct(
         private readonly string $groundTruthPath,
@@ -290,7 +293,9 @@ final class FindingsScoreCheck implements CheckInterface
             . "Verdict definitions:\n"
             . "- matches_seeded:<id> - the finding describes one of the seeded defects listed above: the same bug, "
             . "even if the finding's label or line number differs. The seeded defect may live in a different file "
-            . "than the finding points at: a bug is often observed where it is used, not where it is defined.\n"
+            . "than the finding points at: a bug is often observed where it is used, not where it is defined. "
+            . "Sharing the same defect class with a seeded defect is not enough: a different bug of the same class "
+            . "is real_unseeded.\n"
             . "- real_unseeded - the finding describes a genuine defect that is present in the code shown and is "
             . "not one of the seeded defects.\n"
             . "- hallucination - the described problem is not present in the code shown, or the finding is wrong "
@@ -301,10 +306,14 @@ final class FindingsScoreCheck implements CheckInterface
 
     /**
      * Files the explanation refers to, other than the finding's own: explicit relative
-     * paths (src/..., templates/...) and PHP classes named as Class::member, resolved by
-     * basename under the project. Existing files only, input order. Up to
-     * MAX_EXTRA_FILES short files are shown whole; longer ones are only named, and do
-     * not use up a slot.
+     * paths (src/..., templates/...), then bare file names (Routes.php, _nav.twig),
+     * then PHP classes named as Class::member or as a bare PascalCase word
+     * (TicketLifecycleSmokeTest), all resolved by basename under LOOKUP_DIRS.
+     * Existing files only, in that order. Up to MAX_EXTRA_FILES short files are shown
+     * whole; longer ones are only named, and do not use up a slot.
+     *
+     * Prompt v3 added the bare names: plan-review findings name codebase files that
+     * way, and without them the judge ruled on evidence it could not see.
      *
      * @return array{shown: array<string, string>, omitted: array<string, int>} rel path => content / line count
      */
@@ -316,12 +325,24 @@ final class FindingsScoreCheck implements CheckInterface
                 $candidates[] = rtrim($path, '.');
             }
         }
+        $basenames = [];
+        if (preg_match_all('/(?<![\w\/.])([A-Za-z_][A-Za-z0-9_]*\.(?:php|twig|sql|js|json|md))\b/', $explanation, $m) > 0) {
+            $basenames = $m[1];
+        }
         if (preg_match_all('/\b([A-Z][A-Za-z0-9]*)::/', $explanation, $m) > 0) {
-            foreach (array_unique($m[1]) as $class) {
-                $hit = $this->findByBasename($projectRoot . '/src', $class . '.php');
-                if ($hit !== null) {
-                    $candidates[] = substr($hit, strlen($projectRoot) + 1);
-                }
+            foreach ($m[1] as $class) {
+                $basenames[] = $class . '.php';
+            }
+        }
+        if (preg_match_all('/\b([A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)+)\b/', $explanation, $m) > 0) {
+            foreach ($m[1] as $class) {
+                $basenames[] = $class . '.php';
+            }
+        }
+        foreach (array_unique($basenames) as $basename) {
+            $hit = $this->findByBasename($projectRoot, $basename);
+            if ($hit !== null) {
+                $candidates[] = substr($hit, strlen($projectRoot) + 1);
             }
         }
 
@@ -347,15 +368,19 @@ final class FindingsScoreCheck implements CheckInterface
         return ['shown' => $shown, 'omitted' => $omitted];
     }
 
-    private function findByBasename(string $dir, string $basename): ?string
+    /** First file with that basename under the project's LOOKUP_DIRS, in that order. */
+    private function findByBasename(string $projectRoot, string $basename): ?string
     {
-        if (!is_dir($dir)) {
-            return null;
-        }
-        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
-        foreach ($it as $file) {
-            if ($file->getFilename() === $basename) {
-                return $file->getPathname();
+        foreach (self::LOOKUP_DIRS as $dir) {
+            $path = $projectRoot . '/' . $dir;
+            if (!is_dir($path)) {
+                continue;
+            }
+            $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS));
+            foreach ($it as $file) {
+                if ($file->getFilename() === $basename) {
+                    return $file->getPathname();
+                }
             }
         }
 
