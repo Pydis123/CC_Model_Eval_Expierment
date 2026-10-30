@@ -619,6 +619,11 @@ and the global guidance gets a two-line test for "is this prompt Haiku-ready?".
 If Haiku holds at 5/5 → the claim that tier choice is a cost decision extends
 to vague prompts on small codebases, with that qualifier.
 **Pre-register:** the three prompt texts, frozen.
+**Status 2026-10-30:** authored and frozen: `tasks/002-crud-ticket-tag-vague`,
+`007-batch-close-rbac-vague`, `108-query-budget-perf-vague` (prompt + JSON,
+evaluators identical to the originals), `experiment_config-v5-vague.json`
+with the per-tier prediction in its `comment`, queued in
+`campaign-queue.txt`. Not run.
 
 ### P8 — Judge calibration (no runs, hours)
 

@@ -1,0 +1,38 @@
+{
+    "schema_version": 1,
+    "experiment_name": "llm-dispatch-v5-vague",
+    "plan_seed": 42,
+    "n_replicates": 5,
+    "max_iterations_per_run": 2,
+    "max_wall_clock_seconds": 2400,
+    "tiers": [
+        "haiku55",
+        "sonnet55",
+        "opus55"
+    ],
+    "task_ids": [
+        "002-crud-ticket-tag-vague",
+        "007-batch-close-rbac-vague",
+        "108-query-budget-perf-vague"
+    ],
+    "judge_model": "claude-opus-4-8",
+    "pinned_models": {
+        "haiku55": null,
+        "sonnet55": null,
+        "opus55": null
+    },
+    "policy": "retry-only",
+    "db": {
+        "host": "127.0.0.1",
+        "port": 3307,
+        "database": "ticket_system",
+        "user": "ticket_app",
+        "password": "ticket_app_pw"
+    },
+    "comment": "v5 P7 vague-prompt variants (docs/v5-proposal.md): 002, 007 and 108 rewritten as a product-owner ticket with no file names, no pattern, no test spec and no solution notes; evaluators identical to the originals, so on 002 the file_exists check now also measures whether the tier infers the codebase's Entity/Repository layout unprompted. Effort at each model's API default, as in v4. 3 x 3 x 5 = 45 runs, about $9 list. Pin: --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5. Rule change if Haiku 5.5 < 3/5 first-iteration on any variant while Opus 5.5 is 5/5. PREDICTION (written 2026-10-30, before any run): Haiku 5.5 holds 5/5 on 002-vague and 007-vague (the codebase has one obvious pattern for each and Haiku 5.5 read it unprompted in v4), but drops to 3-4/5 first-iteration on 108-vague, where the N+1 across four relations plus the failing baseline test has to be discovered rather than read from the notes; Sonnet 5.5 passes all three but needs iteration 2 on 108-vague in 2-3 of 5 runs, as it did on the specific 108 in v4; Opus 5.5 5/5 everywhere. What would surprise us: any tier failing 007-vague (the 401/403 wording maps directly onto the existing middleware), or Haiku matching Opus on 108-vague first-iteration, which would retire prompt specificity as a dispatch criterion for small codebases.",
+    "effort": {
+        "haiku55": "medium",
+        "sonnet55": "high",
+        "opus55": "medium"
+    }
+}

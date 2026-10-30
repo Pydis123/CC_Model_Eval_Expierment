@@ -7,3 +7,6 @@ v5-effort      --haiku55high=claude-haiku-5-5 --sonnet55med=claude-sonnet-5-5 --
 v5-notax       --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5
 v5-regression  --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5
 v5-canary      --fable51=claude-fable-5-1
+
+# v5 P7 vague-prompt variants (3 x 3 x 5 = 45 runs, ~$9). Added 2026-10-30.
+v5-vague       --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5
