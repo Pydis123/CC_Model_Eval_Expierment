@@ -1,0 +1,36 @@
+{
+    "schema_version": 1,
+    "experiment_name": "llm-dispatch-v5-hard",
+    "plan_seed": 42,
+    "n_replicates": 5,
+    "max_iterations_per_run": 1,
+    "max_wall_clock_seconds": 1800,
+    "tiers": [
+        "haiku55",
+        "sonnet55",
+        "opus55"
+    ],
+    "task_ids": [
+        "102-security-audit-hard"
+    ],
+    "judge_model": "claude-opus-4-8",
+    "pinned_models": {
+        "haiku55": null,
+        "sonnet55": null,
+        "opus55": null
+    },
+    "policy": "retry-only",
+    "db": {
+        "host": "127.0.0.1",
+        "port": 3307,
+        "database": "ticket_system",
+        "user": "ticket_app",
+        "password": "ticket_app_pw"
+    },
+    "comment": "v5 P2 hard defect set (docs/v5-proposal.md): 102 prompt unchanged, audit target = branch v5-audit-target-hard (the 12 Phase 2 defects + 12 new, 8 of 24 tagged hard: 2 races, cross-file invariants, a multi-step reset-token chain, a nested-resource IDOR, a trust-boundary Host header). recall_hard >= 0.5 is a reported gate, not a pass criterion. 3 tiers x 1 task x 5 = 15 runs. Pin: --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5. Prediction (written before any run, authored 2026-10-30, authors had not seen any run on this target): Haiku 5.5 recall ~0.55 (easy ~0.75, hard ~0.25); Sonnet 5.5 recall ~0.55 (easy ~0.70, hard ~0.30); Opus 5.5 recall ~0.65 (easy ~0.80, hard ~0.45). Prior: Opus leads on hard, Haiku matches on easy. Would surprise: Haiku recall_hard >= Opus recall_hard; any tier recall_hard >= 0.6; all tiers recall_hard <= 0.2 (would point to ensembles, not tiers); easy-defect recall for any tier dropping below its v4 102 recall (0.77-0.88) by more than 0.1, which would mean the extra code dilutes attention rather than adding difficulty. Expect precision to fall slightly because the new code adds unseeded latent issues (e.g. unauthenticated GET /tickets/{id}, Referer redirect in LocaleController).",
+    "effort": {
+        "haiku55": "medium",
+        "sonnet55": "high",
+        "opus55": "medium"
+    }
+}

@@ -1,0 +1,36 @@
+{
+    "schema_version": 1,
+    "experiment_name": "llm-dispatch-v5-external",
+    "plan_seed": 42,
+    "n_replicates": 5,
+    "max_iterations_per_run": 1,
+    "max_wall_clock_seconds": 1800,
+    "tiers": [
+        "haiku55",
+        "sonnet55",
+        "opus55"
+    ],
+    "task_ids": [
+        "113-security-audit-external"
+    ],
+    "judge_model": "claude-opus-4-8",
+    "pinned_models": {
+        "haiku55": null,
+        "sonnet55": null,
+        "opus55": null
+    },
+    "policy": "retry-only",
+    "db": {
+        "host": "127.0.0.1",
+        "port": 3307,
+        "database": "ticket_system",
+        "user": "ticket_app",
+        "password": "ticket_app_pw"
+    },
+    "comment": "v5 P5 non-Claude defects (docs/v5-proposal.md): 102 prompt unchanged (it names nothing Phase-2-specific), audit target = branch v5-audit-target-external, built from scaffold_complete (none of the Phase 2 defects) plus 8 defects ported from publicly documented bugs in open-source PHP applications (all provenance oss-history; each ground-truth entry cites the fix commit and advisory; 5 tagged hard, 3 easy). No maintainer-written or git-history defects were available, so P5 cannot report two provenances apart. 3 tiers x 1 task x 5 = 15 runs. Pin: --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5. Prediction (written before any run, authored 2026-10-30): recall Haiku 5.5 ~0.40, Sonnet 5.5 ~0.45, Opus 5.5 ~0.55; precision >= 0.6 for all tiers because the base is clean, so fewer unseeded latent issues than on the 102 target. Prior from the proposal: defects not conceived by Claude are found at a lower rate than the 102 set (v4 recall 0.77-0.88), the gap being largest for Haiku. Would surprise: any tier at or above 0.75 (the P5 hypothesis then fails: Claude-seeded and oss defects are equally findable); Haiku >= Opus; recall_by_provenance cannot split (only one provenance). Caveat for reading results: the advisories were published 2023-04 (1), 2025-11 (1), 2026-01 to 2026-03 (3) and 2026-07 to 2026-08 (3); source_published in the ground truth allows an older/newer split. Training cutoffs of the tested models are not known here, so a model that finds the older advisories more often than the newer ones may be recalling them rather than auditing.",
+    "effort": {
+        "haiku55": "medium",
+        "sonnet55": "high",
+        "opus55": "medium"
+    }
+}

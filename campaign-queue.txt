@@ -18,3 +18,9 @@ v5-vertical    --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=
 
 # v5 P6 measured escalation chain haiku55>sonnet55>opus55 on the vague variants (15 chains, ~$6). Added 2026-10-30.
 v5-escalate    --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5
+
+# v5 P2 hard defect set on 102 (24 defects, 8 hard; 15 runs). Added 2026-10-30.
+v5-hard        --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5
+
+# v5 P5 non-Claude (oss-history) defects on a clean scaffold (8 defects; 15 runs). Added 2026-10-30.
+v5-external    --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5

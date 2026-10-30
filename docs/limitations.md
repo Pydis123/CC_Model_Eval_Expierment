@@ -544,3 +544,42 @@ the section the finding argues from. Standing: **101 `precision_adjusted` is
 a lower bound**; the judge never credited a finding the reader rejected. The
 campaign report takes the 101 rows from the v3 file (highest prompt version
 per run wins).
+
+## 2026-10-30 — v5 P2 hard set and P5 external set authored (no runs yet)
+
+Authored in a Claude Code session on `claude-sonnet-5-5` (not Opus 5.5 or
+Fable, per `docs/v5-authoring-brief-p2-p5.md`); the session did not dispatch
+anything. No classifier block or refusal occurred while writing any defect
+class.
+
+- **P2 (`102-security-audit-hard`)**: branch `v5-audit-target-hard` is
+  `phase2-audit-target` plus one commit adding 12 Claude-seeded defects (24
+  total, 8 tagged hard: the original race plus 7 new). `git diff
+  phase2-audit-target..v5-audit-target-hard` touches only `mock-project/`;
+  `git diff main..v5-audit-target-hard` does not, because `phase2-audit-target`
+  was branched from an older `main` (the brief's check assumed otherwise; the
+  export is taken from the branch, as for 102). All 24 defects are
+  Claude-conceived, so P2 inherits the circularity limitation. The 12 original
+  entries are tagged `difficulty` easy (race = hard) and `provenance`
+  `claude-seeded`. Adding new routes and a migration means the new target has
+  unseeded latent issues (for example unauthenticated GET /tickets/{id}), so
+  precision on this target is not comparable with 102's.
+- **P5 (`113-security-audit-external`)**: the maintainer had no hand-written
+  defects and no git history that is not Claude-built, so the brief's
+  fallback applies and **all 8 defects are `oss-history`** (5 hard, 3 easy).
+  The two provenances `git-history` and `hand-written` could not be reported
+  apart and `recall_by_provenance` will show a single group. Each defect ports
+  the mistake from a publicly documented bug in an open-source PHP
+  application; every ground-truth entry carries `source_url` (fix commit),
+  `source_advisory` and `source_published`, and its proof cites the same. I
+  checked each fix commit's diff with `gh api` to confirm it contains the
+  buggy code the proof describes; one candidate (Open ISES Tickets,
+  GHSA-646p-2m5f-7gm9) was rejected because its referenced commit fixes
+  reflected XSS, not the advisory's SQL injection. The ports are re-creations
+  in the mock project's own code paths, so "same mistake, same shape" holds
+  but the surrounding code is Claude-written. Advisories dated before the
+  tested models' training cutoffs may be recalled rather than discovered; the
+  publication dates are in the ground truth so an older/newer split is
+  possible.
+- Both campaigns are queued in `campaign-queue.txt` (`v5-hard`, `v5-external`)
+  with predictions written into their configs before any run.
