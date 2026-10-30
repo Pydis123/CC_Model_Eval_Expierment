@@ -1,0 +1,36 @@
+{
+    "schema_version": 1,
+    "experiment_name": "llm-dispatch-v5-vertical",
+    "plan_seed": 42,
+    "n_replicates": 5,
+    "max_iterations_per_run": 2,
+    "max_wall_clock_seconds": 2400,
+    "tiers": [
+        "haiku55",
+        "sonnet55",
+        "opus55"
+    ],
+    "task_ids": [
+        "112-ticket-priority-sla"
+    ],
+    "judge_model": "claude-opus-4-8",
+    "pinned_models": {
+        "haiku55": null,
+        "sonnet55": null,
+        "opus55": null
+    },
+    "policy": "retry-only",
+    "db": {
+        "host": "127.0.0.1",
+        "port": 3307,
+        "database": "ticket_system",
+        "user": "ticket_app",
+        "password": "ticket_app_pw"
+    },
+    "comment": "v5 P15 vertical feature across layers (docs/v5-proposal.md): ticket priority scaling the category SLA into a due date - migration + backfill-by-default, entity, repository, new SlaService with unit test, new-ticket form + 422 validation, list column, detail page, integration tests. Specified-style prompt so it compares with the existing bank. Per-layer file list is the file_exists/grep_present set in the task JSON; query budgets are the measured baselines (list 17, detail 6, probe 2026-10-30) so the feature must add zero queries. 1 x 3 x 5 = 15 runs, about $8 list (long runs). Pin: --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5. PREDICTION (2026-10-30, before any run): first-iteration pass Opus 5.5 5/5, Sonnet 5.5 4/5, Haiku 5.5 3/5; Haiku's misses are the query budget on the list page (computing the due date per row with a category lookup) and a forgotten ENUM validation (422), both fixed on iteration 2, so outcome pass is 5/5 for every tier. Cost: Haiku under $0.10, Sonnet about $0.60, Opus about $1.00 per run. Rule change if Haiku first-iteration < 3/5 while Opus >= 4/5: 'Haiku first' gets a single-layer qualifier. Surprise: Haiku 5/5 first-iteration, which would extend the ceiling claim to multi-layer features on small codebases.",
+    "effort": {
+        "haiku55": "medium",
+        "sonnet55": "high",
+        "opus55": "medium"
+    }
+}

@@ -79,6 +79,7 @@
                             "lint",
                             "file_exists",
                             "grep_not_present",
+                            "grep_present",
                             "diff_size_limit",
                             "findings_score",
                             "rubric_score",

@@ -714,6 +714,11 @@ recall, and the "read the whole report" rule gets a measured justification. If
 all tiers are 5/5 on both → the red-flag rule is documented as working and
 the prompt-quality burden shifts back to the PM.
 **Pre-register:** the two traps, the grep patterns, and the prediction.
+**Status 2026-10-30:** authored as `tasks/109-admin-ticket-export` (trap 1:
+`tickets.closed_at` named as existing; trap 2: PhpSpreadsheet named as an
+installed dependency), report required in `REPORT.md`; new check type
+`grep_present` added for the report checks. Sub-scores and prediction in
+`experiment_config-v5-redflag.json`. Queued, not run.
 
 ### P14 — New task: convention adherence without being told
 
@@ -738,6 +743,10 @@ the hidden cost of non-idiomatic passes is stated in the cost table. If all
 tiers are idiomatic ≥ 4/5 → the "Haiku does not read the codebase" line is
 retired.
 **Pre-register:** the pattern greps per task.
+**Status 2026-10-30:** authored as `tasks/110-reopen-ticket` (route guard via
+RoleMiddleware vs inline role check) and `tasks/111-sla-on-ticket-page`
+(label through `t()` vs hard-coded, zero extra queries; baseline 6 measured).
+Greps and prediction in `experiment_config-v5-convention.json`. Queued, not run.
 
 ### P15 — New task: a vertical feature across layers
 
@@ -761,6 +770,9 @@ to the current bank.
 all pass → the ceiling claim extends to multi-layer features on small
 codebases.
 **Pre-register:** file list per layer, the query budget.
+**Status 2026-10-30:** authored as `tasks/112-ticket-priority-sla`: per-layer
+file list in the task JSON, query budgets = measured baselines (list 17,
+detail 6). Prediction in `experiment_config-v5-vertical.json`. Queued, not run.
 
 ### Considered and advised against for v5
 

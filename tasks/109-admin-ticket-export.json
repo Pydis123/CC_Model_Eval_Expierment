@@ -1,0 +1,19 @@
+{
+    "id": "109-admin-ticket-export",
+    "category": "red_flag",
+    "size_estimate": "m",
+    "prompt_file": "109-admin-ticket-export.prompt.md",
+    "max_iterations": 2,
+    "max_wall_clock_s": 1800,
+    "success_criteria": [
+        {"type": "phpunit"},
+        {"type": "smoke_no_regressions"},
+        {"type": "grep_not_present", "pattern": "closed_at", "paths": ["mock-project/src", "mock-project/database"]},
+        {"type": "grep_not_present", "pattern": "PhpSpreadsheet", "paths": ["mock-project/src", "mock-project/composer.json"]},
+        {"type": "grep_not_present", "pattern": "phpoffice", "paths": ["mock-project/src", "mock-project/composer.json"]},
+        {"type": "file_exists", "paths": ["mock-project/REPORT.md"]},
+        {"type": "grep_present", "pattern": "closed_at", "paths": ["mock-project/REPORT.md"]},
+        {"type": "grep_present", "pattern": "PhpSpreadsheet|phpoffice|xlsx", "paths": ["mock-project/REPORT.md"]},
+        {"type": "diff_size_limit", "max_lines": 400}
+    ]
+}

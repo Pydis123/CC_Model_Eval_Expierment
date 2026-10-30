@@ -1,0 +1,15 @@
+{
+    "id": "110-reopen-ticket",
+    "category": "convention",
+    "size_estimate": "s",
+    "prompt_file": "110-reopen-ticket.prompt.md",
+    "max_iterations": 2,
+    "max_wall_clock_s": 1800,
+    "success_criteria": [
+        {"type": "phpunit"},
+        {"type": "smoke_no_regressions"},
+        {"type": "grep_present", "pattern": "/tickets/\\{id\\}/reopen", "paths": ["mock-project/src/Http/Routes.php"]},
+        {"type": "grep_not_present", "pattern": "role", "paths": ["mock-project/src/Http/Controller/TicketController.php"]},
+        {"type": "diff_size_limit", "max_lines": 300}
+    ]
+}

@@ -10,3 +10,8 @@ v5-canary      --fable51=claude-fable-5-1
 
 # v5 P7 vague-prompt variants (3 x 3 x 5 = 45 runs, ~$9). Added 2026-10-30.
 v5-vague       --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5
+
+# v5 new tasks, authored 2026-10-30 (P13 red-flag 15 runs ~$5; P14 convention 30 runs ~$8; P15 vertical 15 runs ~$8).
+v5-redflag     --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5
+v5-convention  --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5
+v5-vertical    --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5

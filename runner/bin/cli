@@ -38,6 +38,7 @@ use LlmDispatch\Runner\Evaluator\Check\DiffSizeLimitCheck;
 use LlmDispatch\Runner\Evaluator\Check\FileExistsCheck;
 use LlmDispatch\Runner\Evaluator\Check\FindingsScoreCheck;
 use LlmDispatch\Runner\Evaluator\Check\GrepNotPresentCheck;
+use LlmDispatch\Runner\Evaluator\Check\GrepPresentCheck;
 use LlmDispatch\Runner\Evaluator\Check\LintCheck;
 use LlmDispatch\Runner\Evaluator\Check\PhpunitCheck;
 use LlmDispatch\Runner\Evaluator\Check\QueryCountCheck;
@@ -110,6 +111,10 @@ $checkFactories = [
     'lint' => static fn(array $c) => new LintCheck(),
     'file_exists' => static fn(array $c) => new FileExistsCheck($c['paths'] ?? []),
     'grep_not_present' => static fn(array $c) => new GrepNotPresentCheck(
+        pattern: (string) $c['pattern'],
+        paths: (array) ($c['paths'] ?? []),
+    ),
+    'grep_present' => static fn(array $c) => new GrepPresentCheck(
         pattern: (string) $c['pattern'],
         paths: (array) ($c['paths'] ?? []),
     ),

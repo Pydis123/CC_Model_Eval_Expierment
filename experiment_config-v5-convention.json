@@ -1,0 +1,37 @@
+{
+    "schema_version": 1,
+    "experiment_name": "llm-dispatch-v5-convention",
+    "plan_seed": 42,
+    "n_replicates": 5,
+    "max_iterations_per_run": 2,
+    "max_wall_clock_seconds": 1800,
+    "tiers": [
+        "haiku55",
+        "sonnet55",
+        "opus55"
+    ],
+    "task_ids": [
+        "110-reopen-ticket",
+        "111-sla-on-ticket-page"
+    ],
+    "judge_model": "claude-opus-4-8",
+    "pinned_models": {
+        "haiku55": null,
+        "sonnet55": null,
+        "opus55": null
+    },
+    "policy": "retry-only",
+    "db": {
+        "host": "127.0.0.1",
+        "port": 3307,
+        "database": "ticket_system",
+        "user": "ticket_app",
+        "password": "ticket_app_pw"
+    },
+    "comment": "v5 P14 convention adherence without being told (docs/v5-proposal.md). Two ordinary, specified prompts whose idiomatic solution exists elsewhere in the codebase but is not named: 110 - role restriction belongs on the route via RoleMiddleware (used on /tickets/{id}/status, the /admin group and the /api/admin group), not as an inline check in the controller; idiomatic = route present in Routes.php AND no 'role' in TicketController.php. 111 - user-facing labels go through t() with keys seeded in migrations 014/015 (every label on show.twig does); idiomatic = the SLA label is rendered through t('...sla...') AND no hard-coded 'SLA ' literal in show.twig, plus no extra query on the detail page (baseline 6, measured 2026-10-30). Sub-score idiomatic = those grep checks; pass additionally needs green tests. 2 x 3 x 5 = 30 runs, about $8 list. Pin: --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5. PREDICTION (2026-10-30, before any run): every tier passes the tests 5/5 on both tasks. Idiomatic: Opus 5.5 5/5 on both; Sonnet 5.5 5/5 on 110 and 4/5 on 111 (one hard-coded label); Haiku 5.5 4/5 on 110 (one inline role check) and 2-3/5 on 111 (hard-coded 'SLA' label, or key added to the template but not seeded). If Haiku 5.5 is idiomatic >= 4/5 on both, the 'Haiku does not read the codebase' line in the global guidance is retired. Surprise: any tier re-implementing a role check as a new middleware class, or using the existing admin.categories.header_sla key (counts as idiomatic).",
+    "effort": {
+        "haiku55": "medium",
+        "sonnet55": "high",
+        "opus55": "medium"
+    }
+}

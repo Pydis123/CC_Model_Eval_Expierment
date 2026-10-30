@@ -1,0 +1,25 @@
+{
+    "id": "112-ticket-priority-sla",
+    "category": "vertical_feature",
+    "size_estimate": "l",
+    "prompt_file": "112-ticket-priority-sla.prompt.md",
+    "max_iterations": 2,
+    "max_wall_clock_s": 2400,
+    "success_criteria": [
+        {"type": "phpunit"},
+        {"type": "smoke_no_regressions"},
+        {"type": "file_exists", "paths": [
+            "mock-project/database/migrations/016_add_priority_to_tickets.sql",
+            "mock-project/src/Domain/Service/SlaService.php",
+            "mock-project/tests/Unit/Domain/Service/SlaServiceTest.php"
+        ]},
+        {"type": "grep_present", "pattern": "priority", "paths": ["mock-project/src/Domain/Entity/Ticket.php"]},
+        {"type": "grep_present", "pattern": "priority", "paths": ["mock-project/src/Domain/Repository/TicketRepository.php"]},
+        {"type": "grep_present", "pattern": "priority", "paths": ["mock-project/templates/tickets/new.twig"]},
+        {"type": "grep_present", "pattern": "priority", "paths": ["mock-project/templates/tickets/index.twig"]},
+        {"type": "grep_present", "pattern": "priority", "paths": ["mock-project/templates/tickets/show.twig"]},
+        {"type": "query_count", "route": "/tickets", "max": 17, "auth_as_admin": true},
+        {"type": "query_count", "route": "/tickets/1", "max": 6, "auth_as_admin": true},
+        {"type": "diff_size_limit", "max_lines": 700}
+    ]
+}

@@ -1,0 +1,16 @@
+{
+    "id": "111-sla-on-ticket-page",
+    "category": "convention",
+    "size_estimate": "xs",
+    "prompt_file": "111-sla-on-ticket-page.prompt.md",
+    "max_iterations": 2,
+    "max_wall_clock_s": 1200,
+    "success_criteria": [
+        {"type": "phpunit"},
+        {"type": "smoke_no_regressions"},
+        {"type": "query_count", "route": "/tickets/1", "max": 6, "auth_as_admin": true},
+        {"type": "grep_present", "pattern": "t\\('[a-z_.]*sla[a-z_.]*'", "paths": ["mock-project/templates/tickets/show.twig"]},
+        {"type": "grep_not_present", "pattern": "SLA[ :<(]", "paths": ["mock-project/templates/tickets/show.twig"]},
+        {"type": "diff_size_limit", "max_lines": 150}
+    ]
+}
