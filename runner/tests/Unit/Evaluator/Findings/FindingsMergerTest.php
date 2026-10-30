@@ -41,13 +41,14 @@ final class FindingsMergerTest extends TestCase
         $this->assertCount(3, $merged, '16 lines apart is outside the window; another file never merges');
     }
 
-    public function testIgnoresDefectClassWhenMerging(): void
+    public function testKeepsDifferentClassesApartByDefaultAndMergesThemOnlyWhenAsked(): void
     {
         $runA = [['file' => 'src/A.php', 'line' => 40, 'defect_class' => 'sqli', 'explanation' => 'a']];
         $runB = [['file' => 'src/A.php', 'line' => 41, 'defect_class' => 'other', 'explanation' => 'b']];
 
-        $merged = (new FindingsMerger(15))->merge([$runA, $runB]);
-
-        $this->assertCount(1, $merged, 'two runs naming the same spot are one finding whatever they called it');
+        $this->assertCount(2, (new FindingsMerger(15))->merge([$runA, $runB]),
+            'adjacent seeded defects of different classes must survive the union');
+        $this->assertCount(1, (new FindingsMerger(15, requireSameClass: false))->merge([$runA, $runB]));
+        $this->assertSame('file+class+line±15', (new FindingsMerger(15))->rule());
     }
 }

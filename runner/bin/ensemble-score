@@ -40,11 +40,14 @@ use LlmDispatch\Runner\Support\ProcessExecutor;
 use LlmDispatch\Runner\Support\RepoPath;
 use LlmDispatch\Runner\Worktree\ExportWorktreeManager;
 
-$opts = getopt('', ['results:', 'task:', 'tier:', 'k:', 'out:', 'max-combos::', 'seed::', 'window::', 'dry-run', 'keep']);
+$opts = getopt('', ['results:', 'task:', 'tier:', 'k:', 'out:', 'max-combos::', 'seed::', 'window::', 'merge-any-class', 'dry-run', 'keep']);
 if (!isset($opts['results'], $opts['task'], $opts['tier'], $opts['k'], $opts['out'])) {
-    fwrite(STDERR, "usage: ensemble-score --results=<file>[,<file>] --task=<id> --tier=<tier> --k=N --out=<file.jsonl> [--max-combos=3] [--seed=42] [--window=15] [--dry-run] [--keep]\n");
+    fwrite(STDERR, "usage: ensemble-score --results=<file>[,<file>] --task=<id> --tier=<tier> --k=N --out=<file.jsonl> [--max-combos=3] [--seed=42] [--window=15] [--merge-any-class] [--dry-run] [--keep]\n");
     exit(2);
 }
+// Default merge rule is file + class + ±window; --merge-any-class is the first pass's
+// class-blind rule, kept so those rows can be reproduced.
+$mergeAnyClass = isset($opts['merge-any-class']);
 $dryRun = isset($opts['dry-run']);
 $keep = isset($opts['keep']);
 $k = (int) $opts['k'];
@@ -134,7 +137,7 @@ if (is_file($outPath)) {
     foreach (file($outPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
         $r = json_decode($line, true);
         if (is_array($r) && isset($r['run_ids'])) {
-            $done[implode('+', $r['run_ids'])] = true;
+            $done[($r['merge_rule'] ?? 'file+line±' . ($r['line_window'] ?? 15)) . '|' . implode('+', $r['run_ids'])] = true;
         }
     }
 }
@@ -152,7 +155,8 @@ if (!$dryRun) {
     $judge = new JudgeClient(new ProcessClaudeCli($executor, new ClaudeCliResponseParser(), $claudeBinary), (string) $config->judgeModel, sys_get_temp_dir());
 }
 
-$merger = new FindingsMerger($window);
+$merger = new FindingsMerger($window, requireSameClass: !$mergeAnyClass);
+$mergeRule = $merger->rule();
 $gtPath = $repoRoot . '/tasks/ground-truth/' . (string) $criterion['ground_truth'];
 $classMatch = (bool) ($criterion['class_match'] ?? true);
 $artifact = (string) ($criterion['artifact'] ?? 'findings.json');
@@ -164,7 +168,7 @@ foreach ($combos as $combo) {
     $runIds = array_map(static fn(int $i): string => $runs[$i]['run_id'], $combo);
     sort($runIds);
     $key = implode('+', $runIds);
-    if (isset($done[$key])) {
+    if (isset($done[$mergeRule . '|' . $key])) {
         continue;
     }
     $merged = $merger->merge(array_map(static fn(int $i): array => $runs[$i]['findings'], $combo));
@@ -208,7 +212,7 @@ foreach ($combos as $combo) {
     }
     $row = [
         'task_id' => $taskId, 'model_tier' => $tier, 'k' => $k, 'run_ids' => $runIds,
-        'merged_findings' => count($merged), 'findings_per_run' => $perRun, 'line_window' => $window,
+        'merged_findings' => count($merged), 'findings_per_run' => $perRun, 'line_window' => $window, 'merge_rule' => $mergeRule,
         'passed' => $result->passed, 'metrics' => $metrics, 'cost_usd_runs' => $runCost,
         'judge_model' => $config->judgeModel, 'judge_prompt_version' => FindingsScoreCheck::PROMPT_VERSION,
         'scored_at' => gmdate('Y-m-d\TH:i:s\Z'),
