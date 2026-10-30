@@ -85,7 +85,18 @@ not see the 102 prompt, its ground truth, or the audit target's diff.
    - `hand-written`: written by the maintainer without model assistance.
      The session's job is to **place them, not polish them**: no renaming,
      no making the bug "cleaner", no fixing adjacent code.
-   Aim for at least 3 of each provenance so the two can be reported apart.
+   - `oss-history`: the fallback when the maintainer has neither of the
+     above (the maintainer does not review code and their own projects were
+     largely built with Claude subagents, so their history is not
+     "non-Claude"). Take **publicly documented, real** bugs from open-source
+     PHP web applications — a fix commit or advisory you can cite by URL —
+     and port the same mistake into the mock project's equivalent code
+     path. Cite the source in the detectability proof. The point of P5 is
+     that no Claude model conceived the defect; a human-written bug with a
+     public record satisfies that.
+   Aim for at least 3 per provenance actually used, so they can be reported
+   apart. If only `oss-history` is available, say so in the limitations
+   entry and use 8–10 of those.
 2. Squash, never merge, same hygiene as A.
 3. **Ground truth** `tasks/ground-truth/113-security-audit-external.json`:
    every defect with `provenance`, `difficulty`, detectability proof.
