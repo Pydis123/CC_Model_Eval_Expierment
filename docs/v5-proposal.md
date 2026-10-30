@@ -601,6 +601,35 @@ including the escalated steps. ≈ 1.5 h.
 review dispatch 3 × Haiku and merge" becomes a first-class option in the global
 guidance. If precision collapses (< 0.5) → ensembles are documented as a
 recall-only trick that needs a Sonnet de-dup pass, and that pass is costed.
+**Status 2026-10-30, ensemble half measured** (`results/ensemble-v5-effort-v2.jsonl`,
+12 rows: 102 and 103, k = 2 and 3, three Haiku-5.5-high combinations each, drawn
+from the v5-effort runs; merge rule `file+class+line±15`; judge prompt v3).
+The first pass (`ensemble-v5-effort.jsonl`, class-blind rule) is kept for the
+record but is invalid on 103, where it folded two seeded defects 12 lines apart
+into one finding. Against the Opus 5.5 single-run mean from the same campaign:
+
+| Task | Union | Recall mean (min–max) | Prec. adj. | Halluc. / union | Cost / union | Share of Opus | Opus single |
+|---|---|---|---|---|---|---|---|
+| 102 | 3 × Haiku | 0.97 (0.92–1.00) | 0.99 | 0.3 | $0.60 | 77 % | recall 0.88, $0.78 |
+| 102 | 2 × Haiku | 0.92 (0.92–0.92) | 0.99 | 0.3 | $0.52 | 67 % | |
+| 103 | 3 × Haiku | 0.88 (0.88–0.88) | 0.89 | 1.7 | $0.09 | 22 % | recall 0.82, $0.42 |
+| 103 | 2 × Haiku | 0.88 (0.88–0.88) | 0.93 | 1.0 | $0.07 | 15 % | |
+
+Verdict against the pre-registered rule: **precision holds everywhere** (≥ 0.89,
+never below 0.6), **recall ≥ Opus holds on both tasks**, the **cost clause fails
+on 102** (the sampled Haiku runs cost $0.07–0.34 each, so 2–3 of them are 67–77 %
+of an Opus run, not ≤ 25 %) and **holds on 103** (15–22 %). The mechanism is
+visible in the missed-defect ids: on 102 the Haiku runs miss *different*
+defects, so the union recovers them (k = 3 reaches 1.00 twice); on 103 every
+single run, Haiku and Opus alike, misses the same one defect, so the union adds
+nothing beyond a single Haiku run, and 103's gain is cost only. Union cost
+here is the members' subagent cost; the judge pass that scores the union
+($0.13–0.89 per union) is an evaluation cost, not a dispatch cost. Rule change
+to carry into the final analysis: "for security review, 2 × Haiku 5.5 merged
+by file+class+±15 lines matches or beats one Opus 5.5 on recall at about two
+thirds of the cost, with no precision loss"; the 25 % figure in §2c was built
+on the v4 token means and does not survive the measured per-run cost. The
+escalation half of P6 runs as `v5-escalate` in the queue.
 
 ### P7 — Vague-prompt variants of two implementation tasks
 
