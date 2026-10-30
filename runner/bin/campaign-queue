@@ -93,6 +93,9 @@ while IFS= read -r line || [[ -n "$line" ]]; do
 
   # shellcheck disable=SC1091
   source results/current-campaign.env
+  # No run-all is running (pid guard above), so any claimed-but-unfinished run
+  # is a leftover from a crash; release it or it would never be run again.
+  php runner/bin/cli state reset-stale --older-than=1s >/dev/null
   echo "run-all starting; log: $log  ($(remaining "$state") runs queued)"
   php runner/bin/cli run-all >> "$log" 2>&1 &
   pid=$!

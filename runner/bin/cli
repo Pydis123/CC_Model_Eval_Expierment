@@ -57,14 +57,17 @@ use LlmDispatch\Runner\Probe\QueryCountProbe;
 use LlmDispatch\Runner\State\RunQueue;
 use LlmDispatch\Runner\State\StateManager;
 use LlmDispatch\Runner\Support\ProcessExecutor;
+use LlmDispatch\Runner\Support\RepoPath;
 use LlmDispatch\Runner\Worktree\ExportWorktreeManager;
 use LlmDispatch\Runner\Worktree\WorktreeManager;
 
 $repoRoot = dirname(__DIR__, 2);
 
-$statePath = getenv('LLM_DISPATCH_STATE_PATH') ?: $repoRoot . '/state.json';
-$resultsPath = getenv('LLM_DISPATCH_RESULTS_PATH') ?: $repoRoot . '/results/results.jsonl';
-$configPath = getenv('LLM_DISPATCH_CONFIG_PATH') ?: $repoRoot . '/experiment_config.json';
+// Campaign overrides are repo-relative; anchor them to the repo root so a child
+// `cli` process spawned with another cwd (QueryCountCheck) finds the same files.
+$statePath = RepoPath::resolve($repoRoot, (string) getenv('LLM_DISPATCH_STATE_PATH')) ?: $repoRoot . '/state.json';
+$resultsPath = RepoPath::resolve($repoRoot, (string) getenv('LLM_DISPATCH_RESULTS_PATH')) ?: $repoRoot . '/results/results.jsonl';
+$configPath = RepoPath::resolve($repoRoot, (string) getenv('LLM_DISPATCH_CONFIG_PATH')) ?: $repoRoot . '/experiment_config.json';
 
 $config = Config::fromFile($configPath);
 $stateManager = new StateManager($statePath);

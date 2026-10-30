@@ -55,8 +55,9 @@ nohup runner/bin/campaign-queue >> results/campaign-queue.log 2>&1 &
 ```
 
 It stops, with the reason, if a campaign ends with runs left (PAUSE, the
-5-error circuit breaker, a suspected model swap) or a preflight fails; re-run
-it afterwards and it skips what is already complete. `runner/bin/pause` still
+5-error circuit breaker, a suspected model swap, a crash) or a preflight
+fails; re-run it afterwards and it skips what is already complete and releases
+any run left claimed by a crash before starting the next `run-all`. `runner/bin/pause` still
 works — it stops the current campaign after its current run, and the queue
 stops with it. A macOS notification is posted when the queue finishes or
 stops. `--dry-run` does setup + preflight for every line without dispatching.

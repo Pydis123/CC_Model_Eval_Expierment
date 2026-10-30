@@ -440,3 +440,24 @@ Fix: tasks may declare `fixtures: "<original task id>"` (schema, `run-next`,
 and `validate-tasks` fails when a declared fixtures directory is missing.
 Incidentally, the invalid runs are a clean 30/30 "no fabricated review when
 the input is missing" observation for Haiku/Sonnet/Opus 5.5.
+
+## 2026-10-29 — v5-regression crashed at run 9 (query-count probe could not find the campaign config)
+
+`run-all` died with an uncaught exception at 18:54 UTC on
+`003-n-plus-one-fix` / sonnet55 n=2, after 8 registered runs. The
+`query_count` check spawns a second `cli probe query-count` process with the
+run's worktree as cwd; the campaign wrapper exports
+`LLM_DISPATCH_CONFIG_PATH` etc. as repo-relative paths, which the child then
+resolved against the worktree and did not find. The queue stopped with exit
+code 255 as designed, but the crashed run stayed *claimed* in
+`state-v5-regression.json`, so a plain restart would have skipped it forever.
+The dispatch itself completed (one Sonnet 5.5 run on 003 paid for, not
+logged); no row was written, so the results file is unaffected.
+
+Fix: relative `LLM_DISPATCH_*_PATH` overrides are now anchored to the repo
+root in `runner/bin/cli` (`Support\RepoPath`), and `campaign-queue` runs
+`state reset-stale --older-than=1s` before each `run-all` (nothing else can
+hold a claim while the queue's pid guard holds). The stranded run is
+re-queued by that step on the next start; v5-regression resumes at 8/48 with
+the same config and pins. Every earlier campaign ran tasks without a
+`query_count` check, which is why this never surfaced before v5.
