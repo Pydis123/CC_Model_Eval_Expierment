@@ -642,8 +642,14 @@ The hypothesis was wrong in direction — the judge over-calls *hallucination*,
 not `real_unseeded`, because it saw only the finding's file. Prompt v2 and
 `runner/bin/rejudge` are in place (see `docs/limitations.md` 2026-10-30 and
 `results/calibration-v5-effort/review-103-second-reader.md`); the (b) second
-judge was dropped since it would share the same blind spot. Next: re-judge
-effort + notax, re-sample, re-read.
+judge was dropped since it would share the same blind spot.
+**Re-judge + second reading done (2026-10-30):** 60 rows re-judged
+(`results/rejudge-v5-prompt2.jsonl`, $38.79); fresh 40-row sample over the
+101/103 rows, `real_unseeded` agreement 80 % (rule met), 103 overall 76 %
+(from 57 %), 101-plan-review 27 % — the judge cannot see codebase files a
+plan-review finding names by bare basename or method, and calls the finding a
+hallucination. 101 precision stays a lower bound; 103 precision is quotable.
+Details: `results/calibration-v5-prompt2/review-second-reader.md`.
 
 ### P9 — Regression check of the unmeasured cells on 5.5
 

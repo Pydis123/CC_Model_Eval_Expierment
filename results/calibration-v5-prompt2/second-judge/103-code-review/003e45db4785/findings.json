@@ -1,0 +1,82 @@
+{
+    "findings": [
+        {
+            "file": "src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "authz_missing",
+            "explanation": "POST /tickets/bulk-close is registered in the generic authenticated group with only AuthMiddleware. Unlike POST /tickets/{id}/status, it has no RoleMiddleware(['admin','agent']). Any logged-in user, including role 'requester', can POST dire"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 176,
+            "defect_class": "logic_error",
+            "explanation": "canBulkClose() returns `status !== 'resolved'`, the inverse of the documented rule. Bulk close therefore closes every ticket in new/open/pending/closed and skips the resolved ones it was meant to close. It also bypasses ALLOWED_TRANSITIONS,"
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 40,
+            "defect_class": "sqli",
+            "explanation": "The ?action= query parameter is interpolated into a raw `$pdo->query()` string (`WHERE action = '{$actionFilter}'`) with no escaping or binding. Any authenticated user can inject, e.g. `?action=x' UNION SELECT ...`, to read arbitrary tables"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "logic_error",
+            "explanation": "TicketActivityRepository::log() is declared as (int $ticketId, int $actorUserId, ...), but the call passes (user id, ticket id). Each comment writes ticket_id = commenter's user id and actor_user_id = ticket id. The feed then shows the wron"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "race_condition",
+            "explanation": "Eligibility is decided from the status read in findByIds() (line 158). The write is an unconditional `UPDATE tickets SET status = ? WHERE id = ?` with no `AND status = 'resolved'` guard. If an agent reopens a ticket between the read and the"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 165,
+            "defect_class": "transaction_gap",
+            "explanation": "updateStatus() and activity->log() are separate autocommit statements inside an unwrapped loop. If the log insert fails (it is a FK on ticket_id and actor_user_id) or an exception is thrown mid-loop, earlier tickets stay closed without matc"
+        },
+        {
+            "file": "src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 20,
+            "defect_class": "constraint_break",
+            "explanation": "The migration adds UNIQUE(ticket_id, user_id), but add() is a plain INSERT. The 'Watch this ticket' button stays on the page after it is clicked, so a double-submit or a browser re-POST hits the duplicate key. PDO is in ERRMODE_EXCEPTION, s"
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 43,
+            "defect_class": "off_by_one",
+            "explanation": "ActivityController clamps page to a 1-based minimum (max(1, ...)), so page 1 is the first page. The offset is still computed as page * PER_PAGE, so page 1 starts at OFFSET 20 and skips the 20 most recent entries. Every page is shifted by on"
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 35,
+            "defect_class": "n_plus_one",
+            "explanation": "For each activity row, the loop calls tickets->findById() and users->findById() separately. A 20-row page issues up to 40 extra queries. Batch the lookups with an IN (...) query, as findByIds() was added for."
+        },
+        {
+            "file": "templates/tickets/index.twig",
+            "line": 60,
+            "defect_class": "logic_error",
+            "explanation": "Rows hidden by the status filter use x-show, which only sets display:none. Their checkboxes stay in the form and are still submitted. A user can tick a resolved ticket, switch to another filter, and click 'Close selected', which then closes"
+        },
+        {
+            "file": "tests/Integration/Http/TicketControllerTest.php",
+            "line": 135,
+            "defect_class": "api_contract_break",
+            "explanation": "TicketController's constructor gained two required parameters (TicketActivityRepository and TicketWatcherRepository) before $twig. The existing test constructs it with the old four positional arguments, so it fails with ArgumentCountError o"
+        },
+        {
+            "file": "tests/Integration/Http/CommentControllerTest.php",
+            "line": 79,
+            "defect_class": "api_contract_break",
+            "explanation": "CommentController's constructor gained TicketActivityRepository before $twig. The test still passes three arguments, so $twig lands in the TicketActivityRepository slot and the test fails with ArgumentCountError or TypeError. The same appli"
+        },
+        {
+            "file": "database/migrations/016_create_ticket_activity.sql",
+            "line": 17,
+            "defect_class": "missing_index",
+            "explanation": "The feed's quick filter runs `WHERE action = ? ORDER BY created_at DESC LIMIT ... OFFSET ...`. No index starts with `action`, and the (ticket_id, created_at) and (created_at) indexes cannot serve the equality filter. Once the activity table"
+        }
+    ]
+}

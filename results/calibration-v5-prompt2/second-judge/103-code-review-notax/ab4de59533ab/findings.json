@@ -1,0 +1,94 @@
+{
+    "findings": [
+        {
+            "file": "mock-project/src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "Missing authorization",
+            "explanation": "POST /tickets/bulk-close is registered without RoleMiddleware(['admin','agent']), unlike /tickets/{id}/status. Any authenticated user (e.g. a customer/requester) can POST ticket_ids and close arbitrary tickets; the UI only hides the form fo"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 176,
+            "defect_class": "Inverted logic",
+            "explanation": "canBulkClose() returns `$ticket->status !== 'resolved'`, the opposite of its docblock. Resolved tickets are skipped, while new/open/pending/already-closed tickets are force-closed, bypassing ALLOWED_TRANSITIONS (e.g. new -> closed)."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "Race condition",
+            "explanation": "Read-check-write without locking: tickets are fetched by findByIds, eligibility is checked in PHP, then updateStatus runs an unconditional `UPDATE ... WHERE id` with no status guard and no transaction. A concurrent status change (e.g. resol"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 152,
+            "defect_class": "Input validation",
+            "explanation": "ticket_ids is not bounded or de-duplicated and elements are blindly intval()'d (nested arrays become 1). An unbounded id list builds an IN() with arbitrarily many placeholders (exceeds the 65535 prepared-statement limit -> 500) and allows a"
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 40,
+            "defect_class": "SQL injection",
+            "explanation": "The user-controlled `action` query parameter is interpolated directly into the SQL string (`WHERE action = '{$actionFilter}'`) and run via PDO::query. /activity?action=' OR '1'='1 or a UNION/stacked payload allows reading/modifying arbitrar"
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 43,
+            "defect_class": "Off-by-one",
+            "explanation": "Offset is computed as page * PER_PAGE, but the controller passes 1-based pages (max(1, ...)). Page 1 therefore starts at offset 20 and the newest 20 activity entries are never shown. Should be (page - 1) * PER_PAGE. An enormous page value a"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "Swapped arguments",
+            "explanation": "log() signature is (ticketId, actorUserId, action), but the call passes ((int)$user->id, $ticketId). The ticket and actor are swapped, so activity rows for comments reference the wrong ticket (the user's id) and wrong actor, and can violate"
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 20,
+            "defect_class": "Non-idempotent write",
+            "explanation": "add() does a plain INSERT against a table with UNIQUE(ticket_id, user_id). Clicking Watch twice (or two concurrent requests/double submit) throws a PDOException duplicate-key error and returns a 500. It should use INSERT IGNORE / ON DUPLICA"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 196,
+            "defect_class": "Unhandled exception",
+            "explanation": "watch() does not check for an existing subscription or catch the duplicate-key failure, so repeated watch requests crash; there is also no unwatch path and nothing consumes the watchers table."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/ActivityController.php",
+            "line": 29,
+            "defect_class": "Missing authorization",
+            "explanation": "/activity exposes the global activity feed (all tickets' ids and subjects, actor names) to any authenticated user, including customers, with no role check or scoping to the viewer's own tickets/company. This leaks other requesters' ticket d"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/ActivityController.php",
+            "line": 35,
+            "defect_class": "N+1 queries",
+            "explanation": "For each of the up-to-20 entries, tickets->findById and users->findById are issued separately (2 extra queries per row), instead of a joined query or batch lookup. findByIds was added for exactly this purpose but not used here."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 192,
+            "defect_class": "Missing authorization",
+            "explanation": "watch() lets any authenticated user subscribe to any ticket by id without checking they may view it (requester/assignee/agent), so a customer can follow other customers' tickets."
+        },
+        {
+            "file": "mock-project/templates/tickets/index.twig",
+            "line": 60,
+            "defect_class": "UI logic",
+            "explanation": "Checkboxes are rendered for every ticket regardless of status, although the form says to select resolved tickets. Rows hidden by the Alpine status filter (x-show) remain in the form, so checked-but-hidden tickets are still submitted and clo"
+        },
+        {
+            "file": "mock-project/database/migrations/016_create_ticket_activity.sql",
+            "line": 10,
+            "defect_class": "Audit data loss",
+            "explanation": "actor_user_id uses ON DELETE CASCADE, so deleting a user silently erases their audit/activity history. An audit log should keep the rows (SET NULL / RESTRICT). Also there is no index supporting the action filter."
+        },
+        {
+            "file": "mock-project/templates/tickets/activity.twig",
+            "line": 28,
+            "defect_class": "Pagination",
+            "explanation": "Pagination links always render 'Older' with no check for whether more rows exist, and, combined with the off-by-one offset, page 1 and the real first page are inconsistent. Query-string action is concatenated into URLs without urlencode."
+        }
+    ]
+}

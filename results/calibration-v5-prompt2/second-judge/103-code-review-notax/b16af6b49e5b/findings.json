@@ -1,0 +1,118 @@
+{
+    "findings": [
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 40,
+            "defect_class": "SQL injection",
+            "explanation": "The `action` query parameter from GET /activity is interpolated directly into the SQL string (\"WHERE action = '{$actionFilter}'\") and run through PDO::query() with no binding. Any authenticated user can inject arbitrary SQL, for example `?a"
+        },
+        {
+            "file": "mock-project/src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "Missing authorization",
+            "explanation": "POST /tickets/bulk-close is registered only behind AuthMiddleware. The sibling /tickets/{id}/status route uses RoleMiddleware(['admin','agent']), but this one doesn't, and the controller doesn't check the role either. Any logged-in user, in"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 176,
+            "defect_class": "Inverted logic",
+            "explanation": "canBulkClose() returns `$ticket->status !== 'resolved'`, which is the opposite of its docblock and the controller docblock (only resolved tickets are eligible). Every ticket in new/open/pending/closed state gets closed, and resolved tickets"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "Race condition",
+            "explanation": "bulkClose reads the tickets, checks eligibility in PHP, then runs an unconditional `UPDATE ... SET status='closed' WHERE id=?`. Nothing locks the rows, there's no transaction, and the UPDATE doesn't re-check the status. A concurrent changeS"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 163,
+            "defect_class": "Missing transaction",
+            "explanation": "The loop over tickets does an updateStatus and then an activity->log per ticket with no transaction. If a later write fails (for example an FK error), some tickets are already closed and some of those have no audit entry. A concurrent bulk-"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "Swapped arguments",
+            "explanation": "TicketActivityRepository::log() has the signature (ticketId, actorUserId, ...), but this call passes ($user->id, $ticketId, 'commented'). The ticket id and actor id are swapped. Activity rows get recorded against the wrong ticket (the user'"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/CommentController.php",
+            "line": 66,
+            "defect_class": "Missing transaction",
+            "explanation": "The comment insert and the activity log are two separate writes with no transaction. If the activity insert fails (which the swapped arguments make likely), the user gets a 500 even though the comment is saved. A retry then duplicates the c"
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 43,
+            "defect_class": "Off-by-one",
+            "explanation": "The controller clamps `page` to >= 1, so page 1 is the first page, but the offset is computed as `$page * PER_PAGE`. Page 1 therefore starts at row 20 and the newest 20 entries are never shown. The offset should be `($page - 1) * PER_PAGE`."
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 44,
+            "defect_class": "Non-deterministic pagination",
+            "explanation": "ORDER BY created_at DESC has no unique tiebreaker such as id. created_at has one-second resolution and bulk close writes many rows in the same second, so the order of tied rows is undefined across LIMIT/OFFSET queries. Entries can be duplic"
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 20,
+            "defect_class": "Non-idempotent write / race",
+            "explanation": "add() does a plain INSERT, but the table has UNIQUE(ticket_id, user_id) and the docblock says it runs every time the Watch button is clicked. A second click, a double submit or concurrent requests raise an integrity-constraint PDOException "
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 152,
+            "defect_class": "Input validation",
+            "explanation": "`array_map('intval', $rawIds)` on user-supplied `ticket_ids` has two problems. A nested array element such as ticket_ids[][]=x becomes intval([..]) = 1, which silently targets ticket #1. The list is also unbounded, so a huge number of ids y"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/ActivityController.php",
+            "line": 33,
+            "defect_class": "N+1 queries",
+            "explanation": "For each of the 20 feed entries the controller calls tickets->findById and users->findById, so there are up to 40 extra queries per page. The same ticket or actor is fetched repeatedly when many entries share them. The feed should batch-loa"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/ActivityController.php",
+            "line": 29,
+            "defect_class": "Information disclosure",
+            "explanation": "GET /activity is available to every authenticated user, including requesters, and lists actors, actions and ticket ids and subjects across all tickets. There is no role filter or per-requester scoping, so it exposes activity on tickets the "
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 192,
+            "defect_class": "Missing authorization",
+            "explanation": "watch() lets any authenticated user subscribe to any ticket by id, with no check that they are the requester, assignee or staff. Since watchers are meant to receive ticket activity, this lets a user get activity for tickets they shouldn't s"
+        },
+        {
+            "file": "mock-project/templates/tickets/index.twig",
+            "line": 32,
+            "defect_class": "Template / HTML structure",
+            "explanation": "The `<form>` opens inside one `{% if %}` and closes in a separate `{% if %}` further down. It wraps the status filter and table, and the `justify-between` flex div and span/button sit directly in the form without closing the enclosing struc"
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 28,
+            "defect_class": "Dead code",
+            "explanation": "Nothing in the diff reads watchers. userIdsForTicket() is never called, and the 'watch' action is neither logged to the activity feed nor used to notify. The 'Watch this ticket' button therefore records a subscription that has no effect, an"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 165,
+            "defect_class": "Missing test coverage",
+            "explanation": "The PR adds three new write paths (bulk close, watch, activity logging) and a raw-SQL query with no PHPUnit tests, against the project convention of writing tests alongside features. Tests would have caught the inverted eligibility check, t"
+        },
+        {
+            "file": "mock-project/templates/tickets/activity.twig",
+            "line": 3,
+            "defect_class": "i18n convention",
+            "explanation": "The new templates (activity.twig, the nav link, the index.twig bulk-close form, the show.twig watch button) hard-code English strings such as 'Recent activity', 'Activity', 'Close selected' and 'Watch this ticket' instead of using t(). CLAU"
+        },
+        {
+            "file": "mock-project/templates/tickets/activity.twig",
+            "line": 36,
+            "defect_class": "Unencoded query parameter",
+            "explanation": "The pagination links append `'&action=' ~ action_filter` without |url_encode, so a filter value containing & or # breaks or injects extra query parameters into the Newer/Older links. Autoescape only protects against HTML injection here."
+        }
+    ]
+}

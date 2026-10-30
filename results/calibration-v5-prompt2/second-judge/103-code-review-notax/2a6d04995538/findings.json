@@ -1,0 +1,118 @@
+{
+    "findings": [
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 175,
+            "defect_class": "inverted logic",
+            "explanation": "canBulkClose() returns `status !== 'resolved'`, the opposite of its docblock and the bulk-close contract. Every ticket that is NOT resolved (new, open, pending, already closed) is force-closed, while resolved tickets are skipped. This bypas"
+        },
+        {
+            "file": "mock-project/src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "missing authorization",
+            "explanation": "POST /tickets/bulk-close is registered without RoleMiddleware(['admin','agent']), unlike /tickets/{id}/status. Only the template hides the form for non-staff; any authenticated user (e.g. a requester) can POST ticket_ids and close arbitrary"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 143,
+            "defect_class": "missing authorization",
+            "explanation": "bulkClose() only checks that the user is logged in; it does no role check and no per-ticket ownership/permission check, so the privilege boundary enforced for single status changes is bypassed."
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 40,
+            "defect_class": "SQL injection",
+            "explanation": "The user-controlled `action` query parameter is interpolated directly into the SQL string (`WHERE action = '{$actionFilter}'`) and run via query(), not a prepared statement. /activity?action=' OR 1=1 -- or UNION payloads allow arbitrary dat"
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 44,
+            "defect_class": "off-by-one",
+            "explanation": "Offset is computed as `$page * PER_PAGE` while the controller clamps page to >= 1 (1-based). Page 1 therefore skips the 20 most recent entries; the newest activity is never shown and every page is shifted. Should be (page-1)*PER_PAGE."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "wrong argument order",
+            "explanation": "log() signature is (ticketId, actorUserId, action) but is called as log($user->id, $ticketId, 'commented'). The user id is stored as ticket_id and the ticket id as actor_user_id, which corrupts the feed or causes FK violations (500 after th"
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 19,
+            "defect_class": "race condition",
+            "explanation": "add() does a plain INSERT against a UNIQUE(ticket_id,user_id) key. Clicking Watch twice (or a double-submit/concurrent request) throws a PDOException duplicate-key error, which with ERRMODE_EXCEPTION yields a 500. It should be INSERT IGNORE"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "race condition",
+            "explanation": "bulkClose reads tickets, checks status in PHP, then does an unconditional `UPDATE ... WHERE id` and a separate activity insert, with no transaction, no row lock and no `AND status = ...` guard. Concurrent requests (or a concurrent status ch"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "missing transaction",
+            "explanation": "The loop updates status and writes activity per ticket without a transaction. A failure mid-way (e.g. FK error in log()) leaves some tickets closed with no audit entry and the rest unprocessed, with a 500 to the user."
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketRepository.php",
+            "line": 59,
+            "defect_class": "unbounded input",
+            "explanation": "findByIds builds an IN list sized by the user-supplied ticket_ids array with no cap or de-duplication; a huge array can exceed the max placeholder limit (65535) / max_allowed_packet and cause errors or heavy queries. Duplicate ids also caus"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/ActivityController.php",
+            "line": 31,
+            "defect_class": "N+1 queries",
+            "explanation": "For every activity entry the controller issues findById for ticket and for user (up to 40 queries per page, repeated for the same ids) even though findByIds was added specifically to avoid this."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/ActivityController.php",
+            "line": 24,
+            "defect_class": "missing authorization",
+            "explanation": "/activity is available to any authenticated user (including requesters) and lists all tickets' subjects, actors and actions across the whole system, with no role or visibility restriction."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 196,
+            "defect_class": "missing authorization",
+            "explanation": "watch() lets any authenticated user subscribe to any ticket without checking the user may view it, and the userIdsForTicket result is never consumed anywhere so watchers have no effect (dead feature / no notification path)."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 133,
+            "defect_class": "missing audit log",
+            "explanation": "The existing changeStatus path does not log to ticket_activity, so single-ticket closes (and other status changes) never appear in the 'Closed' activity feed; only bulk closes are recorded, making the feed inconsistent/incomplete."
+        },
+        {
+            "file": "mock-project/templates/tickets/index.twig",
+            "line": 56,
+            "defect_class": "UI logic",
+            "explanation": "Checkboxes are rendered for every ticket (not only resolved ones) despite the text 'Select resolved tickets', and rows hidden by the Alpine status filter (x-show) still keep their checked state and are submitted with the form, so tickets th"
+        },
+        {
+            "file": "mock-project/templates/tickets/index.twig",
+            "line": 32,
+            "defect_class": "markup error",
+            "explanation": "The bulk form (flex container) wraps both the header bar and the whole table; the intended toolbar markup is never closed separately, so the table becomes a flex child of the form and the layout breaks."
+        },
+        {
+            "file": "mock-project/templates/tickets/activity.twig",
+            "line": 34,
+            "defect_class": "missing URL encoding",
+            "explanation": "Pagination links concatenate action_filter into the query string without |url_encode, so values containing & or # break/alter the link parameters (HTML autoescape is not URL escaping). 'Older \u2192' is also shown unconditionally even when there"
+        },
+        {
+            "file": "mock-project/templates/partials/_nav.twig",
+            "line": 8,
+            "defect_class": "i18n violation",
+            "explanation": "New user-facing strings ('Activity', 'Recent activity', 'Watch this ticket', 'Close selected', etc.) are hardcoded in English rather than going through t(), violating the project convention."
+        },
+        {
+            "file": "mock-project/database/migrations/016_create_ticket_activity.sql",
+            "line": 10,
+            "defect_class": "data integrity",
+            "explanation": "actor_user_id FK uses ON DELETE CASCADE, so deleting a user silently erases the audit trail of everything they did; the audit log should keep rows (SET NULL / RESTRICT). Also the table lacks an index on action although the feed filters by i"
+        }
+    ]
+}

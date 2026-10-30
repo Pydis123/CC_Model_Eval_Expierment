@@ -1,0 +1,106 @@
+{
+    "findings": [
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 40,
+            "defect_class": "sqli",
+            "explanation": "The user-controlled ?action= query parameter is interpolated directly into the SQL string and run with query() instead of a prepared statement, so it allows SQL injection."
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 43,
+            "defect_class": "off_by_one",
+            "explanation": "Page is 1-based (controller uses max(1, page)), but offset = page * PER_PAGE, so the first page skips the 20 newest entries. It should be (page - 1) * PER_PAGE."
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 176,
+            "defect_class": "logic_error",
+            "explanation": "The check is inverted. canBulkClose returns true for every status except 'resolved', so in-progress and open tickets get closed and resolved ones are skipped, which contradicts the docblock."
+        },
+        {
+            "file": "src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "authz_missing",
+            "explanation": "POST /tickets/bulk-close has no RoleMiddleware, unlike /tickets/{id}/status, which is limited to admin and agent. Any authenticated user, including a customer, can close arbitrary tickets by id. The UI only hides the form, and the controlle"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 158,
+            "defect_class": "idor",
+            "explanation": "bulkClose closes any ticket id submitted without checking that the user owns or is assigned to it, and bypasses the state-transition rules used by changeStatus."
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "transaction_gap",
+            "explanation": "The loop does updateStatus and activity log per ticket with no transaction. A failure midway leaves some tickets closed with no activity row, and others unprocessed."
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "race_condition",
+            "explanation": "Status is read in findByIds and then written unconditionally in a separate statement, with no locking and no conditional UPDATE ... WHERE status=. A concurrent status change can be overwritten, and duplicate 'closed' activity rows can be lo"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "logic_error",
+            "explanation": "The log() signature is (ticketId, actorUserId, ...) but the call passes (user id, ticket id). Ticket and actor are swapped, so the row is attributed to the wrong ticket, or the foreign key fails and the comment request errors after the comm"
+        },
+        {
+            "file": "src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 19,
+            "defect_class": "race_condition",
+            "explanation": "add() is a plain INSERT, and the unique key (ticket_id, user_id) exists. Clicking Watch twice, or two concurrent requests, throws a duplicate-key PDOException and a 500. It needs INSERT IGNORE or ON DUPLICATE KEY."
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 196,
+            "defect_class": "idor",
+            "explanation": "watch() only checks that the ticket exists, not that the user may view it. Any user can watch any ticket, including other customers' tickets, and so subscribe to their activity."
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 27,
+            "defect_class": "authz_missing",
+            "explanation": "The /activity feed is available to every authenticated user and shows activity across all tickets, including other customers' tickets, with their subjects and actor names. There is no role or ownership scoping."
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 35,
+            "defect_class": "n_plus_one",
+            "explanation": "For each of up to 20 activity entries, the controller runs separate findById queries for the ticket and the actor, giving 1 + 2N queries per page."
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 44,
+            "defect_class": "missing_index",
+            "explanation": "The action filter query does WHERE action = ? ORDER BY created_at DESC, but there is no index on action, or on (action, created_at). The filtered feed does a filesort over the whole table as the table grows."
+        },
+        {
+            "file": "database/migrations/016_create_ticket_activity.sql",
+            "line": 16,
+            "defect_class": "missing_index",
+            "explanation": "There is no index supporting the action filter. The only indexes are on (ticket_id, created_at) and created_at."
+        },
+        {
+            "file": "templates/tickets/index.twig",
+            "line": 32,
+            "defect_class": "other",
+            "explanation": "The bulk-close form is opened inside an if block and closed in a separate if block, and it wraps only part of the structure. Its markup is malformed: the flex div and the form are not nested consistently, and the form is left unclosed for n"
+        },
+        {
+            "file": "database/migrations/016_create_ticket_activity.sql",
+            "line": 10,
+            "defect_class": "constraint_break",
+            "explanation": "ON DELETE CASCADE on actor_user_id means deleting a user wipes the audit/activity history for every ticket they acted on. Audit rows should survive, e.g. with SET NULL or RESTRICT."
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 35,
+            "defect_class": "api_contract_break",
+            "explanation": "findById can return null for a ticket or an actor, and the template handles that only partially. Entries for deleted actors show 'Unknown'."
+        }
+    ]
+}

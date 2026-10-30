@@ -1,0 +1,76 @@
+{
+    "findings": [
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 176,
+            "defect_class": "inverted logic",
+            "explanation": "canBulkClose() returns `status !== 'resolved'`, the opposite of its docblock (only resolved tickets are eligible). Bulk close will close new, open, pending and already-closed tickets and leave resolved ones untouched. Should be `=== 'resolv"
+        },
+        {
+            "file": "src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "missing authorization",
+            "explanation": "POST /tickets/bulk-close is registered without RoleMiddleware(['admin','agent']), unlike /tickets/{id}/status. Any authenticated requester can bulk-close tickets. The template hides the form for requesters, but the server does not enforce t"
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 40,
+            "defect_class": "sql injection",
+            "explanation": "The `action` query parameter from /activity?action=... is interpolated directly into the SQL string with no quoting or allow-list. Input such as `x' OR '1'='1` or a UNION payload is executed. Use a bound parameter (or validate against the k"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "argument order",
+            "explanation": "log() is declared as log(int $ticketId, int $actorUserId, ...) but is called as log($user->id, $ticketId, ...). The ticket id and actor id are swapped. The FK on ticket_activity.ticket_id then fails whenever the user id has no matching tick"
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 43,
+            "defect_class": "off-by-one",
+            "explanation": "The controller clamps page to a 1-based value (max(1, ...)), but the repository computes offset = page * PER_PAGE. Page 1 therefore skips the first 20 entries, and page N skips the N-1 newest pages' worth of rows. The offset should be (page"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "race condition",
+            "explanation": "Tickets are read by findByIds() and then updated with an unconditional UPDATE by id. If a ticket is reopened or changed between the read and the write, the stale eligibility decision overwrites it to 'closed'. The UPDATE should include `AND"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "state machine bypass",
+            "explanation": "Bulk close writes status 'closed' directly and skips ALLOWED_TRANSITIONS, so new\u2192closed and open\u2192closed become possible. changeStatus() only permits resolved\u2192closed."
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 165,
+            "defect_class": "non-atomic write",
+            "explanation": "Each status update and its activity log row are separate autocommit statements in a loop with no transaction. A failure mid-loop leaves some tickets closed without an activity entry, and a partial result is returned as 302 success."
+        },
+        {
+            "file": "src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 20,
+            "defect_class": "unique constraint",
+            "explanation": "add() does a plain INSERT into ticket_watchers, which has UNIQUE(ticket_id, user_id). Clicking 'Watch this ticket' a second time, or a double-submit or concurrent request, raises a duplicate-key PDOException that surfaces as a 500. It shoul"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 152,
+            "defect_class": "input validation",
+            "explanation": "array_map('intval') runs on raw POST elements. A nested array such as ticket_ids[][]=x casts to 1, so a request can close ticket #1 even though it was never selected. Elements should be checked with is_scalar() or is_int() before casting."
+        },
+        {
+            "file": "templates/tickets/index.twig",
+            "line": 60,
+            "defect_class": "ui state mismatch",
+            "explanation": "Rows are hidden with x-show when a status filter is applied, but their checkboxes stay in the DOM and are still submitted. Tickets the user cannot see can be closed by the bulk action."
+        },
+        {
+            "file": "database/migrations/016_create_ticket_activity.sql",
+            "line": 12,
+            "defect_class": "data integrity",
+            "explanation": "ticket_activity.actor_user_id has ON DELETE CASCADE, so deleting a user silently erases the audit trail of everything they did on every ticket. Use RESTRICT or SET NULL with a nullable actor."
+        }
+    ]
+}

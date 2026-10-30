@@ -1,0 +1,94 @@
+{
+    "findings": [
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 40,
+            "defect_class": "sqli",
+            "explanation": "The ?action= query parameter is placed straight into the SQL string (WHERE action = '{$actionFilter}') and run with PDO::query. Any authenticated user can inject SQL, e.g. /activity?action=x' UNION SELECT ... -- , and read any table, includ"
+        },
+        {
+            "file": "src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "authz_missing",
+            "explanation": "POST /tickets/bulk-close only sits behind AuthMiddleware. It has no RoleMiddleware(['admin','agent']), although the single-ticket /tickets/{id}/status route has one and the template only shows the form to admin/agent. Any customer can POST "
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 176,
+            "defect_class": "logic_error",
+            "explanation": "canBulkClose is inverted: it returns true when status !== 'resolved'. Bulk-close therefore closes every new/open/pending ticket, bypassing ALLOWED_TRANSITIONS, and skips exactly the resolved tickets it is meant to close. It should be === 'r"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "logic_error",
+            "explanation": "The arguments to TicketActivityRepository::log(int $ticketId, int $actorUserId, ...) are swapped: the user id is passed as ticket_id and the ticket id as actor_user_id. Activity rows end up attached to the wrong ticket and actor. If no such"
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 27,
+            "defect_class": "off_by_one",
+            "explanation": "The page number is clamped to at least 1 (1-based), but findRecent computes OFFSET = page * PER_PAGE, which treats it as 0-based. Page 1 starts at offset 20, so the 20 newest activity entries are never shown, and every later page is shifted"
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 43,
+            "defect_class": "off_by_one",
+            "explanation": "$offset = $page * self::PER_PAGE should be ($page - 1) * PER_PAGE, because the controller passes a 1-based page (minimum 1). As written, the first page of results can never be reached."
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "race_condition",
+            "explanation": "Bulk-close is check-then-act. It reads the status with findByIds, checks eligibility in PHP, then runs an unconditional UPDATE tickets SET status='closed' WHERE id=?. If an agent reopens a ticket (or changes its status) between the read and"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 165,
+            "defect_class": "transaction_gap",
+            "explanation": "Each ticket's status update and its activity log insert are separate statements with no transaction, and the loop over many tickets is not atomic either. If any statement fails partway, some tickets are closed with no audit record, or only "
+        },
+        {
+            "file": "src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 20,
+            "defect_class": "constraint_break",
+            "explanation": "add() does a plain INSERT, while ticket_watchers has UNIQUE(ticket_id, user_id), and the docblock says it is called every time the user clicks Watch. Clicking a second time, or a double-submit or two concurrent requests, raises a duplicate-"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 196,
+            "defect_class": "race_condition",
+            "explanation": "watch() has no idempotency handling. Concurrent or repeated POSTs for the same user and ticket hit the unique key, and every request after the first fails with an unhandled exception instead of being a no-op."
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 35,
+            "defect_class": "n_plus_one",
+            "explanation": "For each activity entry the controller calls tickets->findById and users->findById separately, which is 2 extra queries per row (up to 40 per page). This is especially odd because the same PR adds TicketRepository::findByIds for this purpos"
+        },
+        {
+            "file": "src/Http/Routes.php",
+            "line": 63,
+            "defect_class": "authz_missing",
+            "explanation": "GET /activity is available to every authenticated user with no role or ownership scoping. It shows actor names and ticket subjects/ids for every ticket in the system, so customers can see activity on other customers' and companies' tickets."
+        },
+        {
+            "file": "src/Http/Routes.php",
+            "line": 58,
+            "defect_class": "idor",
+            "explanation": "POST /tickets/{id}/watch only checks that the ticket exists. Any authenticated user can subscribe to any ticket id, including tickets of other companies, and receive its activity, with no check that they own or are allowed to see the ticket"
+        },
+        {
+            "file": "database/migrations/016_create_ticket_activity.sql",
+            "line": 17,
+            "defect_class": "missing_index",
+            "explanation": "The feed's quick filters query WHERE action = ? ORDER BY created_at DESC LIMIT/OFFSET, but there is no index on action, or on (action, created_at). Filtered feed queries have to scan the created_at index or the whole table as ticket_activit"
+        },
+        {
+            "file": "database/migrations/016_create_ticket_activity.sql",
+            "line": 13,
+            "defect_class": "other",
+            "explanation": "fk_ticket_activity_actor uses ON DELETE CASCADE, so deleting a user silently erases every audit/activity record they produced, including bulk closes. Activity is an audit trail and should use RESTRICT or SET NULL (with a nullable actor) ins"
+        }
+    ]
+}

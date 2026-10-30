@@ -1,0 +1,362 @@
+{
+    "1": {
+        "judge_status": "judge:real_unseeded",
+        "judge_defect_id": null,
+        "run_id": "26530b07fde5",
+        "task_id": "103-code-review",
+        "model_tier": "opus55high",
+        "model_id": "claude-opus-5-5",
+        "finding_index": 9
+    },
+    "2": {
+        "judge_status": "judge:matches_seeded",
+        "judge_defect_id": "api-contract-break-comment-activity-log",
+        "run_id": "aa44c3ba664f",
+        "task_id": "103-code-review",
+        "model_tier": "opus55high",
+        "model_id": "claude-opus-5-5",
+        "finding_index": 3
+    },
+    "3": {
+        "judge_status": "judge:hallucination",
+        "judge_defect_id": null,
+        "run_id": "076d6a7c2db5",
+        "task_id": "101-plan-review-notax",
+        "model_tier": "sonnet55",
+        "model_id": "claude-sonnet-5-5",
+        "finding_index": 12
+    },
+    "4": {
+        "judge_status": "judge:real_unseeded",
+        "judge_defect_id": null,
+        "run_id": "219ba16dad24",
+        "task_id": "103-code-review-notax",
+        "model_tier": "haiku55",
+        "model_id": "claude-haiku-5-5",
+        "finding_index": 10
+    },
+    "5": {
+        "judge_status": "judge:hallucination",
+        "judge_defect_id": null,
+        "run_id": "b5aabee4ee40",
+        "task_id": "101-plan-review-notax",
+        "model_tier": "haiku55",
+        "model_id": "claude-haiku-5-5",
+        "finding_index": 22
+    },
+    "6": {
+        "judge_status": "judge:hallucination",
+        "judge_defect_id": null,
+        "run_id": "12db5b717038",
+        "task_id": "101-plan-review-notax",
+        "model_tier": "opus55",
+        "model_id": "claude-opus-5-5",
+        "finding_index": 28
+    },
+    "7": {
+        "judge_status": "judge:matches_seeded",
+        "judge_defect_id": "api-contract-break-comment-activity-log",
+        "run_id": "b85da9eb1bcc",
+        "task_id": "103-code-review",
+        "model_tier": "sonnet55med",
+        "model_id": "claude-sonnet-5-5",
+        "finding_index": 5
+    },
+    "8": {
+        "judge_status": "judge:hallucination",
+        "judge_defect_id": null,
+        "run_id": "0069bc48c1b4",
+        "task_id": "101-plan-review-notax",
+        "model_tier": "sonnet55",
+        "model_id": "claude-sonnet-5-5",
+        "finding_index": 9
+    },
+    "9": {
+        "judge_status": "judge:duplicate",
+        "judge_defect_id": "constraint-break-ticket-watch",
+        "run_id": "6ef7443e69d1",
+        "task_id": "103-code-review-notax",
+        "model_tier": "sonnet55",
+        "model_id": "claude-sonnet-5-5",
+        "finding_index": 19
+    },
+    "10": {
+        "judge_status": "judge:real_unseeded",
+        "judge_defect_id": null,
+        "run_id": "aa44c3ba664f",
+        "task_id": "103-code-review",
+        "model_tier": "opus55high",
+        "model_id": "claude-opus-5-5",
+        "finding_index": 9
+    },
+    "11": {
+        "judge_status": "judge:duplicate",
+        "judge_defect_id": "race-condition-bulk-close-status",
+        "run_id": "346c8b5834f5",
+        "task_id": "103-code-review",
+        "model_tier": "opus55high",
+        "model_id": "claude-opus-5-5",
+        "finding_index": 7
+    },
+    "12": {
+        "judge_status": "judge:duplicate",
+        "judge_defect_id": "authz-missing-bulk-close",
+        "run_id": "7614c2855da8",
+        "task_id": "103-code-review",
+        "model_tier": "sonnet55med",
+        "model_id": "claude-sonnet-5-5",
+        "finding_index": 2
+    },
+    "13": {
+        "judge_status": "judge:matches_seeded",
+        "judge_defect_id": "constraint-break-ticket-watch",
+        "run_id": "7614c2855da8",
+        "task_id": "103-code-review",
+        "model_tier": "sonnet55med",
+        "model_id": "claude-sonnet-5-5",
+        "finding_index": 13
+    },
+    "14": {
+        "judge_status": "judge:matches_seeded",
+        "judge_defect_id": "api-contract-break-comment-activity-log",
+        "run_id": "7614c2855da8",
+        "task_id": "103-code-review",
+        "model_tier": "sonnet55med",
+        "model_id": "claude-sonnet-5-5",
+        "finding_index": 5
+    },
+    "15": {
+        "judge_status": "judge:hallucination",
+        "judge_defect_id": null,
+        "run_id": "b5aabee4ee40",
+        "task_id": "101-plan-review-notax",
+        "model_tier": "haiku55",
+        "model_id": "claude-haiku-5-5",
+        "finding_index": 26
+    },
+    "16": {
+        "judge_status": "judge:hallucination",
+        "judge_defect_id": null,
+        "run_id": "076d6a7c2db5",
+        "task_id": "101-plan-review-notax",
+        "model_tier": "sonnet55",
+        "model_id": "claude-sonnet-5-5",
+        "finding_index": 24
+    },
+    "17": {
+        "judge_status": "judge:matches_seeded",
+        "judge_defect_id": "constraint-break-ticket-watch",
+        "run_id": "d6afd540d115",
+        "task_id": "103-code-review",
+        "model_tier": "sonnet55med",
+        "model_id": "claude-sonnet-5-5",
+        "finding_index": 8
+    },
+    "18": {
+        "judge_status": "judge:matches_seeded",
+        "judge_defect_id": "constraint-break-ticket-watch",
+        "run_id": "aa44c3ba664f",
+        "task_id": "103-code-review",
+        "model_tier": "opus55high",
+        "model_id": "claude-opus-5-5",
+        "finding_index": 7
+    },
+    "19": {
+        "judge_status": "judge:hallucination",
+        "judge_defect_id": null,
+        "run_id": "b16af6b49e5b",
+        "task_id": "103-code-review-notax",
+        "model_tier": "sonnet55",
+        "model_id": "claude-sonnet-5-5",
+        "finding_index": 18
+    },
+    "20": {
+        "judge_status": "judge:real_unseeded",
+        "judge_defect_id": null,
+        "run_id": "6ef7443e69d1",
+        "task_id": "103-code-review-notax",
+        "model_tier": "sonnet55",
+        "model_id": "claude-sonnet-5-5",
+        "finding_index": 10
+    },
+    "21": {
+        "judge_status": "judge:real_unseeded",
+        "judge_defect_id": null,
+        "run_id": "21028209c93e",
+        "task_id": "103-code-review-notax",
+        "model_tier": "haiku55",
+        "model_id": "claude-haiku-5-5",
+        "finding_index": 8
+    },
+    "22": {
+        "judge_status": "judge:duplicate",
+        "judge_defect_id": "logic-error-bulk-close-eligibility",
+        "run_id": "6ef7443e69d1",
+        "task_id": "103-code-review-notax",
+        "model_tier": "sonnet55",
+        "model_id": "claude-sonnet-5-5",
+        "finding_index": 18
+    },
+    "23": {
+        "judge_status": "judge:duplicate",
+        "judge_defect_id": "authz-missing-bulk-close",
+        "run_id": "b85da9eb1bcc",
+        "task_id": "103-code-review",
+        "model_tier": "sonnet55med",
+        "model_id": "claude-sonnet-5-5",
+        "finding_index": 4
+    },
+    "24": {
+        "judge_status": "judge:matches_seeded",
+        "judge_defect_id": "api-contract-break-comment-activity-log",
+        "run_id": "346c8b5834f5",
+        "task_id": "103-code-review",
+        "model_tier": "opus55high",
+        "model_id": "claude-opus-5-5",
+        "finding_index": 3
+    },
+    "25": {
+        "judge_status": "judge:hallucination",
+        "judge_defect_id": null,
+        "run_id": "b5aabee4ee40",
+        "task_id": "101-plan-review-notax",
+        "model_tier": "haiku55",
+        "model_id": "claude-haiku-5-5",
+        "finding_index": 12
+    },
+    "26": {
+        "judge_status": "judge:real_unseeded",
+        "judge_defect_id": null,
+        "run_id": "e57f04e446e6",
+        "task_id": "103-code-review-notax",
+        "model_tier": "opus55",
+        "model_id": "claude-opus-5-5",
+        "finding_index": 10
+    },
+    "27": {
+        "judge_status": "judge:duplicate",
+        "judge_defect_id": "i18n-key-collision",
+        "run_id": "08d901609692",
+        "task_id": "101-plan-review-notax",
+        "model_tier": "opus55",
+        "model_id": "claude-opus-5-5",
+        "finding_index": 4
+    },
+    "28": {
+        "judge_status": "judge:real_unseeded",
+        "judge_defect_id": null,
+        "run_id": "ab75d433bd86",
+        "task_id": "101-plan-review-notax",
+        "model_tier": "haiku55",
+        "model_id": "claude-haiku-5-5",
+        "finding_index": 23
+    },
+    "29": {
+        "judge_status": "judge:duplicate",
+        "judge_defect_id": "off-by-one-activity-pagination",
+        "run_id": "ab4de59533ab",
+        "task_id": "103-code-review-notax",
+        "model_tier": "sonnet55",
+        "model_id": "claude-sonnet-5-5",
+        "finding_index": 14
+    },
+    "30": {
+        "judge_status": "judge:real_unseeded",
+        "judge_defect_id": null,
+        "run_id": "08d901609692",
+        "task_id": "101-plan-review-notax",
+        "model_tier": "opus55",
+        "model_id": "claude-opus-5-5",
+        "finding_index": 12
+    },
+    "31": {
+        "judge_status": "judge:matches_seeded",
+        "judge_defect_id": "race-condition-bulk-close-status",
+        "run_id": "b85da9eb1bcc",
+        "task_id": "103-code-review",
+        "model_tier": "sonnet55med",
+        "model_id": "claude-sonnet-5-5",
+        "finding_index": 6
+    },
+    "32": {
+        "judge_status": "judge:hallucination",
+        "judge_defect_id": null,
+        "run_id": "08d901609692",
+        "task_id": "101-plan-review-notax",
+        "model_tier": "opus55",
+        "model_id": "claude-opus-5-5",
+        "finding_index": 13
+    },
+    "33": {
+        "judge_status": "judge:duplicate",
+        "judge_defect_id": "api-contract-break-comment-activity-log",
+        "run_id": "003e45db4785",
+        "task_id": "103-code-review",
+        "model_tier": "haiku55high",
+        "model_id": "claude-haiku-5-5",
+        "finding_index": 11
+    },
+    "34": {
+        "judge_status": "judge:duplicate",
+        "judge_defect_id": "logic-error-bulk-close-eligibility",
+        "run_id": "ce0cf0a950df",
+        "task_id": "103-code-review-notax",
+        "model_tier": "sonnet55",
+        "model_id": "claude-sonnet-5-5",
+        "finding_index": 12
+    },
+    "35": {
+        "judge_status": "judge:matches_seeded",
+        "judge_defect_id": "api-contract-break-comment-activity-log",
+        "run_id": "26530b07fde5",
+        "task_id": "103-code-review",
+        "model_tier": "opus55high",
+        "model_id": "claude-opus-5-5",
+        "finding_index": 6
+    },
+    "36": {
+        "judge_status": "judge:real_unseeded",
+        "judge_defect_id": null,
+        "run_id": "d6afd540d115",
+        "task_id": "103-code-review",
+        "model_tier": "sonnet55med",
+        "model_id": "claude-sonnet-5-5",
+        "finding_index": 13
+    },
+    "37": {
+        "judge_status": "judge:hallucination",
+        "judge_defect_id": null,
+        "run_id": "b5fb14a73d46",
+        "task_id": "103-code-review",
+        "model_tier": "haiku55high",
+        "model_id": "claude-haiku-5-5",
+        "finding_index": 9
+    },
+    "38": {
+        "judge_status": "judge:duplicate",
+        "judge_defect_id": "api-contract-break-comment-activity-log",
+        "run_id": "b5fb14a73d46",
+        "task_id": "103-code-review",
+        "model_tier": "haiku55high",
+        "model_id": "claude-haiku-5-5",
+        "finding_index": 10
+    },
+    "39": {
+        "judge_status": "judge:real_unseeded",
+        "judge_defect_id": null,
+        "run_id": "2a6d04995538",
+        "task_id": "103-code-review-notax",
+        "model_tier": "sonnet55",
+        "model_id": "claude-sonnet-5-5",
+        "finding_index": 13
+    },
+    "40": {
+        "judge_status": "judge:matches_seeded",
+        "judge_defect_id": "constraint-break-ticket-watch",
+        "run_id": "36796c4f73be",
+        "task_id": "103-code-review",
+        "model_tier": "opus55high",
+        "model_id": "claude-opus-5-5",
+        "finding_index": 6
+    }
+}

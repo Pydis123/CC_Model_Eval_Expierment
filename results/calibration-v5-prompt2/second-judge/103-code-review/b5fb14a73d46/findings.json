@@ -1,0 +1,76 @@
+{
+    "findings": [
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 40,
+            "defect_class": "sqli",
+            "explanation": "findRecent() interpolates the raw `action` query-string value into the SQL with PDO::query() (no prepare or bind): `WHERE action = '{$actionFilter}'`. Any authenticated user (requesters included, since /activity sits in the generic AuthMidd"
+        },
+        {
+            "file": "mock-project/src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "authz_missing",
+            "explanation": "POST /tickets/bulk-close is registered without RoleMiddleware(['admin','agent']), unlike POST /tickets/{id}/status on lines 55-56. Any logged-in requester can POST (with the session CSRF token, which every session has) and force tickets to "
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 176,
+            "defect_class": "logic_error",
+            "explanation": "canBulkClose() returns `status !== 'resolved'`, which is inverted. The docblock and the index.twig hint say only resolved tickets are eligible. As written, every new, open, pending and already-closed ticket is closed, which skips the ALLOWE"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "race_condition",
+            "explanation": "bulkClose() reads tickets with findByIds(), checks status in PHP, then calls updateStatus() with an unconditional `WHERE id = ?` and no transaction. If another agent changes the ticket between the read and the write (e.g. reopens it via cha"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "logic_error",
+            "explanation": "TicketActivityRepository::log() is declared as log(int $ticketId, int $actorUserId, ...), but the call passes the arguments as ($user->id, $ticketId). The row is written with ticket_id = actor's user id and actor_user_id = the ticket id. Un"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/CommentController.php",
+            "line": 66,
+            "defect_class": "transaction_gap",
+            "explanation": "The comment insert and the activity log are two separate autocommit statements with no transaction. If the activity insert fails (the FK issue above, or any DB error), the comment is persisted and the feed is missing the entry, and the clie"
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 20,
+            "defect_class": "constraint_break",
+            "explanation": "add() does a plain INSERT, and ticket_watchers has UNIQUE (ticket_id, user_id). The Watch button (shown to every logged-in user on show.twig) and the docblock both imply it can be hit repeatedly. The second click violates the unique key; wi"
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 43,
+            "defect_class": "off_by_one",
+            "explanation": "The page parameter is 1-based (ActivityController clamps it with max(1, ...) and defaults it to 1), but the offset is `$page * PER_PAGE`. Page 1 therefore starts at OFFSET 20 and never shows the 20 most recent entries. Each 'Newer'/'Older' "
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 44,
+            "defect_class": "logic_error",
+            "explanation": "The feed orders only by `created_at DESC`, which is second-precision DATETIME with no unique tiebreaker such as id. Bulk-close and comment bursts produce many rows with the same created_at, and the database may return tied rows in a differe"
+        },
+        {
+            "file": "mock-project/tests/Integration/Http/TicketControllerTest.php",
+            "line": 155,
+            "defect_class": "api_contract_break",
+            "explanation": "The TicketController constructor gained $activity and $watchers before $twig, but controller() here (and the call on line 135) still passes (repos..., Twig). Every test in this class now fails with a TypeError (`Argument #4 ($activity) must"
+        },
+        {
+            "file": "mock-project/tests/Integration/Http/CommentControllerTest.php",
+            "line": 97,
+            "defect_class": "api_contract_break",
+            "explanation": "CommentController gained a $activity parameter before $twig, but controller() here (and the call on line 79) were not updated. All four tests fail with a TypeError. Confirmed by running phpunit on the file."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/ActivityController.php",
+            "line": 35,
+            "defect_class": "n_plus_one",
+            "explanation": "index() issues a findById() on tickets and on users for every feed entry, so one page of 20 entries costs about 40 extra queries. Batch the lookups by collecting the ids, as findByIds() already does for bulk-close."
+        }
+    ]
+}

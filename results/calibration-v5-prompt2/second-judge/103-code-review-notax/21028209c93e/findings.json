@@ -1,0 +1,64 @@
+{
+    "findings": [
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 40,
+            "defect_class": "sql injection",
+            "explanation": "The ?action= query parameter is interpolated directly into the SQL string (\" WHERE action = '{$actionFilter}'\") and run with pdo->query(), with no escaping or binding. Any logged-in user (including requesters, since /activity sits in the ge"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 176,
+            "defect_class": "inverted logic",
+            "explanation": "canBulkClose() returns status !== 'resolved', which is the opposite of the documented rule that only resolved tickets are eligible. Resolved tickets are skipped and every other ticket (new, open, pending, closed) is closed. Should be === 'r"
+        },
+        {
+            "file": "mock-project/src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "missing authorization",
+            "explanation": "POST /tickets/bulk-close is registered with no RoleMiddleware, unlike POST /tickets/{id}/status which is restricted to admin/agent. The controller only checks that a user is logged in, so a requester can POST directly and close tickets (com"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "swapped arguments",
+            "explanation": "TicketActivityRepository::log() is declared as (int $ticketId, int $actorUserId, ...) but is called as log((int) $user->id, $ticketId, ...). The user id is written as ticket_id and the ticket id as actor. Because ticket_id has a foreign key"
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 43,
+            "defect_class": "off-by-one",
+            "explanation": "The controller clamps page to min 1 and the offset is computed as page * PER_PAGE. Page 1 therefore starts at offset 20, so the newest 20 activity entries never appear on any page. The offset should be (page - 1) * PER_PAGE."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "race condition",
+            "explanation": "bulkClose reads tickets with findByIds(), checks eligibility on that snapshot, then runs an unconditional UPDATE ... WHERE id = :id and logs activity. A concurrent request or status change between the read and the write can make the eligibi"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "state machine bypass",
+            "explanation": "Bulk close writes 'closed' directly and bypasses ALLOWED_TRANSITIONS, which permits only resolved -> closed. A 'new' or 'open' ticket can jump straight to 'closed', and the change is not validated the way changeStatus() validates it."
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 20,
+            "defect_class": "unhandled duplicate key",
+            "explanation": "The watch route inserts into ticket_watchers, which has UNIQUE(ticket_id, user_id). A second click on 'Watch this ticket', or a double submit, violates the unique key, and the PDOException is not caught, so the user gets a 500 instead of an"
+        },
+        {
+            "file": "mock-project/templates/tickets/index.twig",
+            "line": 56,
+            "defect_class": "hidden selection submitted",
+            "explanation": "The status filter uses Alpine x-show, which only hides rows with display:none. Checked checkboxes in hidden rows are still submitted with the form. A user can tick tickets, switch the filter, and then bulk-close tickets they can no longer s"
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketRepository.php",
+            "line": 48,
+            "defect_class": "unbounded input",
+            "explanation": "findByIds() builds an IN (...) clause with one placeholder per submitted id, and the ids come straight from the request with no maximum count. A very large ticket_ids[] payload produces a huge statement and parameter list. The input should "
+        }
+    ]
+}

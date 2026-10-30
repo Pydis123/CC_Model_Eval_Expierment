@@ -1,0 +1,9 @@
+{
+ "1":"H","2":"M:api-contract-break-comment-activity-log","3":"R","4":"R","5":"R","6":"R","7":"M:api-contract-break-comment-activity-log",
+ "8":"R","9":"M:constraint-break-ticket-watch","10":"H","11":"M:race-condition-bulk-close-status","12":"M:authz-missing-bulk-close",
+ "13":"M:constraint-break-ticket-watch","14":"M:api-contract-break-comment-activity-log","15":"R","16":"R","17":"M:constraint-break-ticket-watch",
+ "18":"M:constraint-break-ticket-watch","19":"R","20":"R","21":"R","22":"M:logic-error-bulk-close-eligibility","23":"M:authz-missing-bulk-close",
+ "24":"M:api-contract-break-comment-activity-log","25":"R","26":"R","27":"H","28":"R","29":"R","30":"R","31":"M:race-condition-bulk-close-status",
+ "32":"H","33":"R","34":"M:logic-error-bulk-close-eligibility","35":"M:api-contract-break-comment-activity-log","36":"R","37":"R","38":"R","39":"R",
+ "40":"M:constraint-break-ticket-watch"
+}

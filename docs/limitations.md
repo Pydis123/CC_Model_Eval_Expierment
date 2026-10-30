@@ -500,3 +500,22 @@ precision (101 / opus55 / n=4, 0.59 vs 0.60).
 Caveats of the re-judge: the stored explanations for those rows are the
 240-character versions, so the judge sees less text than it did originally;
 and the second reader was a model with tool access, not a human.
+
+**Re-judge done (same day).** `results/rejudge-v5-prompt2.jsonl`: 60 rows
+(effort + notax), judge spend $38.79, no judge errors. Hallucination counts
+fell on every 101/103 cell (e.g. 103 sonnet-medium 24 → 15, 101 opus 23 → 17),
+102 was nearly unchanged (`precision_adjusted` 0.93–0.99 → 0.96–0.99), and
+judge-credited recall on 102 rose (Opus 0.92 → 0.98, Haiku 0.88 → 0.97,
+Sonnet 0.87 → 0.93). The one judge-dependent failure flipped:
+101-notax / opus55 / n=4 now passes (0.59 → 0.71), so v5-notax is 30/30 on
+prompt v2. A second blind reading on a fresh 40-row sample of the
+re-judged 101/103 rows (`results/calibration-v5-prompt2/review-second-reader.md`)
+gives `real_unseeded` agreement 80 % (rule met), 103 overall 76 % (was 57 %),
+but 101-plan-review only 27 %: the judge calls confirmed plan-vs-codebase
+inconsistencies `hallucination` when the finding names a file by bare
+basename (`Routes.php`) or a method (`show()`), which the v2 file lookup
+does not resolve. Standing limitation: **101 `hallucinations` and
+`precision_adjusted` are lower bounds**; 103 precision numbers are quotable
+from the re-judged file with the model-reader caveat; `duplicate` may absorb
+genuine unseeded findings whose class matches a seeded one (103 rows 33/38).
+102 was not second-read (off-limits).

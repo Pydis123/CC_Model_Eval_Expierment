@@ -1,0 +1,142 @@
+{
+    "findings": [
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 176,
+            "defect_class": "Inverted logic",
+            "explanation": "canBulkClose() returns `status !== 'resolved'`, the opposite of its docblock and the UI text. Resolved tickets are skipped. Every new/open/pending ticket is closed directly, bypassing ALLOWED_TRANSITIONS, which only permits resolved -> clos"
+        },
+        {
+            "file": "mock-project/src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "Missing authorization",
+            "explanation": "POST /tickets/bulk-close has no RoleMiddleware(['admin','agent']), unlike /tickets/{id}/status. Any authenticated user, including a plain requester, can close arbitrary tickets by posting ids. The UI hides the form from non-agents, but the "
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "Authorization bypass",
+            "explanation": "bulkClose() calls updateStatus() directly without the state-machine check used by changeStatus(). The role check is also absent in the controller, so the transition rules and RBAC are both circumvented."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "Wrong argument order",
+            "explanation": "log() is called as log(userId, ticketId, 'commented'), but the signature is log(ticketId, actorUserId, ...). Activity rows get the wrong ticket_id and actor_user_id. This causes FK violations (500 after the comment is already inserted), or "
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 40,
+            "defect_class": "SQL injection",
+            "explanation": "The `action` query parameter from /activity is interpolated directly into the SQL string (`WHERE action = '{$actionFilter}'`) and run with query(). Any authenticated user can inject SQL, e.g. `?action=' OR 1=1 --` or a UNION SELECT to read "
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 43,
+            "defect_class": "Off-by-one",
+            "explanation": "The controller clamps page to >= 1, but the offset is `$page * PER_PAGE`. Page 1 therefore starts at offset 20 and the newest 20 entries are never shown. The offset should be (page - 1) * PER_PAGE."
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 44,
+            "defect_class": "Non-deterministic ordering",
+            "explanation": "ORDER BY created_at DESC has no unique tiebreaker such as id DESC. Activity logged in the same second (for example a bulk close) sorts unstably, so pagination can skip or duplicate rows across pages."
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 20,
+            "defect_class": "Race condition",
+            "explanation": "add() is a plain INSERT into a table with UNIQUE(ticket_id, user_id). Clicking Watch twice, double-submitting, or sending concurrent requests throws a PDOException (duplicate key), which surfaces as a 500. It should use INSERT IGNORE or ON "
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 196,
+            "defect_class": "Unhandled error",
+            "explanation": "watch() does not check whether the user already watches the ticket and does not catch the duplicate-key exception. Repeated watch requests produce a 500 error instead of being idempotent."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 159,
+            "defect_class": "Concurrency",
+            "explanation": "The bulk-close loop reads tickets, then does updateStatus() and log() per ticket with no transaction and no conditional UPDATE (`WHERE id=? AND status=?`). A concurrent status change between the read and the write is silently overwritten (c"
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketRepository.php",
+            "line": 52,
+            "defect_class": "Unbounded input",
+            "explanation": "findByIds() builds an IN list sized by the attacker-controlled ticket_ids[] array with no cap or de-duplication. A huge array can exceed the placeholder limit (65535) or produce an expensive query. bulkClose also processes duplicated ids re"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 153,
+            "defect_class": "Input validation",
+            "explanation": "array_map('intval', ...) on user input can receive nested arrays (ticket_ids[][]=1). intval(array) returns 1 for non-empty arrays, so garbage maps to ticket id 1. Negative ids and duplicates are also not rejected."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/ActivityController.php",
+            "line": 35,
+            "defect_class": "N+1 query",
+            "explanation": "For each activity row the controller calls tickets->findById() and users->findById(), which is 2 queries per row (about 40 per page). This is the same kind of per-row query that findByIds() was added to avoid."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/ActivityController.php",
+            "line": 29,
+            "defect_class": "Information disclosure",
+            "explanation": "/activity is available to every authenticated user and lists activity for all tickets, including subjects and actor names, with no role or ownership scoping. A requester can see other customers' ticket subjects."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/ActivityController.php",
+            "line": 26,
+            "defect_class": "Missing validation",
+            "explanation": "The action filter is passed through unvalidated, with no allowlist of known actions such as closed and commented. This enables the SQL injection and arbitrary filter values."
+        },
+        {
+            "file": "mock-project/templates/tickets/activity.twig",
+            "line": 41,
+            "defect_class": "Unescaped URL param",
+            "explanation": "action_filter is concatenated into a pagination href (`'&action=' ~ action_filter`) without |url_encode. Twig only HTML-escapes it, so values containing & or # corrupt the link and let a crafted action value inject extra query parameters."
+        },
+        {
+            "file": "mock-project/templates/tickets/activity.twig",
+            "line": 41,
+            "defect_class": "Pagination",
+            "explanation": "The 'Older' link is always shown, even when there are no more rows. There is no total or has-more check, so users can page into empty results indefinitely."
+        },
+        {
+            "file": "mock-project/templates/tickets/index.twig",
+            "line": 31,
+            "defect_class": "Markup/layout",
+            "explanation": "The bulk-close <form> uses the `flex justify-between` classes and wraps the whole table (it closes at the end of the table). The table is laid out as a flex sibling of the button row, which breaks the layout. The form is also unconditionall"
+        },
+        {
+            "file": "mock-project/templates/tickets/index.twig",
+            "line": 59,
+            "defect_class": "Misleading UI",
+            "explanation": "The checkboxes are rendered for every ticket regardless of status, while the text says 'Select resolved tickets'. Combined with the inverted eligibility check, selecting non-resolved tickets closes them."
+        },
+        {
+            "file": "mock-project/templates/tickets/show.twig",
+            "line": 62,
+            "defect_class": "Missing state/UX",
+            "explanation": "The Watch form is always shown with no unwatch route and no indication of whether the user already watches the ticket. Combined with the non-idempotent insert, a second click produces a 500 error. Watchers are stored but nothing ever uses u"
+        },
+        {
+            "file": "mock-project/database/migrations/016_create_ticket_activity.sql",
+            "line": 12,
+            "defect_class": "Data integrity",
+            "explanation": "actor_user_id is ON DELETE CASCADE, so deleting a user erases their entries from the audit trail. The activity feed is an audit log and should keep its rows (SET NULL or RESTRICT)."
+        },
+        {
+            "file": "mock-project/database/migrations/016_create_ticket_activity.sql",
+            "line": 4,
+            "defect_class": "Schema",
+            "explanation": "The index on created_at alone does not support the action filter, and with no action index the filtered feed query scans. The FK to tickets with ON DELETE CASCADE also deletes the history when a ticket is removed."
+        },
+        {
+            "file": "mock-project/templates/partials/_nav.twig",
+            "line": 8,
+            "defect_class": "i18n",
+            "explanation": "The 'Activity' nav label, and the strings in activity.twig and the bulk-close UI, are hard-coded English instead of going through t(), contrary to the project convention for user-facing strings."
+        }
+    ]
+}

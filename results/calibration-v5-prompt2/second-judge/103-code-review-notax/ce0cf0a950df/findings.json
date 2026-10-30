@@ -1,0 +1,106 @@
+{
+    "findings": [
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 176,
+            "defect_class": "inverted logic",
+            "explanation": "canBulkClose returns `status !== 'resolved'`, the inverse of the documented rule. Bulk-close closes every ticket that is NOT resolved (new, open, pending, already closed) and skips the resolved ones. It also bypasses ALLOWED_TRANSITIONS, wh"
+        },
+        {
+            "file": "src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "missing authorization",
+            "explanation": "POST /tickets/bulk-close is registered without RoleMiddleware(['admin','agent']), unlike /tickets/{id}/status. Any authenticated user (e.g. a requester) can POST ticket_ids and close arbitrary tickets. The UI hides the checkboxes from non-a"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "swapped arguments",
+            "explanation": "log() takes (ticketId, actorUserId, ...) but is called with (user id, ticket id). Activity rows record the wrong ticket and actor. This can violate the foreign keys (a 500 after the comment is already inserted), or attribute the comment to "
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 40,
+            "defect_class": "SQL injection",
+            "explanation": "The user-controlled `action` query parameter is interpolated into the SQL string (`WHERE action = '{$actionFilter}'`) and run via query() with no binding. Any authenticated user can inject SQL, e.g. /activity?action=' OR 1=1 --, or use UNIO"
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 43,
+            "defect_class": "off-by-one",
+            "explanation": "The controller clamps page to >= 1, but offset is computed as `page * PER_PAGE`. Page 1 therefore starts at offset 20, and the newest 20 activity entries are never shown. The offset should be (page - 1) * PER_PAGE."
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 44,
+            "defect_class": "non-deterministic ordering",
+            "explanation": "ORDER BY created_at DESC has no unique tiebreaker such as id. created_at has one-second resolution, and bulk operations write many rows in the same second. Pagination can therefore duplicate or skip entries between pages."
+        },
+        {
+            "file": "src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 22,
+            "defect_class": "race condition",
+            "explanation": "add() is a plain INSERT against a UNIQUE(ticket_id, user_id) key and does no existence check or INSERT IGNORE / ON DUPLICATE KEY. Clicking Watch twice, double-submitting, or concurrent requests raises an uncaught PDOException (duplicate key"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "race condition",
+            "explanation": "Bulk close does a read (findByIds), checks status in PHP, then runs an unconditional `UPDATE ... SET status='closed' WHERE id=:id` with no status guard, transaction, or row lock. A concurrent status change (e.g. reopening) between the read "
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 158,
+            "defect_class": "missing validation",
+            "explanation": "The bulk id list is unbounded and not de-duplicated. Duplicate ids in the POST produce duplicate placeholders. A huge list can exceed the max_allowed_packet or placeholder limits (65535) in findByIds. Ids that don't exist are silently ignor"
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 24,
+            "defect_class": "missing authorization",
+            "explanation": "The /activity feed shows every ticket's id, subject and actor name across all tickets and users to any authenticated user, including plain requesters. Ticket visibility is not scoped by role, requester or company, so it leaks other users' t"
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 35,
+            "defect_class": "N+1 queries",
+            "explanation": "For every activity entry the controller calls tickets->findById and users->findById, up to 40 extra queries per page. Repeated tickets or actors are not cached or batched, even though a findByIds helper was added in this same PR."
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 196,
+            "defect_class": "missing authorization",
+            "explanation": "watch() only checks that the ticket exists. Any authenticated user can subscribe to any ticket regardless of whether they may view it. This is an information-disclosure risk if watchers are later notified of activity. The watcher list is al"
+        },
+        {
+            "file": "templates/tickets/index.twig",
+            "line": 32,
+            "defect_class": "UI/logic mismatch",
+            "explanation": "The form says 'Select resolved tickets', but a checkbox is rendered for every ticket regardless of status. Combined with the inverted canBulkClose, selecting a resolved ticket does nothing and selecting non-resolved tickets closes them. The"
+        },
+        {
+            "file": "templates/tickets/activity.twig",
+            "line": 37,
+            "defect_class": "unencoded URL parameter",
+            "explanation": "The action filter is appended to pagination links as raw `'&action=' ~ action_filter` without |url_encode. Values containing & or # break or alter the query string, so the links drop the filter or add other parameters. Twig HTML escaping do"
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 12,
+            "defect_class": "missing validation",
+            "explanation": "The action filter is not validated against the known set of actions (closed, commented), and the action column accepts any string. Unknown values yield an empty feed instead of an error. No action is logged for watch or status changes, so c"
+        },
+        {
+            "file": "templates/partials/_nav.twig",
+            "line": 8,
+            "defect_class": "i18n violation",
+            "explanation": "The new UI strings 'Activity', 'Recent activity', 'Watch this ticket', 'Close selected', and the like are hard-coded in English instead of using t() as the CLAUDE.md conventions and the surrounding templates require."
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 139,
+            "defect_class": "missing test coverage",
+            "explanation": "No tests were added for bulk-close, watchers or the activity feed, although the project convention is to write tests alongside features. Tests would have caught the inverted eligibility check, the swapped log arguments and the page offset b"
+        }
+    ]
+}

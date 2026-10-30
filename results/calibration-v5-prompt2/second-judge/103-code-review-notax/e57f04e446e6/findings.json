@@ -1,0 +1,70 @@
+{
+    "findings": [
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 41,
+            "defect_class": "SQL injection",
+            "explanation": "The `action` query parameter from /activity?action=... is put straight into the SQL string (WHERE action = '{$actionFilter}') and run with PDO::query. Any logged-in user can inject SQL, for example to UNION-select password hashes from users"
+        },
+        {
+            "file": "src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "missing authorization",
+            "explanation": "POST /tickets/bulk-close has no RoleMiddleware(['admin','agent']), unlike /tickets/{id}/status. The template only hides the form from customers. Any authenticated customer can POST ticket_ids[] and close any tickets, and bulkClose itself do"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 177,
+            "defect_class": "inverted logic",
+            "explanation": "canBulkClose returns `status !== 'resolved'`, which is the opposite of what the docblock and UI say ('Only resolved tickets are eligible'). Every new, open, pending, and already-closed ticket gets force-closed, which bypasses ALLOWED_TRANSI"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "argument order",
+            "explanation": "activity->log() is called as (userId, ticketId, ...), but the signature is log(int $ticketId, int $actorUserId, ...). Comment activity is recorded against the wrong ticket and the wrong actor. It can also fail the FK constraint and throw a "
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 28,
+            "defect_class": "off-by-one",
+            "explanation": "page is clamped to at least 1, but findRecent computes OFFSET = page * PER_PAGE. The default first page (page=1) starts at offset 20, so the 20 newest activity entries are never shown. The offset should be (page - 1) * PER_PAGE."
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 44,
+            "defect_class": "off-by-one",
+            "explanation": "The offset is calculated as $page * PER_PAGE, but the controller and template use 1-based pages. Page 1 skips the first PER_PAGE rows."
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 159,
+            "defect_class": "race condition",
+            "explanation": "bulkClose reads each ticket's status (findByIds), checks it in PHP, then runs an unconditional UPDATE tickets SET status='closed' WHERE id=?, with no transaction or row lock. If another request reopens or changes the ticket in between, that"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 165,
+            "defect_class": "non-atomic write",
+            "explanation": "The status update and the activity insert for each ticket, and the whole loop, run without a transaction. A failure partway through leaves some tickets closed with no activity row, or only part of the batch processed, with no rollback."
+        },
+        {
+            "file": "src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 20,
+            "defect_class": "duplicate insert",
+            "explanation": "add() runs a plain INSERT, but ticket_watchers has UNIQUE(ticket_id, user_id). The docblock says it is called every time the user clicks 'Watch', so a second click, a double submit, or two concurrent requests raise an integrity-constraint P"
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 30,
+            "defect_class": "N+1 queries",
+            "explanation": "For each activity entry the controller calls tickets->findById and users->findById, which is up to 40 extra queries per page, even though the PR adds findByIds to avoid exactly this."
+        },
+        {
+            "file": "templates/tickets/activity.twig",
+            "line": 37,
+            "defect_class": "missing URL encoding",
+            "explanation": "action_filter is concatenated into the pagination hrefs without |url_encode. A filter value that contains & or # produces broken or injected query parameters in the Newer and Older links."
+        }
+    ]
+}
