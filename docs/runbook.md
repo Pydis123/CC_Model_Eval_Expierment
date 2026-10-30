@@ -118,6 +118,23 @@ LLM_DISPATCH_CONFIG_PATH=experiment_config-v5-effort.json \
                      --out=results/rejudge-v5-prompt3.jsonl      # 15 rows, ~110 judge calls
 ```
 
+## Finishing v5: what runs where (2026-10-30)
+
+Three things can run at the same time because they do not share state; the
+campaign queue must stay a single process because every run uses the one
+test database (`ticket_system_test`) for PHPUnit and the query-count probe.
+
+| Terminal | Command | Shares | Cost |
+|---|---|---|---|
+| 1 — campaigns | `runner/bin/campaign-queue` (vague → redflag → convention → vertical → escalate, then hard / external once authored) | test DB, Claude rate limit | ≈ $36 + P2/P5 ≈ $10 |
+| 2 — ensemble scoring | `LLM_DISPATCH_CONFIG_PATH=experiment_config-v5-effort.json runner/bin/ensemble-score --results=results/results-v5-effort.jsonl --task=103-code-review --tier=haiku55high --k=3 --out=results/ensemble-v5-effort.jsonl` then the same with `--task=102-security-audit` and with `--k=2` | Claude rate limit only (judge calls, exports under `results/rejudge-tmp/`) | ≈ $20 for 102 + 103 at k = 2 and 3 |
+| 3 — authoring | `claude --model claude-sonnet-5-5` in the repo root, first message: "Read docs/v5-authoring-brief-p2-p5.md and do deliverable A, then B." | nothing (writes task files, ground truth, a target branch) | tokens only |
+
+Terminal 3 adds `v5-hard` and `v5-external` to `campaign-queue.txt`; re-run
+terminal 1 afterwards and it skips the completed campaigns. After everything:
+`php runner/bin/cli report-campaigns`, commit results + state + generated
+tables together, then the public-doc sync per `CLAUDE.md`.
+
 ## Never
 
 - Launch `run-all`, the probe, or any dispatch from an assistant session.

@@ -55,7 +55,20 @@ final class GroundTruth
             $spanStart = isset($defect['span_start']) && is_int($defect['span_start']) ? $defect['span_start'] : null;
             $spanEnd = isset($defect['span_end']) && is_int($defect['span_end']) ? $defect['span_end'] : null;
 
-            $defects[] = new SeededDefect($defect['id'], $defect['file'], $defect['defect_class'], $defect['line'], $spanStart, $spanEnd);
+            $difficulty = null;
+            if (isset($defect['difficulty'])) {
+                if (!in_array($defect['difficulty'], ['easy', 'hard'], true)) {
+                    throw new \InvalidArgumentException("Defect {$defect['id']}: difficulty must be 'easy' or 'hard'");
+                }
+                $difficulty = $defect['difficulty'];
+            }
+            $provenance = isset($defect['provenance']) && is_string($defect['provenance']) && $defect['provenance'] !== ''
+                ? $defect['provenance'] : null;
+
+            $defects[] = new SeededDefect(
+                $defect['id'], $defect['file'], $defect['defect_class'], $defect['line'], $spanStart, $spanEnd,
+                $difficulty, $provenance,
+            );
         }
 
         return new self($defects);

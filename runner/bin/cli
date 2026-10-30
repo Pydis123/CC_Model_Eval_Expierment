@@ -130,6 +130,7 @@ $checkFactories = [
         findingsCap: (int) ($c['findings_cap'] ?? 25),
         judge: $judgeClient ?? throw new RuntimeException('findings_score requires judge_model in config'),
         classMatch: (bool) ($c['class_match'] ?? true),
+        recallHardMin: isset($c['recall_hard_min']) ? (float) $c['recall_hard_min'] : null,
     ),
     'rubric_score' => static fn(array $c) => new RubricScoreCheck(
         rubricPath: $repoRoot . '/tasks/rubrics/' . (string) $c['rubric'],

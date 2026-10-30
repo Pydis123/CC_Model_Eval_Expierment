@@ -294,6 +294,54 @@ final class FindingsScoreCheckTest extends TestCase
         $this->assertStringContainsString('// SMOKE-MARKER', $prompt, 'Bare class name is resolved under tests/');
     }
 
+    public function testRecallIsAlsoReportedPerDifficultyAndProvenanceWhenTheKeyTagsDefects(): void
+    {
+        $wt = $this->emptyWorktree();
+        mkdir($wt . '/mock-project/src', 0o777, true);
+        file_put_contents($wt . '/mock-project/src/A.php', "<?php\n// a\n");
+        file_put_contents($wt . '/mock-project/findings.json', (string) json_encode(['findings' => [
+            ['file' => 'src/A.php', 'line' => 10, 'defect_class' => 'sqli', 'explanation' => 'easy one found'],
+            ['file' => 'src/A.php', 'line' => 30, 'defect_class' => 'race_condition', 'explanation' => 'hard one found'],
+        ]]));
+        $gtPath = $this->groundTruthFile([
+            ['id' => 'e1', 'file' => 'src/A.php', 'defect_class' => 'sqli', 'line' => 10, 'span_start' => null, 'span_end' => null,
+                'detectability_proof' => 'p', 'difficulty' => 'easy', 'provenance' => 'claude-seeded'],
+            ['id' => 'h1', 'file' => 'src/A.php', 'defect_class' => 'race_condition', 'line' => 30, 'span_start' => null, 'span_end' => null,
+                'detectability_proof' => 'p', 'difficulty' => 'hard', 'provenance' => 'git-history'],
+            ['id' => 'h2', 'file' => 'src/A.php', 'defect_class' => 'authz_missing', 'line' => 50, 'span_start' => null, 'span_end' => null,
+                'detectability_proof' => 'p', 'difficulty' => 'hard', 'provenance' => 'hand-written'],
+        ]);
+
+        $fakeCli = $this->fakeCli([]);
+        $check = new FindingsScoreCheck($gtPath, 'findings.json', 0.5, 0.6, 25, new JudgeClient($fakeCli, 'j', '/tmp'));
+        $metrics = $check->run($wt)->details['metrics'];
+
+        $this->assertEqualsWithDelta(0.5, $metrics['recall_hard'], 0.001, 'one of two hard defects found');
+        $this->assertSame(['h2'], $metrics['missed_hard_defect_ids']);
+        $this->assertSame(2, $metrics['hard_defects']);
+        $this->assertEqualsWithDelta(1.0, $metrics['recall_by_provenance']['claude-seeded'], 0.001);
+        $this->assertEqualsWithDelta(1.0, $metrics['recall_by_provenance']['git-history'], 0.001);
+        $this->assertEqualsWithDelta(0.0, $metrics['recall_by_provenance']['hand-written'], 0.001);
+    }
+
+    public function testRecallHardIsNullWhenTheKeyHasNoDifficultyTags(): void
+    {
+        $wt = $this->emptyWorktree();
+        mkdir($wt . '/mock-project/src', 0o777, true);
+        file_put_contents($wt . '/mock-project/src/A.php', "<?php\n");
+        file_put_contents($wt . '/mock-project/findings.json', (string) json_encode(['findings' => [
+            ['file' => 'src/A.php', 'line' => 10, 'defect_class' => 'sqli', 'explanation' => 'x'],
+        ]]));
+        $gtPath = $this->groundTruthFile([['id' => 'd1', 'file' => 'src/A.php', 'defect_class' => 'sqli', 'line' => 10,
+            'span_start' => null, 'span_end' => null, 'detectability_proof' => 'p']]);
+
+        $check = new FindingsScoreCheck($gtPath, 'findings.json', 0.5, 0.6, 25, new JudgeClient($this->fakeCli([]), 'j', '/tmp'));
+        $metrics = $check->run($wt)->details['metrics'];
+
+        $this->assertNull($metrics['recall_hard']);
+        $this->assertSame([], $metrics['recall_by_provenance']);
+    }
+
     public function testTriagePromptSaysAClassMatchAloneIsNotASeededMatch(): void
     {
         $wt = $this->emptyWorktree();

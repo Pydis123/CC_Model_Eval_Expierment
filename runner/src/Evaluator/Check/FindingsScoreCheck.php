@@ -41,6 +41,8 @@ final class FindingsScoreCheck implements CheckInterface
         private readonly int $findingsCap,
         private readonly ?JudgeClient $judge,
         private readonly bool $classMatch = true,
+        /** reported gate on recall over the key's `hard` defects (v5 P2); never fails the run */
+        private readonly ?float $recallHardMin = null,
     ) {}
 
     public function run(string $worktreePath): CheckResult
@@ -212,6 +214,10 @@ final class FindingsScoreCheck implements CheckInterface
             'judge_prompt_version' => self::PROMPT_VERSION,
             'findings' => $stored,
         ];
+        $metrics += $this->subRecalls($gt, array_merge($outcome->matchedDefectIds, $credited));
+        $metrics['recall_hard_min'] = $this->recallHardMin;
+        $metrics['recall_hard_pass'] = ($this->recallHardMin !== null && $metrics['recall_hard'] !== null)
+            ? $metrics['recall_hard'] >= $this->recallHardMin : null;
         $metrics['f1'] = ($metrics['recall'] + $metrics['precision_adjusted']) > 0.0
             ? 2 * $metrics['recall'] * $metrics['precision_adjusted']
                 / ($metrics['recall'] + $metrics['precision_adjusted'])
@@ -318,6 +324,56 @@ final class FindingsScoreCheck implements CheckInterface
      * @return array{shown: array<string, string>, omitted: array<string, int>} rel path => content / line count
      */
     private function extraFiles(string $projectRoot, string $ownRel, string $explanation): array
+    {
+        return $this->extraFilesImpl($projectRoot, $ownRel, $explanation);
+    }
+
+    /**
+     * Recall on the key's `hard` defects and per provenance tag (v5 P2 / P5),
+     * counting mechanical matches and judge-credited ids alike. recall_hard is
+     * null and recall_by_provenance empty when the key carries no tags.
+     *
+     * @param list<string> $foundIds
+     * @return array{recall_hard: ?float, hard_defects: int, missed_hard_defect_ids: list<string>, recall_by_provenance: array<string, float>}
+     */
+    private function subRecalls(GroundTruth $gt, array $foundIds): array
+    {
+        $found = array_fill_keys($foundIds, true);
+        $hard = 0;
+        $hardFound = 0;
+        $missedHard = [];
+        $byProv = [];
+        foreach ($gt->defects as $d) {
+            $isFound = isset($found[$d->id]);
+            if ($d->difficulty === 'hard') {
+                $hard++;
+                $hardFound += $isFound ? 1 : 0;
+                if (!$isFound) {
+                    $missedHard[] = $d->id;
+                }
+            }
+            if ($d->provenance !== null) {
+                $byProv[$d->provenance]['total'] = ($byProv[$d->provenance]['total'] ?? 0) + 1;
+                $byProv[$d->provenance]['found'] = ($byProv[$d->provenance]['found'] ?? 0) + ($isFound ? 1 : 0);
+            }
+        }
+        $recallByProv = [];
+        foreach ($byProv as $tag => $c) {
+            $recallByProv[$tag] = $c['found'] / $c['total'];
+        }
+
+        return [
+            'recall_hard' => $hard > 0 ? $hardFound / $hard : null,
+            'hard_defects' => $hard,
+            'missed_hard_defect_ids' => $missedHard,
+            'recall_by_provenance' => $recallByProv,
+        ];
+    }
+
+    /**
+     * @return array{shown: array<string, string>, omitted: array<string, int>}
+     */
+    private function extraFilesImpl(string $projectRoot, string $ownRel, string $explanation): array
     {
         $candidates = [];
         if (preg_match_all('#\b((?:src|templates|database|tools|public|tests)/[A-Za-z0-9_./-]+\.[a-z]+)#', $explanation, $m) > 0) {
