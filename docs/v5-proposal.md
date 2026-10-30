@@ -655,6 +655,13 @@ judge was dropped since it would share the same blind spot.
 plan-review finding names by bare basename or method, and calls the finding a
 hallucination. 101 precision stays a lower bound; 103 precision is quotable.
 Details: `results/calibration-v5-prompt2/review-second-reader.md`.
+**Prompt v3 + third reading (2026-10-30):** bare file/class names resolved,
+class match alone not a seeded match; 101 rows re-judged ($10), 101
+agreement 27 % → 64 %, `real_unseeded` 100 %. Remaining gap is the 300-line
+whole-file limit on `PLAN.md` (judge sees a window, finding argues from
+another section). **P8 closed** with 101 precision stated as a lower bound;
+prompt v4 (whole file ≤ ~600 lines) is the open follow-up, ~$10 to verify.
+Details: `results/calibration-v5-prompt3/review-second-reader.md`.
 
 ### P9 — Regression check of the unmeasured cells on 5.5
 

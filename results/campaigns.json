@@ -139,9 +139,10 @@
             "n_replicates": 5,
             "registered": "2026-10-29T15:07:52Z",
             "rejudge": [
-                "results/rejudge-v5-prompt2.jsonl"
+                "results/rejudge-v5-prompt2.jsonl",
+                "results/rejudge-v5-prompt3.jsonl"
             ],
-            "notes": "P3 taxonomy ablation: 101 and 103 without the defect-class list. Judge-dependent metrics from the prompt-v2 re-judge."
+            "notes": "P3 taxonomy ablation: 101 and 103 without the defect-class list. Judge-dependent metrics from the re-judges: 103 rows prompt v2, 101 rows prompt v3 (highest version per run wins)."
         },
         "v5-regression": {
             "config": "experiment_config-v5-regression.json",

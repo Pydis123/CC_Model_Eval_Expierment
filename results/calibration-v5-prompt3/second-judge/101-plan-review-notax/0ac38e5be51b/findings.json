@@ -1,0 +1,142 @@
+{
+    "findings": [
+        {
+            "file": "PLAN.md",
+            "line": 94,
+            "defect_class": "wrong column",
+            "explanation": "The backfill query selects c.sla_hours, but the column in 003_create_categories.sql is categories.default_sla_hours (Category::fromRow also reads default_sla_hours). The query fails with 'Unknown column c.sla_hours', and the later $row['sla"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 59,
+            "defect_class": "redundant index",
+            "explanation": "idx_sla_escalations_ticket indexes ticket_id, which uniq_sla_escalations_ticket from migration 016 already indexes, so it is a pure duplicate. The plan says it backs the due_at filter and sort in findOverdue() and the admin list. It does no"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 62,
+            "defect_class": "wrong rationale",
+            "explanation": "The plan says the index 'backs those code paths' (the due_at filter and sort), but the index is on ticket_id, so findOverdue()'s WHERE due_at <= NOW() AND escalated_at IS NULL ORDER BY due_at cannot use it."
+        },
+        {
+            "file": "PLAN.md",
+            "line": 127,
+            "defect_class": "race condition",
+            "explanation": "The backfill reads with SELECT ... NOT IN and then inserts row by row with no transaction, lock, INSERT IGNORE or ON DUPLICATE. The plan also says it runs while the app serves traffic. If the ticket-creation hook inserts an sla_escalations "
+        },
+        {
+            "file": "PLAN.md",
+            "line": 357,
+            "defect_class": "rollout ordering",
+            "explanation": "The deployment order runs migrations and the backfill (steps 1-2) before deploying the code with the creation hook (step 3). Tickets created by the old code between the backfill and the deploy never get an sla_escalations row. The backfill "
+        },
+        {
+            "file": "PLAN.md",
+            "line": 162,
+            "defect_class": "logic gap",
+            "explanation": "findOverdue() filters only sla_escalations (due_at <= NOW() AND escalated_at IS NULL) and never joins tickets.status. Resolved and closed tickets (e.g. the 'resolved' and 'closed' fixtures) are therefore reported as overdue, contradicting t"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 173,
+            "defect_class": "inaccurate claim",
+            "explanation": "The plan says the manual escalate action reaches findOverdue() through the service. SlaEscalationService::escalate() uses findByTicketId() and markEscalated(), never findOverdue(). Escalate also silently no-ops when no sla_escalations row e"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 179,
+            "defect_class": "wrong pattern reference",
+            "explanation": "The plan says SlaEscalationService follows RecentActivityService as a thin service wrapping repository calls. RecentActivityService actually takes a PDO and runs raw SQL itself, with no repository. The only pattern match is final class plus"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 197,
+            "defect_class": "return shape",
+            "explanation": "overdueTickets() is named and described as returning tickets, but it returns list<SlaEscalation> (just ticket_id, due_at, ...). The admin controller in 5.3 takes a TicketRepository but is never told to use it. The template has no ticket sub"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 219,
+            "defect_class": "breaks existing tests",
+            "explanation": "Adding SlaEscalationRepository and SlaEscalationService to TicketController's constructor breaks the two existing 4-argument constructions in tests/Integration/Http/TicketControllerTest.php (testIndexRendersSwedishLabels at line 135 and con"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 231,
+            "defect_class": "return shape / breaks tests",
+            "explanation": "Changing TicketRepository::findAll() to LEFT JOIN sla_escalations and return arrays contradicts the codebase. It declares @return list<Ticket> and documents 'raw ticket rows'. tests/Integration/Repository/TicketRepositoryTest::testFindAllDo"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 234,
+            "defect_class": "inaccurate claim",
+            "explanation": "index() already builds rows as ['ticket' => $ticket, ...] from the Ticket objects, and tickets/index.twig already reads row.ticket. Nothing in the loop reads '$row directly', so the described rendering-loop change does not match the real co"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 256,
+            "defect_class": "missing authorization",
+            "explanation": "The escalate route is added with no RoleMiddleware, unlike the status route directly above it, which uses RoleMiddleware(['admin','agent']). The plan states the action is for agents, but any authenticated user, including the 'requester' rol"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 270,
+            "defect_class": "wrong wiring claim",
+            "explanation": "The plan says the service is registered via 'a factory closure resolving PDO', like CategoryRepository in App::buildContainer. SlaEscalationService takes SlaEscalationRepository and CategoryRepository, not a PDO, so that closure would not w"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 287,
+            "defect_class": "duplicate key",
+            "explanation": "The seed inserts ('sv','admin.categories.header_sla', ...), but that key already exists in 014_seed_i18n_strings_sv.sql ('SLA (timmar)') and i18n_strings has UNIQUE KEY uniq_locale_key (locale, key_name). Migration 019 fails with a duplicat"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 297,
+            "defect_class": "missing implementation",
+            "explanation": "The plan says the escalate button is added to the ticket detail view and the overdue badge to the list, but no section changes templates/tickets/show.twig, TicketController::show() or tickets/index.twig. show() passes no SLA lapsed state to"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 313,
+            "defect_class": "test location",
+            "explanation": "tests/Unit/Service/SlaEscalationServiceTest.php does not fit the layout: there is no tests/Unit directory, and existing service tests live in tests/Integration/Service/ (AuthServiceTest, RecentActivityServiceTest). The service needs real re"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 326,
+            "defect_class": "nonexistent helper",
+            "explanation": "The test calls $this->post(...), which does not exist. IntegrationTestCase has no HTTP helper, and TicketControllerTest invokes controller methods directly with a ServerRequestFactory and ResponseFactory. Only SmokeTestCase has request(). T"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 328,
+            "defect_class": "weak test",
+            "explanation": "assertNotEquals(500, ...) passes for 403 (CSRF or role), 404 (route not registered) or 401, so it does not detect a missing route, a missing role guard, a wrong redirect or sla_escalations never being updated. The stated purpose, 'guards ag"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 351,
+            "defect_class": "test feasibility",
+            "explanation": "The smoke test asserts an escalate button on the detail page for an SLA-lapsed ticket, but no template or controller change in the plan renders such a button or computes lapse. It would fail as written. Ticket creation inside the smoke test"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 373,
+            "defect_class": "destructive rollback",
+            "explanation": "The rollback runs DELETE FROM i18n_strings WHERE locale = 'sv', which deletes every Swedish string, including all 014_seed_i18n_strings_sv.sql rows (nav, tickets, errors, ...). It breaks the Swedish UI. It also leaves the 'en' rows from 019"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 377,
+            "defect_class": "rollback gap",
+            "explanation": "After the rollback the 'en' keys and the 019 seed rows are left in i18n_strings, and removing the schema_migrations rows for 019 means re-applying 019 collides with the leftover en rows (uniq_locale_key). The two statements do not undo 019 "
+        },
+        {
+            "file": "PLAN.md",
+            "line": 389,
+            "defect_class": "inaccurate claim",
+            "explanation": "The plan says escalation state changes 'when the admin list is viewed', but the admin index() only reads overdueTickets() and nothing in the plan writes escalated_at on view. Only the manual button writes it. There is also no code that sets"
+        }
+    ]
+}

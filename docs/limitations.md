@@ -530,6 +530,17 @@ Prompt v3 (same day, `PROMPT_VERSION` 3) addresses both: the file lookup
 also resolves bare file names and bare PascalCase class names under `src/`,
 `tests/`, `templates/`, `database/`, `tools/`, `public/`, and the verdict
 text says a shared defect class alone is not a seeded match. Rows judged
-with v3 carry `judge_prompt_version: 3`. The 101 rows are to be re-judged
-with it (`runner/bin/rejudge --task=101-plan-review-notax`) and
-second-read again before a 101 precision number is quoted.
+with v3 carry `judge_prompt_version: 3`.
+
+**v3 re-judge and third reading done (same day).**
+`results/rejudge-v5-prompt3.jsonl`: the 15 101-notax rows, $10.00, no judge
+errors. Hallucinations 63 → 47 → 33 over prompts v1/v2/v3, adjusted
+precision 0.71 → 0.79 → 0.85, 15/15 pass. Blind reading of 22 sampled
+verdicts (`results/calibration-v5-prompt3/review-second-reader.md`):
+`real_unseeded` 100 %, `hallucination` 40 %, overall 64 % (101 was 27 % on
+v2). The remaining disagreements are plan-internal: `PLAN.md` (412 lines) is
+over the 300-line whole-file limit, so the judge sees a 60-line window and not
+the section the finding argues from. Standing: **101 `precision_adjusted` is
+a lower bound**; the judge never credited a finding the reader rejected. The
+campaign report takes the 101 rows from the v3 file (highest prompt version
+per run wins).

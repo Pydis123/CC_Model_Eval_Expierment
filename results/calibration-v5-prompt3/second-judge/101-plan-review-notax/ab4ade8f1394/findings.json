@@ -1,0 +1,154 @@
+{
+    "findings": [
+        {
+            "file": "PLAN.md",
+            "line": 94,
+            "defect_class": "wrong column",
+            "explanation": "The backfill SELECT uses c.sla_hours, but categories has no such column. The column is default_sla_hours (database/migrations/003_create_categories.sql:4), so the query fails with an unknown-column error. The same wrong name is used at line"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 59,
+            "defect_class": "redundant index",
+            "explanation": "The UNIQUE KEY uniq_sla_escalations_ticket (ticket_id) at line 46 already creates an index with ticket_id as its leading column. A second CREATE INDEX on (ticket_id) duplicates it, adds write and storage cost, and gives no benefit. Line 62 "
+        },
+        {
+            "file": "PLAN.md",
+            "line": 63,
+            "defect_class": "wrong index target",
+            "explanation": "The plan says the sweep and the admin view are backed by an index filtering and sorting on due_at. findOverdue() (lines 158-163) filters on due_at and escalated_at and orders by due_at, which an index on ticket_id cannot serve. The 'escalat"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 112,
+            "defect_class": "wrong cross-reference",
+            "explanation": "The due-date formula is in computeDueAt(), which is in section 4.2 (line 190), not section 4.1. Section 4.1 covers only the entity and repository."
+        },
+        {
+            "file": "PLAN.md",
+            "line": 127,
+            "defect_class": "unsafe concurrency claim",
+            "explanation": "The sla_escalations table has UNIQUE(ticket_id) (line 46). If the live app's create hook (line 219) inserts a row for ticket T between the backfill's NOT IN read and its INSERT, the backfill INSERT throws a duplicate-key PDOException (Datab"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 359,
+            "defect_class": "deployment ordering gap",
+            "explanation": "Step 2 runs the backfill before step 3 deploys the new code. In between, the old TicketController::create (TicketController.php:100-102) keeps inserting tickets with no sla_escalations row, and the backfill has already run, so those tickets"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 173,
+            "defect_class": "wrong call graph",
+            "explanation": "The text says findOverdue() is reached by the manual escalate action. It is not: escalate() (lines 202-208) calls findByTicketId() and markEscalated(). findOverdue() is reached only through overdueTickets()."
+        },
+        {
+            "file": "PLAN.md",
+            "line": 162,
+            "defect_class": "filter excludes escalated rows",
+            "explanation": "The WHERE clause adds escalated_at IS NULL, so overdueTickets() drops every row once it is escalated. After an agent presses 'escalate now' (section 5.4), the ticket vanishes from /admin/sla-escalations. That contradicts the stated goal of "
+        },
+        {
+            "file": "PLAN.md",
+            "line": 204,
+            "defect_class": "silent no-op",
+            "explanation": "If no sla_escalations row exists (a ticket created before the backfill, or a create-hook insert that failed per line 219), findByTicketId() returns null and escalate() does nothing. The controller in section 5.4 still redirects with 302 as "
+        },
+        {
+            "file": "PLAN.md",
+            "line": 221,
+            "defect_class": "constructor break",
+            "explanation": "Adding required constructor parameters to TicketController breaks existing tests. tests/Integration/Http/TicketControllerTest.php:135-140 and 155-160 construct it with exactly four arguments (TicketRepository, UserRepository, CategoryReposi"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 219,
+            "defect_class": "non-atomic write",
+            "explanation": "The create hook inserts the ticket and then the escalation row with no transaction. If the second insert fails, the ticket exists without a sla_escalations row, so it never shows as overdue and cannot be escalated. TicketController::create "
+        },
+        {
+            "file": "PLAN.md",
+            "line": 231,
+            "defect_class": "breaks existing tests",
+            "explanation": "tests/Integration/Repository/TicketRepositoryTest.php:88-98 (testFindAllDoesNotJoinRelatedTables) asserts that findAll()'s source contains no 'JOIN', so the planned LEFT JOIN fails it. Lines 57-65 (testFindAllReturnsRawRowsOrderedById) asse"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 234,
+            "defect_class": "dropped data / missing template change",
+            "explanation": "TicketController::index() (TicketController.php:37-45) builds each row from only ticket, assignee, requester, and category. It does not copy due_at or escalated_at into the row, so the joined data is discarded. templates/tickets/index.twig "
+        },
+        {
+            "file": "PLAN.md",
+            "line": 242,
+            "defect_class": "view data missing",
+            "explanation": "overdue is set to overdueTickets(), which returns SlaEscalation rows with only ticket_id, due_at, and escalated_at. The admin template has no ticket subject, requester, or category to show. TicketRepository is injected (line 240-241) but no"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 197,
+            "defect_class": "return shape mismatch",
+            "explanation": "overdueTickets() is described as returning tickets (section 9 calls it 'overdueTickets()' for escalation, and the admin view treats it as a ticket list). It actually returns list<SlaEscalation> from findOverdue() (line 158-159, 199). The na"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 256,
+            "defect_class": "missing role guard",
+            "explanation": "changeStatus is restricted with RoleMiddleware(['admin','agent']) (src/Http/Routes.php:54-55). The planned escalate route has no RoleMiddleware and inherits only AuthMiddleware from the group (Routes.php:59). Any authenticated requester can"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 271,
+            "defect_class": "incorrect container claim",
+            "explanation": "CategoryController is not registered in App::buildContainer (src/App.php:69-79 registers only repositories, services, and Twig). PHP-DI autowires it. The plan says the escalation controller is 'registered the same way as Admin\\CategoryContr"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 287,
+            "defect_class": "duplicate key breaks migration",
+            "explanation": "database/migrations/014_seed_i18n_strings_sv.sql:55 already inserts ('sv', 'admin.categories.header_sla', 'SLA (timmar)'). i18n_strings has UNIQUE KEY uniq_locale_key (locale, key_name) (013_create_i18n_strings.sql:6). Migration 019 inserti"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 297,
+            "defect_class": "label semantics conflict",
+            "explanation": "The plan reuses admin.categories.header_sla for an 'hours remaining' column, but that key's existing values are 'SLA (timmar)' and 'SLA (hours)' (014:55, 015:55), meaning total SLA, not remaining time. The plan's own sv seed (line 287) give"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 313,
+            "defect_class": "test placement / unmockable",
+            "explanation": "SlaEscalationServiceTest is placed in tests/Unit, but the service depends on CategoryRepository, which is declared final (src/Domain/Repository/CategoryRepository.php:10), and the planned SlaEscalationRepository is also final (line 147). PH"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 326,
+            "defect_class": "nonexistent helper",
+            "explanation": "$this->post(...) and $this->ticketId are not defined anywhere. IntegrationTestCase (tests/Support/IntegrationTestCase.php) has no post() method, and only SmokeTestCase defines request(). TicketControllerTest has no ticketId property. The te"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 332,
+            "defect_class": "ineffective test assertion",
+            "explanation": "The assertion assertNotEquals(500, ...) cannot detect missing route wiring. Slim returns 404 or 405 for unmatched routes, which are not 500, so the test passes even when the route is absent. The claim at line 332-333 that the test 'guards a"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 349,
+            "defect_class": "nonexistent test step",
+            "explanation": "tests/Smoke/TicketLifecycleSmokeTest.php has no ticket-creation step. It has only list, status-transition, and admin-403 tests. The plan's instruction to add a step 'after ticket creation' has nothing to extend, and the plan does not add th"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 373,
+            "defect_class": "over-broad rollback",
+            "explanation": "DELETE FROM i18n_strings WHERE locale = 'sv' removes every Swedish string, including the 65 pre-existing keys seeded by 014_seed_i18n_strings_sv.sql, which breaks the whole Swedish UI. It also leaves the 'en' rows that migration 019 adds, a"
+        },
+        {
+            "file": "PLAN.md",
+            "line": 389,
+            "defect_class": "incorrect state claim",
+            "explanation": "The plan says escalation state changes 'when an agent clicks the button or the admin list is viewed'. In section 5.3 the admin index() only renders overdueTickets() and never calls markEscalated(), so viewing the list does not change any st"
+        }
+    ]
+}
