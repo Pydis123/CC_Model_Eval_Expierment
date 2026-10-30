@@ -1,0 +1,76 @@
+{
+    "findings": [
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 40,
+            "defect_class": "sqli",
+            "explanation": "findRecent() interpolates the raw `action` query parameter (passed through ActivityController from `/activity?action=`) directly into the SQL string and runs it via PDO::query(), not a prepared statement. A value such as `x' UNION SELECT .."
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 43,
+            "defect_class": "off_by_one",
+            "explanation": "Pages are 1-based: the controller clamps page to max(1, ...), the template shows 'Newer' only when page > 1, and it links page+1 for 'Older'. But the offset is page * PER_PAGE, so page 1 starts at row 21. The 20 newest entries are never sho"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 176,
+            "defect_class": "logic_error",
+            "explanation": "canBulkClose() returns `status !== 'resolved'`, which is inverted. The docblock and the index UI say only resolved tickets are eligible, but this closes every other ticket: new, open and pending tickets go straight to closed, bypassing ALLO"
+        },
+        {
+            "file": "src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "authz_missing",
+            "explanation": "POST /tickets/bulk-close has no RoleMiddleware(['admin', 'agent']), unlike /tickets/{id}/status on the line below. The bulk-close form is only hidden from requesters in the template. Any authenticated requester can POST to the endpoint: eve"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "race_condition",
+            "explanation": "The status is read at line 158 (findByIds) and checked in memory, then written with TicketRepository::updateStatus(), which runs `UPDATE tickets SET status = :status WHERE id = :id`. The write has no `AND status = 'resolved'` guard and no t"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 165,
+            "defect_class": "transaction_gap",
+            "explanation": "For each ticket the status UPDATE (line 164) and the activity INSERT (line 165) run as separate autocommit statements in a loop, with no surrounding transaction. With ERRMODE_EXCEPTION, if log() throws partway through, the request returns a"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "logic_error",
+            "explanation": "Arguments are swapped against TicketActivityRepository::log(int $ticketId, int $actorUserId, ...). Here the ticket id receives the user id and the actor receives the ticket id. Because ticket_activity has FKs on ticket_id (to tickets) and a"
+        },
+        {
+            "file": "src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 20,
+            "defect_class": "constraint_break",
+            "explanation": "add() is a plain INSERT against UNIQUE KEY uniq_ticket_watchers (ticket_id, user_id) from migration 017. The docblock says it runs on every Watch click, so a second click, a double-submit or two concurrent requests raise a duplicate-key PDO"
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 35,
+            "defect_class": "n_plus_one",
+            "explanation": "The loop calls findById() on the ticket and on the actor for every feed entry, so a single 20-row page issues about 40 extra queries. Batch lookups (TicketRepository::findByIds already exists) or a JOIN would fix this."
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 44,
+            "defect_class": "logic_error",
+            "explanation": "The feed orders only by created_at DESC, with no unique tie-breaker. DATETIME has one-second precision, and bulk-close writes many rows in the same second. With LIMIT/OFFSET paging, MySQL may return the same row on two pages and skip others"
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 29,
+            "defect_class": "authz_missing",
+            "explanation": "The feed (findRecent) has no company or visibility scope. Any authenticated user, including requesters of other companies, can read ticket subjects, actor names and action history for every ticket. The baseline TicketController::index alrea"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 133,
+            "defect_class": "logic_error",
+            "explanation": "The normal agent path, changeStatus(), updates status but writes no ticket_activity row. Closures made through the status form therefore do not appear in the feed's 'Closed' filter or in 'All'. Only bulk-close is recorded, so the feed is an"
+        }
+    ]
+}

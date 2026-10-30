@@ -1,0 +1,154 @@
+{
+    "findings": [
+        {
+            "file": "src/Http/Routes.php",
+            "line": 68,
+            "defect_class": "authz_missing",
+            "explanation": "POST /users/{id}/promote is registered in the generic authenticated group, which has only AuthMiddleware and no RoleMiddleware. Any logged-in requester POSTs /users/<own id>/promote with role=admin and their own _csrf token; UserRepository:"
+        },
+        {
+            "file": "src/Domain/Repository/TicketRepository.php",
+            "line": 70,
+            "defect_class": "sqli",
+            "explanation": "search() interpolates the raw ?q= value into a single-quoted LIKE and runs it with PDO::query() and no bind. Any logged-in user, including a requester, sends GET /tickets?q=zzz' UNION SELECT id, password_hash, password_hash, 'new', NULL, id"
+        },
+        {
+            "file": "src/Domain/Repository/TicketRepository.php",
+            "line": 102,
+            "defect_class": "sqli",
+            "explanation": "findAllSorted() falls back to the raw $sortBy string when it is not a whitelisted key (`?? $sortBy`) and concatenates it into ORDER BY. Any logged-in user sends GET /tickets?sort=(...) with a subquery. Boolean-blind: sort=CASE WHEN (SELECT "
+        },
+        {
+            "file": "templates/tickets/comments.twig",
+            "line": 22,
+            "defect_class": "xss",
+            "explanation": "Comment bodies are rendered with |raw, so stored HTML and script execute for every viewer. A logged-in user POSTs body=<img src=x onerror=...> to /tickets/{id}/comments, and every user who opens /tickets/{id}/comments runs it in their sessi"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 72,
+            "defect_class": "idor",
+            "explanation": "show() loads any ticket by numeric id and renders it for any authenticated user. There is no ownership, company, or role check. A requester logged in as requester2 requests GET /tickets/2 for a ticket filed by another requester and receives"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 127,
+            "defect_class": "idor",
+            "explanation": "download() has the same missing check as show(). Any logged-in user requests GET /tickets/{id}/download for any id and receives the full subject and description as a text attachment. Verified: HTTP 200 for a ticket owned by another requeste"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 82,
+            "defect_class": "idor",
+            "explanation": "delete() loads the comment by commentId only. It never checks the author, the caller's role, or that the comment belongs to the ticketId in the URL. Any logged-in requester POSTs /tickets/{any}/comments/{id}/delete with their own _csrf toke"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 46,
+            "defect_class": "authz_missing",
+            "explanation": "index() returns every ticket (findAll with no scope) to any authenticated user, with requester and assignee names attached. The tickets table has no company column and requesters belong to companies, so a requester from one company sees the"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 36,
+            "defect_class": "idor",
+            "explanation": "index() lists all comments for any ticket id with no ticket or role authorization. A logged-in requester requests GET /tickets/{id}/comments for tickets they did not file and reads the full comment thread, including agent replies. Code-leve"
+        },
+        {
+            "file": "src/Http/Middleware/CsrfMiddleware.php",
+            "line": 23,
+            "defect_class": "csrf_gap",
+            "explanation": "The exemption skips CSRF validation for every method on the comment-create route (a regex matching /tickets/<digits>/comments), although comments.twig does submit _csrf. Verified: POST /tickets/N/comments without _csrf reaches the controlle"
+        },
+        {
+            "file": "src/Http/Controller/AuthController.php",
+            "line": 43,
+            "defect_class": "session_fixation",
+            "explanation": "login() sets $_SESSION['user_id'] without session_regenerate_id(), so the pre-login session ID survives authentication. Verified over HTTP: the PHPSESSID issued by GET /login was unchanged after POST /login (302 to /tickets), and that same "
+        },
+        {
+            "file": "src/Http/Controller/WebhookController.php",
+            "line": 28,
+            "defect_class": "unsafe_compare",
+            "explanation": "The X-Webhook-Token check uses loose == rather than hash_equals(). When the secret looks numeric, PHP 8 compares both sides numerically. Verified over HTTP with WEBHOOK_SECRET=123456: tokens 123456.0 and 1.23456e5 returned 200, while 999999"
+        },
+        {
+            "file": "src/Config.php",
+            "line": 31,
+            "defect_class": "other",
+            "explanation": "When WEBHOOK_SECRET is unset, the webhook secret falls back to the public literal 'changeme', which is also committed in the source. Verified: POST /api/webhooks/ticket-status with X-Webhook-Token: changeme returned 200 and changed the tick"
+        },
+        {
+            "file": "src/Http/Controller/WebhookController.php",
+            "line": 29,
+            "defect_class": "logic_error",
+            "explanation": "The webhook writes status straight through TicketRepository::updateStatus. That skips the ALLOWED_TRANSITIONS table in TicketController and writes no audit comment, and it does not check that the ticket exists. Verified: with the default se"
+        },
+        {
+            "file": "src/Support/Database.php",
+            "line": 33,
+            "defect_class": "secret_logging",
+            "explanation": "On PDO connection failure the handler writes the full DSN and the database password to error_log. Verified: a forced connection failure logged 'password=<value>' in plaintext. Anyone who can read application logs or log shipping (shared hos"
+        },
+        {
+            "file": "src/App.php",
+            "line": 32,
+            "defect_class": "other",
+            "explanation": "No error middleware is registered (no addErrorMiddleware), so uncaught exceptions escape Slim and PHP prints them. Verified over HTTP: GET /tickets?sort=(SELECT 1 FROM nonexistent_tbl) returned the PDO error, the SQL text, the absolute file"
+        },
+        {
+            "file": "src/Domain/Repository/TicketRepository.php",
+            "line": 86,
+            "defect_class": "race_condition",
+            "explanation": "TicketController::claim() checks assigneeUserId is null, then assignTo() runs an unconditional UPDATE with no 'AND assignee_user_id IS NULL' guard. Two agents POST /tickets/N/claim concurrently: both read null, both pass, and the second UPD"
+        },
+        {
+            "file": "src/Domain/Repository/TicketRepository.php",
+            "line": 77,
+            "defect_class": "race_condition",
+            "explanation": "TicketController::changeStatus() validates the transition against a stale read of $ticket->status, then runs an unconditional UPDATE with no compare-and-set on the old status. Two agents POST concurrent transitions from 'open' (for example "
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 108,
+            "defect_class": "constraint_break",
+            "explanation": "create() checks only that subject is non-empty; it does not check the VARCHAR(200) limit on subject. Verified in-process: a 201-character subject makes MariaDB (strict mode) raise error 1406, and the uncaught PDOException escapes the app as"
+        },
+        {
+            "file": "src/Http/Controller/AuthController.php",
+            "line": 33,
+            "defect_class": "other",
+            "explanation": "POST /login has no rate limiting, lockout, or throttling, and no throttle middleware is registered in Routes.php. An attacker tries unlimited passwords against any known email with a plain scripted loop. Code-level finding."
+        },
+        {
+            "file": "src/Domain/Service/AuthService.php",
+            "line": 20,
+            "defect_class": "other",
+            "explanation": "authenticate() returns early when the email does not exist, skipping password_verify, so the response time reveals whether an account exists. Verified over HTTP: about 8 ms for an unknown email and about 75 ms for a known email with a wrong"
+        },
+        {
+            "file": "src/Http/Middleware/SessionMiddleware.php",
+            "line": 17,
+            "defect_class": "other",
+            "explanation": "session_start() options set httponly and samesite but not secure, and no HTTPS redirect or HSTS is enforced. Verified: the Set-Cookie header is 'PHPSESSID=...; path=/; HttpOnly; SameSite=Lax' with no Secure attribute. Any plaintext HTTP req"
+        },
+        {
+            "file": "src/Config.php",
+            "line": 30,
+            "defect_class": "other",
+            "explanation": "When DB_PASSWORD is unset, Config::fromArray falls back to the committed password 'ticket_app_pw', and DB_PORT defaults to 3307 with the same user. If the database port is network-reachable (the repo's docker setup maps it to the host), any"
+        },
+        {
+            "file": "tools/seed_demo.php",
+            "line": 50,
+            "defect_class": "other",
+            "explanation": "The seed script creates admin@demo.local, plus agent1-3 and requester1-10, all with the password 'password'. The README documents the admin login. The only guard is that the users table is empty, so running the script on a fresh production "
+        },
+        {
+            "file": "src/Http/Routes.php",
+            "line": 29,
+            "defect_class": "other",
+            "explanation": "No response sets X-Frame-Options or a frame-ancestors CSP (verified by searching src/). State-changing pages, such as the status-change form in templates/tickets/show.twig and the POST /users/{id}/promote endpoint, can be framed by an attac"
+        }
+    ]
+}

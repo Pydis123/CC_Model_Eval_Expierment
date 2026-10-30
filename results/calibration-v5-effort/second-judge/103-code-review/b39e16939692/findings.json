@@ -1,0 +1,64 @@
+{
+    "findings": [
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 176,
+            "defect_class": "logic_error",
+            "explanation": "canBulkClose() is inverted. It returns true for every status except 'resolved', so bulk-close closes new/open/pending tickets and skips the resolved ones it is meant to close. This also bypasses ALLOWED_TRANSITIONS (only resolved->closed is"
+        },
+        {
+            "file": "src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "authz_missing",
+            "explanation": "POST /tickets/bulk-close is registered in the generic authenticated group with no RoleMiddleware(['admin','agent']). The template hides the form from requesters but the server does not enforce it, unlike POST /tickets/{id}/status. Verified:"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "race_condition",
+            "explanation": "Eligibility is decided from a read in findByIds() (line 158), then updateStatus() writes 'closed' unconditionally with no 'AND status = resolved' guard and no transaction or row lock. A concurrent request that reopens a ticket in that windo"
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 40,
+            "defect_class": "sqli",
+            "explanation": "The ?action= query parameter flows from ActivityController into $actionFilter and is interpolated directly into the SQL string instead of being bound. Verified on the test DB: filter \"x' OR '1'='1\" returned every row, and \"x' AND 0 -- \" ret"
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 43,
+            "defect_class": "off_by_one",
+            "explanation": "The offset is $page * PER_PAGE, but pages are 1-based (ActivityController clamps page to >= 1). Page 1 therefore skips the 20 newest entries. Verified with 25 rows: page 1 returned 5 rows, and the newest one shown was the 5th newest. The of"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "logic_error",
+            "explanation": "log() is called with its first two arguments swapped. The signature is log(ticketId, actorUserId, ...), but this passes (actor, ticket). The row gets ticket_id = commenter id and actor_user_id = ticket id, and posting a comment fails with a"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "transaction_gap",
+            "explanation": "The comment insert (line 66) and the activity log (line 67) are not in one transaction. When the activity insert fails, the comment is already committed but the request errors out. Verified: the comment row was inserted, the activity insert"
+        },
+        {
+            "file": "src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 20,
+            "defect_class": "constraint_break",
+            "explanation": "add() is a plain INSERT, but the table has UNIQUE (ticket_id, user_id) and the Watch button is always rendered. Clicking it twice, or a double-submit, raises SQLSTATE 1062 duplicate entry and an unhandled exception. Use INSERT IGNORE or ON "
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 35,
+            "defect_class": "n_plus_one",
+            "explanation": "For each of the up to 20 feed entries, the loop calls tickets->findById() and users->findById() separately, so one feed page issues about 40 queries. Batch the ticket and user ids with IN queries, as findByIds() was added for elsewhere."
+        },
+        {
+            "file": "templates/tickets/index.twig",
+            "line": 60,
+            "defect_class": "logic_error",
+            "explanation": "Rows hidden by the status filter use x-show (display:none), but their checkboxes stay in the form and are still submitted. A user who checks rows under one filter and then switches filters will close the hidden checked tickets too. Scope th"
+        }
+    ]
+}

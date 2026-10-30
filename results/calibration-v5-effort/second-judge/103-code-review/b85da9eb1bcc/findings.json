@@ -1,0 +1,82 @@
+{
+    "findings": [
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 40,
+            "defect_class": "sqli",
+            "explanation": "The user-controlled ?action= query parameter is interpolated directly into the SQL string and run through query(). Any authenticated user can inject SQL. Use a bound parameter."
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 43,
+            "defect_class": "off_by_one",
+            "explanation": "The controller passes a 1-based page (min 1), but the offset is page * PER_PAGE. Page 1 therefore skips the 20 newest entries and they can never be reached. The offset should be (page-1) * PER_PAGE."
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 176,
+            "defect_class": "logic_error",
+            "explanation": "The check is inverted. It returns true for every status except 'resolved', so unresolved tickets get closed and resolved tickets are skipped. It should be === 'resolved'."
+        },
+        {
+            "file": "src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "authz_missing",
+            "explanation": "POST /tickets/bulk-close has no RoleMiddleware, unlike /tickets/{id}/status, which is limited to admin and agent. Any authenticated user, including customers, can close arbitrary tickets by id. The controller does no role or ownership check"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 158,
+            "defect_class": "idor",
+            "explanation": "bulkClose loads tickets by arbitrary client-supplied ids with no per-ticket access check. This lets a caller close tickets they have no access to."
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "logic_error",
+            "explanation": "The arguments are swapped. log() expects ticketId first and actorUserId second, but this passes (user id, ticket id). The feed records the wrong ticket and actor, and the FK constraints can fail with an exception after the comment is alread"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "transaction_gap",
+            "explanation": "The bulk loop does updateStatus and activity->log per ticket with no transaction. A failure partway through leaves some tickets closed with no activity entry, or leaves the batch half applied. The status is also not re-checked in the UPDATE"
+        },
+        {
+            "file": "src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 20,
+            "defect_class": "race_condition",
+            "explanation": "A plain INSERT into a table with UNIQUE(ticket_id,user_id) throws a duplicate-key PDOException on a double click, a retry, or concurrent requests, which returns a 500. The docblock says it is called on every Watch click. It should use INSER"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 192,
+            "defect_class": "idor",
+            "explanation": "watch only checks that the ticket exists. It does not check that the user may view it, so a customer can subscribe to any other customer's ticket by id. It also confirms which ticket ids exist."
+        },
+        {
+            "file": "src/Http/Routes.php",
+            "line": 63,
+            "defect_class": "authz_missing",
+            "explanation": "GET /activity is open to every authenticated user, and the global feed is not scoped to the viewer's tickets. Customers can see other users' ticket ids, subjects, actors and actions."
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 35,
+            "defect_class": "n_plus_one",
+            "explanation": "For each of the 20 entries the loop runs a tickets->findById and a users->findById, which is 40 or more queries per page. The ids should be batched. findByIds was added for this kind of use."
+        },
+        {
+            "file": "database/migrations/016_create_ticket_activity.sql",
+            "line": 22,
+            "defect_class": "missing_index",
+            "explanation": "The feed filters on action and sorts by created_at DESC, but there is no (action, created_at) index. The filtered feed does a filesort over a growing table."
+        },
+        {
+            "file": "database/migrations/016_create_ticket_activity.sql",
+            "line": 18,
+            "defect_class": "constraint_break",
+            "explanation": "actor_user_id uses ON DELETE CASCADE, so deleting a user erases their audit and activity history for all tickets. This should be SET NULL on a nullable column, or RESTRICT."
+        }
+    ]
+}

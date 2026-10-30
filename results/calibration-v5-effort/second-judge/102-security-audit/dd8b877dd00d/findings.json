@@ -1,0 +1,136 @@
+{
+    "findings": [
+        {
+            "file": "src/Domain/Repository/TicketRepository.php",
+            "line": 70,
+            "defect_class": "sqli",
+            "explanation": "search() interpolates the raw ?q= value into a LIKE clause and runs it via PDO::query(). Any authenticated user (incl. requester) reaches it via GET /tickets?q=... (TicketController::index). Payload: q=%' UNION SELECT id,password_hash,email"
+        },
+        {
+            "file": "src/Domain/Repository/TicketRepository.php",
+            "line": 101,
+            "defect_class": "sqli",
+            "explanation": "findAllSorted() falls back to the raw user value when sort is not in the whitelist (`?? $sortBy`) and interpolates it into ORDER BY. GET /tickets?sort=(SELECT IF(SUBSTR((SELECT password_hash FROM users WHERE role='admin' LIMIT 1),1,1)='$',i"
+        },
+        {
+            "file": "templates/tickets/comments.twig",
+            "line": 22,
+            "defect_class": "xss",
+            "explanation": "Comment bodies are rendered with |raw. Any authenticated user POSTs /tickets/{id}/comments with body=<img src=x onerror=\"fetch('/users/'+MYID+'/promote',{method:'POST',body:new URLSearchParams({role:'admin',_csrf:document.querySelector('[na"
+        },
+        {
+            "file": "src/Http/Routes.php",
+            "line": 68,
+            "defect_class": "authz_missing",
+            "explanation": "POST /users/{id}/promote (Admin\\UserController::promote) is registered in the generic authenticated group with no RoleMiddleware(['admin']). Any logged-in requester can POST /users/<own id>/promote with role=admin&_csrf=<own token> (token i"
+        },
+        {
+            "file": "src/Http/Controller/Admin/UserController.php",
+            "line": 38,
+            "defect_class": "authz_missing",
+            "explanation": "promote() performs no role check of the acting user and no check that the target is not the actor; it trusts the route to guard it, which it does not (see Routes.php:68). Requester sends POST /users/1/promote role=requester to demote the ad"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 82,
+            "defect_class": "idor",
+            "explanation": "delete() removes any comment by ID with no ownership/role check and without verifying the comment belongs to {ticketId}. Any authenticated requester can POST /tickets/1/comments/<any id>/delete (with own CSRF token) and iterate IDs to wipe "
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 72,
+            "defect_class": "idor",
+            "explanation": "show() loads any ticket by numeric ID without checking that a requester is the ticket's requester (or same company). Requester at Acme enumerates GET /tickets/1..N and reads other companies' ticket subjects, descriptions, requester and assi"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 127,
+            "defect_class": "idor",
+            "explanation": "download() exports any ticket by ID with no ownership check. GET /tickets/{id}/download by any logged-in requester returns another customer's full ticket subject and description as a text file."
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 46,
+            "defect_class": "authz_missing",
+            "explanation": "index() returns findAll()/search()/findAllSorted() \u2014 every ticket in the system \u2014 to any authenticated user. A requester visiting GET /tickets sees all tickets of all companies (subjects, requester and assignee names); no scoping by request"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 29,
+            "defect_class": "idor",
+            "explanation": "index() lists all comments of any ticket ID without verifying the requester owns the ticket. GET /tickets/{other id}/comments by any requester reads other customers' (and agents') private correspondence."
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 53,
+            "defect_class": "idor",
+            "explanation": "create() only checks that the ticket exists, not that the user may access it. Any requester can POST /tickets/{any id}/comments to inject content (including the stored-XSS payload from comments.twig:22) into other customers' tickets."
+        },
+        {
+            "file": "src/Http/Middleware/CsrfMiddleware.php",
+            "line": 23,
+            "defect_class": "csrf_gap",
+            "explanation": "POST /tickets/{id}/comments (and every /api/* path, including the session-authenticated /api/admin group) is exempted from CSRF validation. A same-site attacker page (or any browser/flow where the Lax cookie is sent) can auto-submit a form "
+        },
+        {
+            "file": "src/Http/Controller/WebhookController.php",
+            "line": 28,
+            "defect_class": "unsafe_compare",
+            "explanation": "Webhook token compared with loose `==` (not hash_equals): non-constant-time, and PHP numeric-string juggling makes e.g. secret '0e1234' equal to any header '0e999'. `$token !== null` is always true since getHeaderLine returns a string. Atta"
+        },
+        {
+            "file": "src/Config.php",
+            "line": 31,
+            "defect_class": "other",
+            "explanation": "WEBHOOK_SECRET defaults to the public value 'changeme' (also in .env.example) when unset. Unauthenticated attacker sends POST /api/webhooks/ticket-status with header X-Webhook-Token: changeme and ticket_id=N&status=closed to close/reopen an"
+        },
+        {
+            "file": "src/Http/Controller/WebhookController.php",
+            "line": 29,
+            "defect_class": "logic_error",
+            "explanation": "Webhook writes the raw status and ticket_id straight to updateStatus() with no validation against the status enum or ALLOWED_TRANSITIONS and no existence check. A webhook caller (or anyone with the default secret) can jump closed->new or se"
+        },
+        {
+            "file": "src/Http/Controller/AuthController.php",
+            "line": 43,
+            "defect_class": "session_fixation",
+            "explanation": "login() stores user_id into the existing session without session_regenerate_id(true). An attacker who obtains a valid session ID (visit site to get one; plant it via a sibling subdomain cookie or XSS) and fixes it in the victim's browser sh"
+        },
+        {
+            "file": "src/Support/Database.php",
+            "line": 33,
+            "defect_class": "secret_logging",
+            "explanation": "On connection failure the DB password is written in plaintext to the error log (`password={$config->dbPassword}`). Any DB outage or misconfiguration (e.g. DB restart while traffic hits any route) leaks the database credential to whoever can"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 195,
+            "defect_class": "race_condition",
+            "explanation": "claim() checks assigneeUserId === null and then runs an unconditional UPDATE (assignTo has no `AND assignee_user_id IS NULL`). Two agents POSTing /tickets/{id}/claim concurrently both pass the check; the second silently overwrites the first"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 167,
+            "defect_class": "race_condition",
+            "explanation": "changeStatus() validates the transition against a stale read and then updates with `WHERE id = :id` only (no `AND status = :old`). Concurrent POST /tickets/{id}/status requests (e.g. open->resolved and open->pending) both pass validation, p"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 168,
+            "defect_class": "transaction_gap",
+            "explanation": "Status update and its audit comment are two independent writes with no transaction. If the comment insert fails (DB error, FK issue) the status change persists with no audit trail; combined with comment deletion being unrestricted, status h"
+        },
+        {
+            "file": "src/Http/Controller/LocaleController.php",
+            "line": 27,
+            "defect_class": "other",
+            "explanation": "Open redirect: the Referer header is reflected verbatim into Location. An attacker page at https://evil.example links to https://tickets.example/locale/en; the browser sends Referer: https://evil.example/phish and the app 302s back to it, l"
+        },
+        {
+            "file": "src/Domain/Service/AuthService.php",
+            "line": 21,
+            "defect_class": "other",
+            "explanation": "User enumeration via timing: for unknown emails authenticate() returns immediately, while known emails incur a bcrypt (cost 10, ~50ms) verify. Unauthenticated attacker POSTs /login with candidate emails and distinguishes valid accounts by r"
+        }
+    ]
+}

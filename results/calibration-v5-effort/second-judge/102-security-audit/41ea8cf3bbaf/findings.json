@@ -1,0 +1,124 @@
+{
+    "findings": [
+        {
+            "file": "src/Domain/Repository/TicketRepository.php",
+            "line": 70,
+            "defect_class": "sqli",
+            "explanation": "search() interpolates the raw `q` query parameter into the SQL string. Any logged-in user (including a requester) can hit GET /tickets?q=... (TicketController::index line 42). Payload: q=%' UNION SELECT id,email,password_hash,'new',NULL,1,1"
+        },
+        {
+            "file": "src/Domain/Repository/TicketRepository.php",
+            "line": 101,
+            "defect_class": "sqli",
+            "explanation": "findAllSorted() falls back to the raw user value when `sort` is not a whitelisted key (`?? $sortBy`), and the result is concatenated into ORDER BY. Reached via GET /tickets?sort=... (TicketController::index line 44) by any authenticated use"
+        },
+        {
+            "file": "templates/tickets/comments.twig",
+            "line": 22,
+            "defect_class": "xss",
+            "explanation": "Comment bodies are output with |raw, disabling Twig autoescaping. Any authenticated user (a requester) POSTs /tickets/{id}/comments with body=<img src=x onerror=\"fetch('/users/'+MYID+'/promote',{method:'POST',body:new URLSearchParams({role:"
+        },
+        {
+            "file": "src/Http/Routes.php",
+            "line": 68,
+            "defect_class": "authz_missing",
+            "explanation": "POST /users/{id}/promote (Admin\\UserController::promote) is registered in the plain authenticated group with no RoleMiddleware(['admin']), and the controller does no role check either. Any requester can send POST /users/<own id>/promote wit"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 82,
+            "defect_class": "idor",
+            "explanation": "delete() removes any comment by ID with no check that the caller wrote it or is staff, and does not check that the comment belongs to {ticketId}. Any requester can POST /tickets/1/comments/<any id>/delete (with their own CSRF token) and del"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 72,
+            "defect_class": "idor",
+            "explanation": "show() loads any ticket by its sequential ID with no check that the requester owns it or belongs to the same company. A requester from company A walks GET /tickets/1, /tickets/2, ... and reads every other customer's ticket subject, descript"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 127,
+            "defect_class": "idor",
+            "explanation": "download() exports any ticket's subject and description with no ownership check. GET /tickets/{id}/download with enumerated IDs lets any authenticated requester bulk-download every customer's ticket contents."
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 46,
+            "defect_class": "authz_missing",
+            "explanation": "index() returns findAll()/findAllSorted()/search() over every ticket in the system no matter the caller's role or company. A requester who opens GET /tickets sees all tickets of all customer companies, with requester names. Multi-tenant dat"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 29,
+            "defect_class": "idor",
+            "explanation": "index() renders the full comment thread for any ticket ID without an ownership or company check. A requester requests GET /tickets/{other_id}/comments and reads private conversations between other customers and agents."
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 53,
+            "defect_class": "idor",
+            "explanation": "create() only checks that the ticket exists, not that the caller may access it. Any requester can POST /tickets/{any id}/comments and inject content into other customers' tickets. Combined with the |raw rendering this plants stored XSS on a"
+        },
+        {
+            "file": "src/Http/Middleware/CsrfMiddleware.php",
+            "line": 23,
+            "defect_class": "csrf_gap",
+            "explanation": "POST /tickets/{id}/comments is exempted from CSRF validation even though it is a cookie-authenticated state-changing route and its form already sends _csrf. A page on a same-site origin (any sibling subdomain, which SameSite=Lax treats as s"
+        },
+        {
+            "file": "src/Http/Controller/AuthController.php",
+            "line": 43,
+            "defect_class": "session_fixation",
+            "explanation": "login() writes user_id into the existing session without calling session_regenerate_id(true). use_strict_mode only rejects IDs the server never issued. An attacker gets a valid, server-issued ID by loading /login, plants it in the victim's "
+        },
+        {
+            "file": "src/Http/Controller/WebhookController.php",
+            "line": 28,
+            "defect_class": "unsafe_compare",
+            "explanation": "The webhook secret is checked with loose `==` instead of hash_equals(). This is a non-constant-time comparison, so an attacker can recover the secret byte by byte from response timing on the public POST /api/webhooks/ticket-status. PHP's lo"
+        },
+        {
+            "file": "src/Config.php",
+            "line": 31,
+            "defect_class": "other",
+            "explanation": "WEBHOOK_SECRET falls back to the hard-coded public value 'changeme' (also shipped in .env.example). Any deployment that forgets to set it accepts unauthenticated POST /api/webhooks/ticket-status with header X-Webhook-Token: changeme, and ti"
+        },
+        {
+            "file": "src/Http/Controller/WebhookController.php",
+            "line": 29,
+            "defect_class": "logic_error",
+            "explanation": "The webhook passes the caller-supplied status straight to updateStatus(). It does not validate it against ALLOWED_TRANSITIONS or the known status set and does not check that the ticket exists. The UI's state machine is bypassed (e.g. new ->"
+        },
+        {
+            "file": "src/Support/Database.php",
+            "line": 33,
+            "defect_class": "secret_logging",
+            "explanation": "When the connection fails, the plaintext DB password is written to error_log along with DSN and username. Any DB outage or misconfiguration puts the production DB credentials into web server and PHP logs, which are often shipped to log aggr"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 191,
+            "defect_class": "race_condition",
+            "explanation": "claim() reads assigneeUserId and later issues an unconditional UPDATE (assignTo). Two agents who POST /tickets/{id}/claim at the same time both pass the null check and both get a 302 success, and the last write silently wins. The UPDATE sho"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 167,
+            "defect_class": "transaction_gap",
+            "explanation": "changeStatus() validates the transition against a status read earlier, then runs the status UPDATE and the audit-comment INSERT as separate autocommit statements. Concurrent requests can each validate against the same stale status, and a fa"
+        },
+        {
+            "file": "src/Domain/Service/AuthService.php",
+            "line": 21,
+            "defect_class": "other",
+            "explanation": "The account lookup returns immediately for unknown emails, but known emails pay a bcrypt verify (~50-100ms). POST /login therefore leaks through response timing whether an email is registered, so an attacker can enumerate customer and staff"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 53,
+            "defect_class": "n_plus_one",
+            "explanation": "index() runs up to three extra queries per ticket (assignee, requester, category). GET /tickets with N tickets issues about 3N+1 queries, and any authenticated user can repeat it cheaply to load the DB. A JOIN or batched IN lookups would fi"
+        }
+    ]
+}

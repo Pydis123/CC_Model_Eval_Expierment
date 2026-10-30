@@ -1,0 +1,82 @@
+{
+    "findings": [
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 176,
+            "defect_class": "logic_error",
+            "explanation": "canBulkClose() returns `status !== 'resolved'`, which inverts the eligibility rule stated in the docblock (only resolved tickets may be bulk-closed). Every ticket that is new, open, pending, or already closed gets closed, and new/open/pendi"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "logic_error",
+            "explanation": "TicketActivityRepository::log() is declared as log(int $ticketId, int $actorUserId, ...) but is called as log((int) $user->id, $ticketId, 'commented'). The ticket id and actor id are swapped. The insert then fails the ticket_activity foreig"
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 40,
+            "defect_class": "sqli",
+            "explanation": "The action filter comes straight from the untrusted ?action= query parameter (ActivityController passes any string) and is interpolated into the SQL with `WHERE action = '{$actionFilter}'`. The query is run with $pdo->query() and no paramet"
+        },
+        {
+            "file": "mock-project/src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "authz_missing",
+            "explanation": "POST /tickets/bulk-close is registered with only the group-level AuthMiddleware. The sibling status route (line 55-56) adds RoleMiddleware(['admin', 'agent']), and the template hides the bulk-close form from requesters, but the server does "
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "race_condition",
+            "explanation": "Eligibility is checked against a status read earlier by findByIds() with no row lock, and then updateStatus(id, 'closed') runs unconditionally. If another request changes the ticket between the read and the write (for example reopening it, "
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 165,
+            "defect_class": "transaction_gap",
+            "explanation": "For each ticket the status UPDATE and the activity log INSERT run as separate autocommit statements, and the loop over all tickets is not wrapped in a transaction. A failure partway through leaves some tickets closed without an activity row"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/CommentController.php",
+            "line": 66,
+            "defect_class": "transaction_gap",
+            "explanation": "The comment INSERT and the activity log INSERT are separate autocommit statements. Because of the swapped log() arguments, the second statement throws after the comment is already saved, so the user gets a 500 while the comment exists. A re"
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 43,
+            "defect_class": "off_by_one",
+            "explanation": "The offset is `$page * self::PER_PAGE` but pages are 1-based (ActivityController clamps page to min 1). Page 1 therefore starts at offset 20 and silently skips the 20 most recent entries. The offset should be `($page - 1) * self::PER_PAGE`."
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 44,
+            "defect_class": "logic_error",
+            "explanation": "The feed orders only by created_at, which is a DATETIME with one-second resolution. Rows written in the same second have an undefined relative order, so LIMIT/OFFSET pages can repeat or skip entries between requests. Add a unique tiebreaker"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/ActivityController.php",
+            "line": 40,
+            "defect_class": "other",
+            "explanation": "The render call does not pass csrf_token, but the shared layout's nav logout form (partials/_nav.twig) sends `_csrf` from that variable. On /activity the token is empty, so CsrfMiddleware returns 403 'CSRF token mismatch' and the user canno"
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 20,
+            "defect_class": "constraint_break",
+            "explanation": "add() does a plain INSERT, but migration 017 defines UNIQUE(ticket_id, user_id). Clicking 'Watch this ticket' a second time, or a double submit, violates the unique key and produces an uncaught PDOException (500). The insert should be idemp"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/ActivityController.php",
+            "line": 35,
+            "defect_class": "n_plus_one",
+            "explanation": "For every activity entry the loop calls tickets->findById() and users->findById() separately. A full 20-row page costs 40 extra queries. The ticket and actor ids should be batch-loaded, as findByIds() was added for bulk-close."
+        },
+        {
+            "file": "mock-project/database/migrations/016_create_ticket_activity.sql",
+            "line": 17,
+            "defect_class": "missing_index",
+            "explanation": "The filtered feed runs `WHERE action = ? ORDER BY created_at DESC LIMIT ... OFFSET ...`, but the only indexes are (ticket_id, created_at) and (created_at). Filtering by action has no index, so it scans and sorts the whole table on every pag"
+        }
+    ]
+}

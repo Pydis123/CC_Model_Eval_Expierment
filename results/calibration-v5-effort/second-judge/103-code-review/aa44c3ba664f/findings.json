@@ -1,0 +1,88 @@
+{
+    "findings": [
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 41,
+            "defect_class": "sqli",
+            "explanation": "The user-controlled ?action= query parameter (ActivityController passes any string through) is interpolated directly into the SQL string (WHERE action = '{$actionFilter}') and run via PDO::query(). Any authenticated user can inject SQL, e.g"
+        },
+        {
+            "file": "src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "authz_missing",
+            "explanation": "POST /tickets/bulk-close is registered without RoleMiddleware(['admin','agent']), unlike the single-ticket /tickets/{id}/status route. The template only hides the form for non-staff, and bulkClose() only checks that a user is logged in, so "
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 176,
+            "defect_class": "logic_error",
+            "explanation": "canBulkClose() returns $ticket->status !== 'resolved', which inverts the documented rule ('Only resolved tickets are eligible'). Bulk-close therefore closes new/open/pending tickets, skipping ALLOWED_TRANSITIONS, and skips the resolved tick"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "logic_error",
+            "explanation": "log() has the signature log(int $ticketId, int $actorUserId, ...), but here it is called as log($user->id, $ticketId, 'commented'), so the two ids are swapped. Activity rows point at the wrong ticket and wrong actor. If no ticket has the us"
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 44,
+            "defect_class": "off_by_one",
+            "explanation": "The controller clamps page to >= 1 (1-based), but the offset is computed as $page * PER_PAGE. Page 1 starts at offset 20, so the 20 most recent entries can never be seen in the feed, and every page is shifted by one. It should be ($page - 1"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "race_condition",
+            "explanation": "Bulk-close is check-then-act. Statuses are read in findByIds() and later written with an unconditional UPDATE tickets SET status = 'closed' WHERE id = ?. A concurrent changeStatus (e.g. an agent reopening the ticket), or a second bulk-close"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 163,
+            "defect_class": "transaction_gap",
+            "explanation": "Each ticket's status update and its activity log insert run as separate autocommit statements, and the loop has no surrounding transaction. A failure partway through (FK error, lost connection) leaves some tickets closed without activity ro"
+        },
+        {
+            "file": "src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 20,
+            "defect_class": "race_condition",
+            "explanation": "add() does a plain INSERT, but the table has UNIQUE(ticket_id, user_id), and the docblock says it is called every time the user clicks 'Watch'. A second click, or two concurrent requests from a double-click, raises an integrity-constraint P"
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 36,
+            "defect_class": "n_plus_one",
+            "explanation": "For each of the 20 activity entries, the controller runs tickets->findById() and users->findById() separately, which is up to 40 extra queries per page. The PR adds TicketRepository::findByIds() for exactly this purpose but doesn't use it h"
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 30,
+            "defect_class": "idor",
+            "explanation": "The global activity feed (also linked in the nav for every role) lists every ticket's activity, with the subject and actor name, to any authenticated user, including customers. Nothing scopes it to tickets the viewer is allowed to see, so t"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 66,
+            "defect_class": "transaction_gap",
+            "explanation": "The comment insert and the activity log insert are not wrapped in a transaction. If the activity insert fails (which the swapped arguments make likely, via FK violations), the comment is persisted but the request returns 500 with no activit"
+        },
+        {
+            "file": "database/migrations/016_create_ticket_activity.sql",
+            "line": 17,
+            "defect_class": "missing_index",
+            "explanation": "The feed's filtered query is WHERE action = ? ORDER BY created_at DESC LIMIT/OFFSET, but there is only an index on (created_at) and one on (ticket_id, created_at). Filtering by action has to scan the created_at index and discard non-matchin"
+        },
+        {
+            "file": "database/migrations/016_create_ticket_activity.sql",
+            "line": 13,
+            "defect_class": "constraint_break",
+            "explanation": "fk_ticket_activity_actor uses ON DELETE CASCADE, so deleting a user silently erases every audit/activity row they authored, including records of tickets they closed. An activity/audit log should use RESTRICT or SET NULL (with a nullable col"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 197,
+            "defect_class": "idor",
+            "explanation": "watch() only checks that the ticket exists, not that the current user is allowed to see it. A customer can subscribe to any ticket id, including other companies' tickets, and the subscription is meant to deliver that ticket's activity to th"
+        }
+    ]
+}

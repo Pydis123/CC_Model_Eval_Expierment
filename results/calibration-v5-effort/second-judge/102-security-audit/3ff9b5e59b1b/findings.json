@@ -1,0 +1,136 @@
+{
+    "findings": [
+        {
+            "file": "templates/tickets/comments.twig",
+            "line": 22,
+            "defect_class": "xss",
+            "explanation": "Comment bodies are rendered with the raw filter, so HTML and script stored by one user run in every viewer's session. Trigger: a requester POSTs body=<img src=x onerror=...> to /tickets/{id}/comments; when an agent or admin opens GET /ticke"
+        },
+        {
+            "file": "src/Domain/Repository/TicketRepository.php",
+            "line": 70,
+            "defect_class": "sqli",
+            "explanation": "search() splices the raw q parameter into a LIKE string and runs it through pdo->query() with no escaping or binding. Trigger: any logged-in user, including a requester, sends GET /tickets?q=x' UNION SELECT id,email,password_hash,role,compa"
+        },
+        {
+            "file": "src/Domain/Repository/TicketRepository.php",
+            "line": 102,
+            "defect_class": "sqli",
+            "explanation": "findAllSorted() uses the raw sort parameter when it is not in SORT_COLUMNS and interpolates it into ORDER BY. Trigger: GET /tickets?sort=(CASE WHEN (SELECT SUBSTRING(password_hash,1,4) FROM users WHERE id=1)='$2y$' THEN id ELSE -id END). Ro"
+        },
+        {
+            "file": "src/Http/Controller/Admin/UserController.php",
+            "line": 31,
+            "defect_class": "authz_missing",
+            "explanation": "promote() changes any user's role with no admin check. Routes.php:68 registers POST /users/{id}/promote in the general authenticated group, which has only AuthMiddleware. Trigger: a requester POSTs role=admin with their own _csrf token to /"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 46,
+            "defect_class": "authz_missing",
+            "explanation": "index() lists every ticket with findAll() and applies no requester or company scope. Trigger: any requester calls GET /tickets. Verified: a requester's list included tickets #1 and #50, which belong to other requesters. Subjects and request"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 72,
+            "defect_class": "idor",
+            "explanation": "show() loads any ticket by numeric id without checking that the caller is its requester or an agent. Trigger: a requester calls GET /tickets/1, which belongs to another requester. Verified: HTTP 200 with the full ticket page."
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 127,
+            "defect_class": "idor",
+            "explanation": "download() exports any ticket's subject and full description as text/plain without an ownership or role check. Trigger: a requester calls GET /tickets/1/download. Verified: another requester's ticket content was returned."
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 29,
+            "defect_class": "idor",
+            "explanation": "index() returns the full comment thread for any ticket id with no check that the caller may see that ticket. Trigger: any requester calls GET /tickets/{id}/comments for a ticket owned by someone else. Code-verified only: this is the same pa"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 64,
+            "defect_class": "idor",
+            "explanation": "create() adds a comment to any existing ticket with no check that the caller is its requester or an agent. Trigger: requester1 POSTs body=... to /tickets/4/comments and /tickets/5/comments on tickets they do not own. Verified: both returned"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 82,
+            "defect_class": "authz_missing",
+            "explanation": "delete() checks only that the comment id exists. It ignores the ticket in the URL and does not check the author or the caller's role. Trigger: a requester POSTs to /tickets/6/comments/11/delete, where comment 11 was written by an agent. Ver"
+        },
+        {
+            "file": "src/Http/Middleware/CsrfMiddleware.php",
+            "line": 23,
+            "defect_class": "csrf_gap",
+            "explanation": "The middleware skips the token check for any path under /api/ and for POST /tickets/{id}/comments. The /api/admin group is session-authenticated and would also be CSRF-exposed once routes are added. Trigger: a same-site page (a sibling subd"
+        },
+        {
+            "file": "src/Http/Controller/AuthController.php",
+            "line": 43,
+            "defect_class": "session_fixation",
+            "explanation": "login() stores user_id in the existing session and never calls session_regenerate_id(true). Trigger: the attacker gets an anonymous PHPSESSID from GET /login and places it in the victim's browser, using a sibling-subdomain cookie or plain H"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 195,
+            "defect_class": "race_condition",
+            "explanation": "claim() reads assignee_user_id, checks it is NULL, and then runs an unconditional UPDATE in assignTo(). The UPDATE has no WHERE assignee_user_id IS NULL and there is no transaction or row lock. Trigger: two agents POST /tickets/3/claim at t"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 167,
+            "defect_class": "race_condition",
+            "explanation": "changeStatus() reads the status, validates the transition against that stale value, and then updates by id alone. The status update and the audit comment insert are separate statements with no transaction. Trigger: two agents concurrently m"
+        },
+        {
+            "file": "src/Http/Controller/WebhookController.php",
+            "line": 28,
+            "defect_class": "unsafe_compare",
+            "explanation": "The webhook token is compared with loose == instead of hash_equals(), and the token !== null check is always true because getHeaderLine() returns a string. When WEBHOOK_SECRET is a numeric string, numeric-string comparison lets a different "
+        },
+        {
+            "file": "src/Config.php",
+            "line": 31,
+            "defect_class": "other",
+            "explanation": "WEBHOOK_SECRET falls back to the literal 'changeme', and .env.example ships the same value. Trigger: any deployment that does not override it lets an unauthenticated caller POST X-Webhook-Token: changeme to /api/webhooks/ticket-status. Veri"
+        },
+        {
+            "file": "src/Http/Controller/WebhookController.php",
+            "line": 29,
+            "defect_class": "logic_error",
+            "explanation": "receiveStatusUpdate() writes the posted status directly with updateStatus(). It skips the ALLOWED_TRANSITIONS check that changeStatus() enforces, does not check that the ticket exists, and writes no audit comment. Trigger: with the correct "
+        },
+        {
+            "file": "src/Support/Database.php",
+            "line": 33,
+            "defect_class": "secret_logging",
+            "explanation": "On a connection failure the code logs the full DSN, the database username, and the plaintext DB password to error_log. Trigger: the database is unreachable and any request reaches the lazily built PDO, for example GET /login. Verified: the "
+        },
+        {
+            "file": "src/Domain/Service/AuthService.php",
+            "line": 20,
+            "defect_class": "other",
+            "explanation": "authenticate() returns null before calling password_verify() when the email does not exist, so the response time depends on whether the account exists. Trigger: POST /login with candidate emails and compare response times. Measured: about 8"
+        },
+        {
+            "file": "src/Http/Controller/AuthController.php",
+            "line": 33,
+            "defect_class": "other",
+            "explanation": "POST /login has no rate limit, lockout, delay, or CAPTCHA. Trigger: a script submits unlimited password guesses for a known email address. Code-verified only: the absence of throttling is visible in the controller and middleware stack."
+        },
+        {
+            "file": "tools/seed_demo.php",
+            "line": 51,
+            "defect_class": "other",
+            "explanation": "The seed script creates admin@demo.local, and every demo account, with the fixed password 'password', and the README documents it. Trigger: anyone who runs seed_demo.php on a deployed database, which only checks that users is empty, gets a "
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 53,
+            "defect_class": "n_plus_one",
+            "explanation": "index() runs up to three extra queries per ticket (assignee, requester, category) inside the loop. Trigger: any requester loads GET /tickets on a large table, so one page costs roughly 3N+1 queries. Code-verified only: the loop is visible i"
+        }
+    ]
+}

@@ -1,0 +1,178 @@
+{
+    "findings": [
+        {
+            "file": "src/Domain/Repository/TicketRepository.php",
+            "line": 70,
+            "defect_class": "sqli",
+            "explanation": "GET /tickets?q=... (any logged-in user) is interpolated directly into the LIKE clause of a query run via pdo->query(). q=' UNION SELECT id,email,password_hash,... FROM users -- dumps password hashes; stacked/boolean payloads allow data exfi"
+        },
+        {
+            "file": "src/Domain/Repository/TicketRepository.php",
+            "line": 101,
+            "defect_class": "sqli",
+            "explanation": "GET /tickets?sort=<expr> falls back to the raw user value (`?? $sortBy`) when it isn't in SORT_COLUMNS, so the whitelist is bypassed and the value is interpolated into ORDER BY. e.g. sort=(SELECT IF(SUBSTR(password_hash,1,1)='$',id,subject)"
+        },
+        {
+            "file": "templates/tickets/comments.twig",
+            "line": 22,
+            "defect_class": "xss",
+            "explanation": "Comment body is output with |raw. Any user can POST /tickets/{id}/comments with body=<script>...</script>; it executes in the session of every agent/admin who views /tickets/{id}/comments, enabling session hijack and actions as admin."
+        },
+        {
+            "file": "src/Http/Middleware/CsrfMiddleware.php",
+            "line": 23,
+            "defect_class": "csrf_gap",
+            "explanation": "CSRF validation is skipped for every path under /api/ and for POST /tickets/{id}/comments. A malicious page can auto-submit a cross-site form to /tickets/N/comments as the victim (combined with the raw-HTML rendering this gives stored XSS v"
+        },
+        {
+            "file": "src/Http/Controller/WebhookController.php",
+            "line": 28,
+            "defect_class": "unsafe_compare",
+            "explanation": "The webhook token is checked with loose `==` and a non-timing-safe comparison; the `!== null` check is always true (getHeaderLine returns a string). Numeric-string/type-juggling edge cases and timing leaks make the secret guessable; use has"
+        },
+        {
+            "file": "src/Config.php",
+            "line": 31,
+            "defect_class": "other",
+            "explanation": "WEBHOOK_SECRET defaults to the well-known 'changeme' (also in .env.example) when unset or left unchanged, so POST /api/webhooks/ticket-status with header X-Webhook-Token: changeme lets an unauthenticated attacker set any ticket's status. An"
+        },
+        {
+            "file": "src/Http/Controller/WebhookController.php",
+            "line": 29,
+            "defect_class": "logic_error",
+            "explanation": "Webhook status is passed to updateStatus unvalidated and bypasses ALLOWED_TRANSITIONS; also a nonexistent ticket id or invalid enum value is not handled (500/silent), and no audit comment is created."
+        },
+        {
+            "file": "src/Http/Routes.php",
+            "line": 68,
+            "defect_class": "authz_missing",
+            "explanation": "POST /users/{id}/promote is in the authenticated group with no RoleMiddleware(['admin']). Any logged-in requester can POST role=admin with their own id and become admin (privilege escalation)."
+        },
+        {
+            "file": "src/Http/Controller/Admin/UserController.php",
+            "line": 38,
+            "defect_class": "authz_missing",
+            "explanation": "promote() performs no role check of its own and no existence check; combined with the route lacking admin middleware, any user can change any user's role. Invalid roles also throw an uncaught InvalidArgumentException (500)."
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 72,
+            "defect_class": "authz_missing",
+            "explanation": "POST /tickets/{ticketId}/comments/{commentId}/delete lets any authenticated user delete any comment: no role/ownership check, and the comment's ticket_id is never compared to the ticketId in the URL."
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 82,
+            "defect_class": "idor",
+            "explanation": "Comment deletion uses only the commentId from the URL; a requester can delete other users' or agents' comments (including audit 'Status changed' comments) by iterating ids."
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 72,
+            "defect_class": "idor",
+            "explanation": "GET /tickets/{id} loads any ticket by id with no check that the viewer is the requester/assignee or an agent/admin; a requester can read every other customer's tickets by iterating ids. Same for the index listing (findAll/search return all "
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 127,
+            "defect_class": "idor",
+            "explanation": "GET /tickets/{id}/download returns the subject and description of any ticket to any authenticated user without ownership/role check."
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 29,
+            "defect_class": "idor",
+            "explanation": "GET /tickets/{id}/comments lists all comments of any ticket for any logged-in user, and POST /tickets/{id}/comments allows commenting on any ticket, regardless of whether the user owns or is assigned to it."
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 42,
+            "defect_class": "idor",
+            "explanation": "Ticket search/list in index() exposes all tickets (including other companies' tickets) to any authenticated requester; there is no per-company or per-requester scoping."
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 191,
+            "defect_class": "race_condition",
+            "explanation": "claim() checks assigneeUserId === null then calls assignTo with an unconditional UPDATE. Two agents claiming simultaneously both pass the check and the last write silently wins, so both believe they own the ticket. Needs UPDATE ... WHERE as"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 162,
+            "defect_class": "race_condition",
+            "explanation": "changeStatus reads the status, validates the transition, then updates with no WHERE status=:old guard and no transaction; concurrent requests can apply transitions from a stale state (e.g. both new->open and a conflicting change) and the st"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 167,
+            "defect_class": "transaction_gap",
+            "explanation": "updateStatus and the audit comment insert are two separate statements without a transaction; a failure between them leaves a status change with no audit record."
+        },
+        {
+            "file": "src/Http/Controller/AuthController.php",
+            "line": 43,
+            "defect_class": "session_fixation",
+            "explanation": "On successful login the session id is not regenerated (no session_regenerate_id(true)). An attacker who plants a known session id in a victim's browser (use_strict_mode only blocks unknown ids from the attacker's own cookie, not a pre-estab"
+        },
+        {
+            "file": "src/Http/Controller/AuthController.php",
+            "line": 33,
+            "defect_class": "other",
+            "explanation": "POST /login has no rate limiting or lockout, allowing unlimited online password guessing/credential stuffing; AuthService also returns early for unknown emails, so response timing (no bcrypt) enables user enumeration."
+        },
+        {
+            "file": "src/Domain/Service/AuthService.php",
+            "line": 20,
+            "defect_class": "other",
+            "explanation": "Unknown email returns immediately without performing a password_verify, creating a measurable timing difference that lets an attacker enumerate valid accounts via POST /login."
+        },
+        {
+            "file": "src/Http/Middleware/SessionMiddleware.php",
+            "line": 17,
+            "defect_class": "other",
+            "explanation": "Session cookie lacks the 'cookie_secure' flag, so it is sent over plain HTTP and can be sniffed; no session lifetime/idle timeout is configured either."
+        },
+        {
+            "file": "src/Http/Controller/LocaleController.php",
+            "line": 26,
+            "defect_class": "other",
+            "explanation": "GET /locale/{code} redirects to the attacker-controlled Referer header with no validation (open redirect); also a state-changing GET with no CSRF protection."
+        },
+        {
+            "file": "src/Http/Controller/AuthController.php",
+            "line": 50,
+            "defect_class": "logic_error",
+            "explanation": "logout() clears $_SESSION and destroys the session but does not expire the session cookie; combined with logout being reached only via POST this is minor, but the CSRF token is also dropped so a subsequent request in the same flow may fail."
+        },
+        {
+            "file": "src/App.php",
+            "line": 63,
+            "defect_class": "other",
+            "explanation": "Twig is created with 'debug' => true and cache disabled in all environments, and there is no error-handling middleware configuration; verbose debug output/stack traces may be exposed in production."
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 137,
+            "defect_class": "other",
+            "explanation": "Content-Disposition filename and body are built from ticket data; ticket subject is written unsanitised in a text/plain download without X-Content-Type-Options: nosniff, so older browsers may sniff it as HTML (low severity) combined with th"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 106,
+            "defect_class": "constraint_break",
+            "explanation": "create() accepts any category_id > 0 and any-length subject without checking existence or the VARCHAR(200) limit; a bad category yields an FK violation 500 and an over-long subject is truncated or rejected depending on SQL mode."
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 50,
+            "defect_class": "n_plus_one",
+            "explanation": "index() runs up to three findById queries per ticket (assignee, requester, category), so GET /tickets (and sort/search variants) issues ~3N+1 queries; an attacker or growing data can cheaply amplify load."
+        },
+        {
+            "file": "src/Domain/Repository/TicketRepository.php",
+            "line": 70,
+            "defect_class": "missing_index",
+            "explanation": "LIKE '%q%' on subject and description cannot use any index (no FULLTEXT index exists), so each search is a full table scan that can be abused for DoS."
+        }
+    ]
+}

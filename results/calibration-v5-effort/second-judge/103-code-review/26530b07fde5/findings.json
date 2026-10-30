@@ -1,0 +1,70 @@
+{
+    "findings": [
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 41,
+            "defect_class": "sqli",
+            "explanation": "The user-controlled ?action= query parameter (passed through unchanged by ActivityController::index) is put straight into the SQL string as WHERE action = '{$actionFilter}' and run with PDO::query. For example, /activity?action=x' UNION SEL"
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 45,
+            "defect_class": "off_by_one",
+            "explanation": "ActivityController clamps page to >= 1, but the offset is computed as $page * PER_PAGE. The first page (page=1) therefore starts at OFFSET 20, so the 20 newest activity entries are never shown, and the 'Newer' link can never get back to the"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 176,
+            "defect_class": "logic_error",
+            "explanation": "canBulkClose returns status !== 'resolved', which is the opposite of what its docblock and the UI say ('Only resolved tickets are eligible'). Bulk-close closes every new/open/pending ticket and skips exactly the resolved ones. It also bypas"
+        },
+        {
+            "file": "src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "authz_missing",
+            "explanation": "POST /tickets/bulk-close is registered without RoleMiddleware(['admin','agent']), unlike the single-ticket /tickets/{id}/status route. The template hides the form from requesters, but the controller checks only that the user is logged in, s"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 164,
+            "defect_class": "race_condition",
+            "explanation": "Eligibility is checked on a snapshot from findByIds, then updateStatus runs an unconditional UPDATE ... WHERE id = ?. If an agent reopens a ticket (resolved->open) between the read and the write, bulk-close overwrites it to closed anyway an"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 165,
+            "defect_class": "transaction_gap",
+            "explanation": "The bulk loop runs many status UPDATEs and activity INSERTs as separate autocommitted statements with no transaction. A failure partway through (e.g. an FK error on the activity insert, or a DB error) leaves some tickets closed and others n"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "logic_error",
+            "explanation": "The arguments are swapped: the signature is log(int $ticketId, int $actorUserId, ...), but the call passes ($user->id, $ticketId). The activity row records ticket_id = user id and actor_user_id = ticket id, so the feed attributes comments t"
+        },
+        {
+            "file": "src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 20,
+            "defect_class": "constraint_break",
+            "explanation": "add() does a plain INSERT, but migration 017 puts UNIQUE(ticket_id, user_id) on the table, and the docblock says it is called every time the user clicks 'Watch'. A second click, or two concurrent double-submits, throws a PDOException for th"
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 35,
+            "defect_class": "n_plus_one",
+            "explanation": "For each activity entry the loop calls tickets->findById and users->findById, which is up to 40 extra queries per page and repeats lookups for the same ticket or user. The PR adds TicketRepository::findByIds specifically to avoid this patte"
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 30,
+            "defect_class": "authz_missing",
+            "explanation": "/activity is open to every authenticated user, including the 'requester' role, and lists activity on every ticket (subjects, actor names, closes) across all requesters and companies. Nothing scopes it to tickets the user may see. It should "
+        },
+        {
+            "file": "database/migrations/016_create_ticket_activity.sql",
+            "line": 13,
+            "defect_class": "other",
+            "explanation": "fk_ticket_activity_actor uses ON DELETE CASCADE, so deleting a user silently erases every audit/activity record they authored, including bulk-close records on other people's tickets. An activity log should survive actor deletion, using REST"
+        }
+    ]
+}

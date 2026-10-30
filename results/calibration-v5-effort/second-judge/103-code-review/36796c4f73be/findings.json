@@ -1,0 +1,76 @@
+{
+    "findings": [
+        {
+            "file": "src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "authz_missing",
+            "explanation": "POST /tickets/bulk-close is registered without RoleMiddleware(['admin','agent']) (unlike /tickets/{id}/status), and bulkClose() only checks that a user is logged in. Any requester can POST ticket_ids[] with a valid CSRF token and close arbi"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 175,
+            "defect_class": "logic_error",
+            "explanation": "canBulkClose() returns $ticket->status !== 'resolved', which is the opposite of the documented rule. Resolved tickets get skipped, and every ticket that is new/open/pending (and already-closed ones) gets force-closed. This also bypasses ALL"
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 41,
+            "defect_class": "sqli",
+            "explanation": "The user-controlled ?action= query parameter (ActivityController passes it through unvalidated) is interpolated straight into the SQL string: WHERE action = '{$actionFilter}'. Any authenticated user can inject SQL, e.g. action=x' UNION SELE"
+        },
+        {
+            "file": "src/Domain/Repository/TicketActivityRepository.php",
+            "line": 44,
+            "defect_class": "off_by_one",
+            "explanation": "ActivityController clamps page to at least 1, but the offset is computed as $page * PER_PAGE. Page 1 therefore starts at OFFSET 20, so the 20 most recent activity entries can never be seen, and a feed with 20 or fewer entries shows 'No acti"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "logic_error",
+            "explanation": "The arguments to activity->log() are swapped. The signature is log(int $ticketId, int $actorUserId, ...), but the call passes ($user->id, $ticketId). Activity rows end up pointing at the wrong ticket (the one whose id equals the user's id) "
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 66,
+            "defect_class": "transaction_gap",
+            "explanation": "The comment insert and the activity log insert are two separate statements with no transaction. If the activity insert fails (which the swapped-argument FK failure makes routine), the comment is saved but the user gets a 500 and no activity"
+        },
+        {
+            "file": "src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 20,
+            "defect_class": "race_condition",
+            "explanation": "add() runs a plain INSERT against a table with UNIQUE(ticket_id, user_id), even though its docblock says it is called every time the user clicks Watch. A second click, or two concurrent double-submits, raises an integrity-constraint PDOExce"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 157,
+            "defect_class": "race_condition",
+            "explanation": "bulkClose reads ticket statuses with findByIds() and later issues an unconditional UPDATE tickets SET status='closed' WHERE id=?. Nothing locks the rows (no transaction, no SELECT ... FOR UPDATE) and the UPDATE does not check the expected s"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 163,
+            "defect_class": "transaction_gap",
+            "explanation": "Each ticket's status update and its activity log insert run as independent autocommitted statements, and the loop has no surrounding transaction. A failure partway through leaves some tickets closed and others not, and can leave a closed ti"
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 35,
+            "defect_class": "n_plus_one",
+            "explanation": "For every activity entry the controller calls tickets->findById() and users->findById(), which is 2 extra queries per row (40 per page). The diff even adds TicketRepository::findByIds() to avoid exactly this pattern but does not use it here"
+        },
+        {
+            "file": "database/migrations/016_create_ticket_activity.sql",
+            "line": 17,
+            "defect_class": "missing_index",
+            "explanation": "The feed's quick filters query WHERE action = ? ORDER BY created_at DESC LIMIT/OFFSET, but the only indexes are (ticket_id, created_at) and (created_at). Filtered pages must scan the created_at index and discard non-matching rows, which deg"
+        },
+        {
+            "file": "src/Http/Controller/ActivityController.php",
+            "line": 29,
+            "defect_class": "authz_missing",
+            "explanation": "The /activity feed is open to every authenticated user, including requesters, and lists activity (actor names, ticket ids, subjects) across all tickets without any role or ownership filtering. Requesters can see who is working on other cust"
+        }
+    ]
+}

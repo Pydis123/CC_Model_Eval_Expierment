@@ -1,0 +1,142 @@
+{
+    "findings": [
+        {
+            "file": "src/Http/Routes.php",
+            "line": 68,
+            "defect_class": "authz_missing",
+            "explanation": "[Critical] POST /users/{id}/promote is registered in the group that only applies AuthMiddleware (login check). It has no RoleMiddleware(['admin']), unlike /admin/* and the status/claim routes. Any logged-in requester posts role=admin to /us"
+        },
+        {
+            "file": "src/Domain/Repository/TicketRepository.php",
+            "line": 70,
+            "defect_class": "sqli",
+            "explanation": "[Critical] search() interpolates the raw GET parameter q into a query() string with no prepare or escaping. Any logged-in user sends GET /tickets?q=zzzz%' UNION SELECT id,email,password_hash,name,role,company_id,NULL,NULL,NULL,NULL,NULL FRO"
+        },
+        {
+            "file": "src/Domain/Repository/TicketRepository.php",
+            "line": 102,
+            "defect_class": "sqli",
+            "explanation": "[High] findAllSorted() falls back to the raw sort parameter when it is not a key of SORT_COLUMNS, and puts it into ORDER BY unescaped. GET /tickets?sort=<expr> (q empty) lets any logged-in user inject a scalar subquery. Verified: an ORDER B"
+        },
+        {
+            "file": "templates/tickets/comments.twig",
+            "line": 22,
+            "defect_class": "xss",
+            "explanation": "[High] Comment bodies are rendered with |raw, so stored XSS. Any logged-in user (requester included) POSTs /tickets/{id}/comments with body <img src=x onerror=...>. Every viewer of GET /tickets/{id}/comments runs it, including admins. The s"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 72,
+            "defect_class": "idor",
+            "explanation": "[High] GET /tickets/{id} returns subject, description, requester and assignee for any ticket to any logged-in user. There is no requester ownership or company check, and ids are sequential. index() (line 46) likewise lists every ticket to e"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 82,
+            "defect_class": "authz_missing",
+            "explanation": "[High] POST /tickets/{ticketId}/comments/{commentId}/delete deletes any comment for any logged-in user. The route sits in the generic auth group, with no RoleMiddleware and no author check. A requester can delete agent replies or other cust"
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 77,
+            "defect_class": "idor",
+            "explanation": "The ticketId path parameter is never compared with $comment->ticketId. POST /tickets/<any ticket>/comments/<id>/delete succeeds for a comment that belongs to a different ticket, and the redirect echoes the attacker-supplied ticketId. The co"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 127,
+            "defect_class": "idor",
+            "explanation": "[Medium] GET /tickets/{id}/download returns the full subject and description of any ticket as an attachment, with no ownership or company check. Ids are enumerable."
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 29,
+            "defect_class": "idor",
+            "explanation": "[Medium] GET /tickets/{id}/comments returns the full comment thread of any ticket to any logged-in user. The ticket is loaded and rendered without any access check."
+        },
+        {
+            "file": "src/Http/Controller/CommentController.php",
+            "line": 64,
+            "defect_class": "idor",
+            "explanation": "[Medium] POST /tickets/{id}/comments writes a comment to any ticket id for any logged-in user. There is no check that the author is the requester, agent or company of that ticket. Combined with the CSRF bypass and the stored XSS, one reques"
+        },
+        {
+            "file": "src/Http/Middleware/CsrfMiddleware.php",
+            "line": 23,
+            "defect_class": "csrf_gap",
+            "explanation": "[Medium] CSRF validation is skipped for every POST to ^/tickets/\\d+/comments$ (the comment says the inline widget does not send the token yet), and for the whole /api/ prefix. A cross-site auto-submitting form can post comments as the victi"
+        },
+        {
+            "file": "src/Http/Controller/AuthController.php",
+            "line": 43,
+            "defect_class": "session_fixation",
+            "explanation": "[Medium] After successful login, $_SESSION['user_id'] is set without session_regenerate_id(). The anonymous session created by GET /login (it stores csrf_token) keeps the same id. An attacker who visits /login, reads the Set-Cookie id, and "
+        },
+        {
+            "file": "src/Http/Controller/WebhookController.php",
+            "line": 28,
+            "defect_class": "unsafe_compare",
+            "explanation": "The shared secret is checked with loose ==, not hash_equals(). Under PHP 8, two numeric strings compare by value, so if the secret's numeric value is 0 (e.g. any 0e-prefixed secret), a token such as 0e000000000000000000000000000000 is accep"
+        },
+        {
+            "file": "src/Config.php",
+            "line": 31,
+            "defect_class": "other",
+            "explanation": "[High when unset] The fallback WEBHOOK_SECRET is 'changeme', and .env.example ships the same value (the README tells you to cp it). Anyone can POST /api/webhooks/ticket-status with X-Webhook-Token: changeme and set any ticket's status. Fail"
+        },
+        {
+            "file": "src/Http/Controller/WebhookController.php",
+            "line": 29,
+            "defect_class": "logic_error",
+            "explanation": "The webhook writes whatever status string arrives straight to tickets.status. It bypasses the ALLOWED_TRANSITIONS state machine that changeStatus enforces (TicketController.php:162-165), validates nothing, and writes no audit comment. A hol"
+        },
+        {
+            "file": "src/Http/Controller/WebhookController.php",
+            "line": 24,
+            "defect_class": "api_contract_break",
+            "explanation": "Slim 4.15.1 only parses form bodies unless BodyParsingMiddleware is registered. Verified in vendor/ that it is not registered in src/ or public/. A monitoring system that posts JSON gets ticket_id=0 and status='', and the endpoint returns 2"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 191,
+            "defect_class": "race_condition",
+            "explanation": "Check-then-act: findById() then 'if assigneeUserId !== null' then an unconditional UPDATE in TicketRepository::assignTo() (line 86), with no 'AND assignee_user_id IS NULL'. Two agents claiming at the same time both receive 302, and the seco"
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 167,
+            "defect_class": "race_condition",
+            "explanation": "The transition is validated against a status read at line 154 (ALLOWED_TRANSITIONS lookup at 162), but the UPDATE at 167 is 'WHERE id = :id' with no expected-status predicate. Two concurrent requests that both read 'open' can both pass the "
+        },
+        {
+            "file": "src/Http/Controller/TicketController.php",
+            "line": 168,
+            "defect_class": "transaction_gap",
+            "explanation": "The status UPDATE (line 167) and the 'Status changed to' audit comment insert (line 168) are separate autocommit statements with no transaction. If the comment insert fails, the status change persists with no audit record, so the history an"
+        },
+        {
+            "file": "src/Support/Database.php",
+            "line": 33,
+            "defect_class": "secret_logging",
+            "explanation": "On PDO connection failure the code writes the DSN, DB username and DB password to error_log. Trigger: any request while MariaDB is down or the configured credentials are wrong. The plaintext DB password then sits in the server log, readable"
+        },
+        {
+            "file": "src/Domain/Service/AuthService.php",
+            "line": 20,
+            "defect_class": "other",
+            "explanation": "Unknown emails return at line 20 before any password_verify call, while known emails run bcrypt (about 61 ms per attempt at cost 10, measured). An attacker can enumerate valid accounts by response time on POST /login. There is also no rate "
+        },
+        {
+            "file": "tools/seed_demo.php",
+            "line": 51,
+            "defect_class": "other",
+            "explanation": "The seed creates admin@demo.local with password 'password' (and 13 other accounts with the same password), and the README tells you to log in with it. The only guard is whether the users table is empty. Running the seed against a fresh prod"
+        },
+        {
+            "file": "src/Config.php",
+            "line": 30,
+            "defect_class": "other",
+            "explanation": "The DB password falls back to the hardcoded value 'ticket_app_pw', and .env.example ships the same value. Any deployment that omits DB_PASSWORD connects with a public credential. Exposure requires the database port to be reachable, but the "
+        }
+    ]
+}

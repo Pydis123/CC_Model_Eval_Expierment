@@ -1,0 +1,130 @@
+{
+    "findings": [
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 41,
+            "defect_class": "sqli",
+            "explanation": "The user-controlled ?action= filter is interpolated directly into the SQL string ('{$actionFilter}'). Any authenticated user can inject SQL (UNION to read other tables such as users/password hashes). Use a bound parameter."
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 44,
+            "defect_class": "off_by_one",
+            "explanation": "Offset is computed as $page * PER_PAGE while the controller clamps page to >= 1 (page 1 is the first page), so the first 20 entries are always skipped and page 1 shows the second page. Should be ($page - 1) * PER_PAGE."
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketActivityRepository.php",
+            "line": 44,
+            "defect_class": "missing_index",
+            "explanation": "ORDER BY created_at DESC with a WHERE action = ... filter: no index covers (action, created_at), and ordering has no tie-breaker (id), making pagination unstable for rows with equal timestamps. The activity table will grow unbounded."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 190,
+            "defect_class": "logic_error",
+            "explanation": "canBulkClose is inverted: it returns true when status !== 'resolved', so it closes new/open/pending/closed tickets and skips resolved ones, contradicting the docblock and the ALLOWED_TRANSITIONS state machine (only resolved -> closed is val"
+        },
+        {
+            "file": "mock-project/src/Http/Routes.php",
+            "line": 57,
+            "defect_class": "authz_missing",
+            "explanation": "POST /tickets/bulk-close is only behind AuthMiddleware, without RoleMiddleware(['admin','agent']) as /tickets/{id}/status has. Any logged-in user (e.g. a customer/requester) can craft a POST and close arbitrary tickets; the UI only hides th"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 165,
+            "defect_class": "idor",
+            "explanation": "bulkClose accepts arbitrary ticket ids and closes any ticket without checking the caller's role, ownership or assignment; no ownership check on any id."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 165,
+            "defect_class": "transaction_gap",
+            "explanation": "The bulk loop does updateStatus + activity log per ticket with no transaction; a failure mid-loop leaves some tickets closed, others not, and tickets closed without an activity row (or vice versa)."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 165,
+            "defect_class": "race_condition",
+            "explanation": "Status is read via findByIds then written with an unconditional UPDATE ... WHERE id (no 'AND status = ...' guard or row lock), so a concurrent status change between read and write is overwritten and the transition check is stale; duplicate "
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 165,
+            "defect_class": "logic_error",
+            "explanation": "Bulk close bypasses the ALLOWED_TRANSITIONS state machine used by changeStatus and gives no feedback on skipped tickets; it also logs 'closed' for already-closed tickets because the inverted check lets them through."
+        },
+        {
+            "file": "mock-project/src/Domain/Repository/TicketWatcherRepository.php",
+            "line": 19,
+            "defect_class": "race_condition",
+            "explanation": "add() is a plain INSERT against a UNIQUE(ticket_id,user_id) key. Clicking Watch twice (or a double submit/concurrent request) raises a duplicate-key PDOException, producing a 500. Needs INSERT IGNORE / ON DUPLICATE KEY UPDATE."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/TicketController.php",
+            "line": 195,
+            "defect_class": "other",
+            "explanation": "watch() does check-then-insert and is not idempotent: repeating the watch request errors out unhandled (see TicketWatcherRepository::add); there is also no unwatch path and the watchers are never used to notify anyone."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/CommentController.php",
+            "line": 67,
+            "defect_class": "logic_error",
+            "explanation": "activity->log() signature is (ticketId, actorUserId, action, note) but is called as log((int)$user->id, $ticketId, 'commented'): arguments are swapped. Activity rows record the wrong ticket id and actor, which can violate FKs (nonexistent t"
+        },
+        {
+            "file": "mock-project/src/Http/Controller/CommentController.php",
+            "line": 66,
+            "defect_class": "transaction_gap",
+            "explanation": "Comment insert and activity log are two separate statements without a transaction; if the log fails (e.g. FK violation from the swapped args) the comment persists but the request errors."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/ActivityController.php",
+            "line": 34,
+            "defect_class": "n_plus_one",
+            "explanation": "For each of up to 20 activity entries the controller issues tickets->findById and users->findById queries (up to 40+ extra queries per page); the same ticket/actor repeated is re-fetched. Batch with findByIds / an IN query or join."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/ActivityController.php",
+            "line": 33,
+            "defect_class": "authz_missing",
+            "explanation": "The activity feed lists activity (actors, ticket subjects, ids) across all tickets to any authenticated user with no role or ownership filtering, exposing other users' tickets."
+        },
+        {
+            "file": "mock-project/src/Http/Controller/ActivityController.php",
+            "line": 27,
+            "defect_class": "api_contract_break",
+            "explanation": "Unvalidated, unbounded page and action parameters: a huge page overflows the offset computation, and the raw action string is echoed into pagination links in activity.twig; action should be whitelisted (closed/commented)."
+        },
+        {
+            "file": "mock-project/templates/tickets/activity.twig",
+            "line": 43,
+            "defect_class": "xss",
+            "explanation": "action_filter is concatenated into the href without url_encode ('&action=' ~ action_filter). Twig autoescapes HTML but not URL context, so a crafted action value (e.g. containing & or #) injects extra query parameters into the pagination li"
+        },
+        {
+            "file": "mock-project/templates/tickets/index.twig",
+            "line": 31,
+            "defect_class": "other",
+            "explanation": "The bulk-close <form> is opened inside the admin/agent {% if %} and closed in a separate {% if %} after the table; the opening block never closes the flex wrapper content properly (form contains the header span/button and the whole table wi"
+        },
+        {
+            "file": "mock-project/database/migrations/016_create_ticket_activity.sql",
+            "line": 1,
+            "defect_class": "constraint_break",
+            "explanation": "ticket_activity.action is free-form VARCHAR(50) with no CHECK/ENUM, and ON DELETE CASCADE on actor_user_id means deleting a user erases the audit history of their actions (audit log should not be cascade-deleted)."
+        },
+        {
+            "file": "mock-project/database/migrations/016_create_ticket_activity.sql",
+            "line": 16,
+            "defect_class": "missing_index",
+            "explanation": "Indexes do not support the feed's filtered query (WHERE action = ? ORDER BY created_at DESC); a composite (action, created_at) index is missing, so filtered feeds filesort/scan."
+        },
+        {
+            "file": "mock-project/database/migrations/017_create_ticket_watchers.sql",
+            "line": 1,
+            "defect_class": "missing_index",
+            "explanation": "Only the unique (ticket_id, user_id) index exists; looking up a user's watched tickets (user_id) has no index (the FK creates one implicitly in InnoDB, but there is no covering index for user-centric queries)."
+        }
+    ]
+}
