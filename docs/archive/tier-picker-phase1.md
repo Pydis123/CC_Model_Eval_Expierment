@@ -4,8 +4,8 @@ One-page decision aid for "which Claude tier should I use for this task?"
 
 Based on two task banks (N=5, 4 tiers each) — implementation (v2.1) and
 review/hard-reasoning (Phase 2). Full public summary in
-[`README.md`](../README.md); implementation-bank report at
-[`docs/archive/findings-v2.1.md`](archive/findings-v2.1.md). `docs/findings.md`
+[`README.md`](../../README.md); implementation-bank report at
+[`findings-v2.1.md`](findings-v2.1.md). `docs/findings.md`
 does not exist for Phase 2 (the report generator needs a fix for
 variable-N / rerouted cells first) — the Phase 2 numbers below are
 hand-aggregated from `results/results.jsonl`.

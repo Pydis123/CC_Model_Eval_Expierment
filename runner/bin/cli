@@ -13,6 +13,7 @@ use LlmDispatch\Runner\Cli\Command\EvaluateCommand;
 use LlmDispatch\Runner\Cli\Command\PinCheckPingCommand;
 use LlmDispatch\Runner\Cli\Command\PinCheckVerifyCommand;
 use LlmDispatch\Runner\Cli\Command\ProbeQueryCountCommand;
+use LlmDispatch\Runner\Cli\Command\ReportCampaignsCommand;
 use LlmDispatch\Runner\Cli\Command\ReportCommand;
 use LlmDispatch\Runner\Cli\Command\ReportDeltaCommand;
 use LlmDispatch\Runner\Cli\Command\RunAllCommand;
@@ -24,6 +25,8 @@ use LlmDispatch\Runner\Cli\Command\StateRecordRunCommand;
 use LlmDispatch\Runner\Cli\Command\StateResetStaleCommand;
 use LlmDispatch\Runner\Cli\Command\ValidateTasksCommand;
 use LlmDispatch\Runner\Config;
+use LlmDispatch\Runner\Analysis\CampaignReport;
+use LlmDispatch\Runner\Report\CampaignReportWriter;
 use LlmDispatch\Runner\Report\FindingsWriter;
 use LlmDispatch\Runner\Dispatch\ClaudeCliResponseParser;
 use LlmDispatch\Runner\Dispatch\DispatchEnvelopeBuilder;
@@ -247,6 +250,12 @@ $registry = [
         defaultOutputPath: $repoRoot . '/docs/findings.md',
         defaultBootstrapSamples: 1000,
         defaultBootstrapSeed: $config->planSeed,
+    ),
+    'report-campaigns' => new ReportCampaignsCommand(
+        report: new CampaignReport($repoRoot),
+        writer: new CampaignReportWriter(),
+        repoRoot: $repoRoot,
+        defaultOutDir: 'docs/generated',
     ),
     'validate-tasks' => new ValidateTasksCommand(tasksDir: $repoRoot . '/tasks', repoRoot: $repoRoot),
     'report-delta' => new ReportDeltaCommand(

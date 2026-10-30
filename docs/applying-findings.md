@@ -16,7 +16,7 @@ See `README.md` for the public summary and
 full implementation-bank report. Use these as defaults, override when
 your context disagrees.
 
-The companion document [`tier-picker.md`](tier-picker.md) is the one-page
+The companion document [`archive/tier-picker-phase1.md`](archive/tier-picker-phase1.md) (Phase 1 era, archived) is the one-page
 cheat sheet — pin it where you need it. This file is the reasoning behind
 the cheat sheet.
 

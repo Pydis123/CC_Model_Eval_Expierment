@@ -1,24 +1,29 @@
 # Limitations
 
 This experiment measures real behavior under a narrow set of conditions. Before
-drawing conclusions from `findings.md`, read this list.
+drawing conclusions from the generated tables (`docs/generated/`) or the
+findings documents, read this list. The general limitations come first; the
+dated deviation log follows.
 
 ## Small sample size
 
-N=3 replicates per (task, tier) cell. Three samples is not enough to produce
-narrow confidence intervals, and the bootstrap CIs in `findings.md` reflect
-that. Per-task numbers are noisy; trends across all 8 tasks are more reliable
-than any single-cell figure.
+N is per round: 3 replicates per (task, tier) cell in v1, 5 in v2.1, Phase 2,
+v3, v4 and the v5 effort/variant campaigns, 2 in the v5 regression check, 1 in
+the v5 canary. None of these is enough for narrow confidence intervals, and a
+findings task with k seeded defects measures recall in steps of 1/k. Per-cell
+numbers are noisy; trends across a bank are more reliable than any single
+cell, and the detection matrix (which defects a tier misses) is more
+informative than a pass rate at ceiling.
 
-## Retry-only policy bias
+## Evaluator-assisted retry bias
 
-Policy A (retry within the same tier, up to 3 iterations) is what we actually
-ran. This policy structurally advantages the higher tiers: a failed haiku run
-burns three attempts worth of haiku tokens, whereas Policy B (cheapest-first
-escalation) would have stopped at one failed haiku attempt and moved on.
-
-Policy B simulation addresses this but uses the same underlying data — the
-simulation is not an independent run.
+Runs retry within the same tier with the evaluator's failure report appended
+(up to 3 iterations through v4, 2 from v5). This structurally advantages the
+higher tiers: a failed Haiku run burns several attempts worth of Haiku cost,
+whereas cheapest-first escalation would have stopped after one. From v5 the
+first-iteration pass is the headline for that reason. The v1-era Policy B
+simulation addressed this with the same underlying data; it is not an
+independent run and is kept only in the archive.
 
 ## Semantic correctness not judged
 
@@ -58,12 +63,13 @@ shift during the run window. Pinned model IDs (`pinned_models` in
 `experiment_config.json`) guard against silent model swaps but not against
 server-side changes that retain the same model ID.
 
-## Bootstrap assumptions
+## Bootstrap assumptions (v1 report only)
 
-The bootstrap CI in `findings.md` assumes the 3 observed runs per cell are
-representative of the underlying distribution. With N=3, this assumption is
-fragile. Bootstrap CIs are narrower than parametric CIs would be under the
-same N — take them as a lower bound on uncertainty, not an upper bound.
+The bootstrap CI in the archived v1 report assumes the 3 observed runs per
+cell are representative of the underlying distribution. With N=3, this
+assumption is fragile. Bootstrap CIs are narrower than parametric CIs would be
+under the same N — take them as a lower bound on uncertainty, not an upper
+bound. The campaign report from v5 on prints ranges, not bootstrap CIs.
 
 ## Single execution environment
 

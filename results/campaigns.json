@@ -86,7 +86,8 @@
             },
             "judge_model": "claude-opus-4-8",
             "n_replicates": 1,
-            "registered": "2026-10-29T14:15:51Z"
+            "registered": "2026-10-29T14:15:51Z",
+            "notes": "P11 Fable 5.1 defensive canary: one 102 run."
         },
         "v5-effort": {
             "config": "experiment_config-v5-effort.json",
@@ -109,7 +110,11 @@
             },
             "judge_model": "claude-opus-4-8",
             "n_replicates": 5,
-            "registered": "2026-10-29T15:07:51Z"
+            "registered": "2026-10-29T15:07:51Z",
+            "rejudge": [
+                "results/rejudge-v5-prompt2.jsonl"
+            ],
+            "notes": "P4 matched-effort arm: 102 + 103 on the 5.5 lineup at pinned effort. Judge-dependent metrics from the prompt-v2 re-judge."
         },
         "v5-notax": {
             "config": "experiment_config-v5-notax.json",
@@ -132,7 +137,11 @@
             },
             "judge_model": "claude-opus-4-8",
             "n_replicates": 5,
-            "registered": "2026-10-29T15:07:52Z"
+            "registered": "2026-10-29T15:07:52Z",
+            "rejudge": [
+                "results/rejudge-v5-prompt2.jsonl"
+            ],
+            "notes": "P3 taxonomy ablation: 101 and 103 without the defect-class list. Judge-dependent metrics from the prompt-v2 re-judge."
         },
         "v5-regression": {
             "config": "experiment_config-v5-regression.json",
@@ -163,7 +172,8 @@
             },
             "judge_model": "claude-opus-4-8",
             "n_replicates": 2,
-            "registered": "2026-10-29T15:07:53Z"
+            "registered": "2026-10-29T15:07:53Z",
+            "notes": "P9 regression check: implementation bank 001-008 and review tasks 104-107 on Haiku 5.5 / Sonnet 5.5, N=2."
         }
     }
 }

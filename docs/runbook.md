@@ -39,8 +39,18 @@ wrapper makes the safe path the default path.
 5. **Pause / resume**: `runner/bin/pause` (graceful, stops after the current
    run) and `runner/bin/resume`. Both read `results/current-campaign.env`.
 6. **After the run**: commit the results file and the state file together.
-   Never edit a results file by hand. Then update the public docs in the same
-   session per `CLAUDE.md`.
+   Never edit a results file by hand. Regenerate the result tables and commit
+   them with the results:
+
+   ```bash
+   php runner/bin/cli report-campaigns          # writes docs/generated/<campaign>.md
+   ```
+
+   Then update the public docs in the same session per `CLAUDE.md`, quoting
+   the generated fragment rather than aggregating by hand. If a re-judge file
+   exists for the campaign, list it under `rejudge` in `results/campaigns.json`
+   before regenerating; the fragment then carries the re-judged metrics and
+   says so.
 
 ## Unattended: several campaigns in a row
 

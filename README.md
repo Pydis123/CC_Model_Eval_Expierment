@@ -344,9 +344,11 @@ The short list:
   agent could read the ground-truth key by absolute filesystem path. This is
   *detected and discarded*, not sandboxed, because a blind audit model has
   neither motive nor path knowledge to try. Accepted for a private calibration.
-- **The Phase 2 `report` generator cannot regenerate `docs/findings.md` yet** —
-  it hard-requires N=5 and would miscount rerouted runs as passes. The numbers
-  in this README are hand-aggregated; a generator fix is an open item.
+- **The tables through v4 in this README were hand-aggregated.** Since
+  2026-10-30 `runner/bin/cli report-campaigns` generates every campaign's
+  tables from the result rows into [`docs/generated/`](docs/generated/)
+  (variable N and rerouted cells handled); the v5 numbers come from there,
+  and the older tables are being re-derived from the same generator.
 - **No adversarial-prompt robustness, no multi-session or cross-repo work, one
   frozen prompt per task, one execution environment.** Findings generalize only
   to tasks of similar shape.
@@ -361,10 +363,12 @@ The short list:
 | [`docs/archive/findings-v2.1.md`](docs/archive/findings-v2.1.md) | Implementation-bank report (per-task tokens, CIs, Policy B) | **current** |
 | [`docs/archive/findings-v1-2026-04.md`](docs/archive/findings-v1-2026-04.md) | Archived v1 report | historical |
 | [`docs/limitations.md`](docs/limitations.md) | Full caveats + the deviation log | **current** |
-| [`docs/methodology.md`](docs/methodology.md) | Experiment design, evaluator, Policy A/B | v1-era core, still valid |
+| [`docs/methodology.md`](docs/methodology.md) | Experiment design as run from v4/v5: banks, lineups, per-round N, evaluator-assisted retry, findings scoring + judge calibration; v1 design as an appendix | **current** (rewritten 2026-10-30) |
+| [`docs/generated/`](docs/generated/) | Result tables generated per campaign from the result rows (`report-campaigns`) | **current** |
 | [`docs/phase2-evaluator-taskbank-design.md`](docs/phase2-evaluator-taskbank-design.md) | Phase 2 task + evaluator design | **current** |
 | [`docs/running-the-experiment.md`](docs/running-the-experiment.md) | Step-by-step replication guide | current |
-| [`docs/conclusions.md`](docs/conclusions.md), [`docs/applying-findings.md`](docs/applying-findings.md), [`docs/tier-picker.md`](docs/tier-picker.md) | Analysis + practical-use guides | **v1-era — predate Phase 2** |
+| [`docs/applying-findings.md`](docs/applying-findings.md) | Practical-use guide (tier strategy, prompt investment) | Phase 2 era; dispatch defaults superseded by the v4 section above |
+| [`docs/archive/conclusions-phase1.md`](docs/archive/conclusions-phase1.md), [`docs/archive/tier-picker-phase1.md`](docs/archive/tier-picker-phase1.md) | Phase 2 era analysis + cheat sheet | archived 2026-10-30 (superseded by v4) |
 | [`docs/presentation/`](docs/presentation/) | Forwardable summaries (sv/en/research) | **current (through v4)** |
 | [`DECISIONS.md`](DECISIONS.md) | Locked-in design decisions | current |
 

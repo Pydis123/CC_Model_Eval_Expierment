@@ -1,99 +1,166 @@
 # Methodology
 
+Current design, as run from v4 (2026-10) and v5 (2026-10/11). The v1 design this
+document used to describe (8 implementation tasks, 3 tiers, N=3, wall-clock
+as the primary metric, Policy B simulated by bootstrap) is kept as an appendix
+because the v1 data and its report still exist; nothing in it is the current
+procedure.
+
 ## Research question
 
-What is the cost/time tradeoff of dispatching isolated coding tasks to different Claude
-model tiers (Haiku, Sonnet, Opus) when used as subagents under project-manager
-orchestration?
+When a project manager (a Claude Code session) dispatches a self-contained
+task to a subagent, which model tier should it pick? Measured as: for each
+task category, does the tier solve the task at the frozen evaluator gate, and
+what does a solved task cost in dollars? Wall-clock is logged as a secondary.
 
-## Experimental setup
+## Two task banks
 
-- **8 tasks** defined as frozen JSON in `tasks/001-*.json` through `tasks/008-*.json`.
-  Each task is a self-contained coding task in a PHP/Slim mock project
-  (`mock-project/`).
-- **3 model tiers:** Claude Haiku, Sonnet, and Opus. Exact model IDs are pinned
-  at experiment start via `runner/bin/cli state pin-models` and stored in
-  `state.json`. This guards against silent model upgrades between dispatches.
-- **N=3 replicates** per (task, tier) cell. Total subagent dispatches: 8 × 3 × 3 = 72.
-- **Dispatch order** is shuffled per task using a seeded Fisher–Yates
-  (`mt_srand(plan_seed ^ crc32(task_id))`, plan_seed=42). Order is deterministic
-  and reproducible.
-- **Policy A (retry-only):** on failed evaluation, the same-tier subagent retries
-  up to 3 iterations within the same run. This is what is actually executed.
-- **Policy B (cheapest-first escalation)** is *simulated* from Policy A data,
-  not run directly. See `findings.md` and the "Policy B simulation" section below.
+- **Implementation bank** `tasks/001-*` … `008-*`: i18n row, CRUD, N+1 fix,
+  migration + backfill, refactor to a named pattern, bugfix with reproduction,
+  RBAC route, frontend component. Scored mechanically (tests, lint, query
+  budget, grep guards, diff size).
+- **Review / hard-reasoning bank** `tasks/101-*` … `108-*`: plan review (101),
+  security audit (102), PR code review (103), multi-tenancy memo (104),
+  webhook delivery memo (105), bug with no reproduction (106), transactional
+  refactor (107), query budget (108). 101–103 are **findings tasks**: the
+  subagent writes `findings.json` and is scored against a committed answer key
+  of seeded defects. 104–107 are scored by a rubric judge. 108 mechanically.
+- **Variants** share a task's fixtures through the `fixtures` key: `-notax`
+  (v5 P3) drops the defect-class list from the prompt; later variants (vague
+  prompts, new defect sets) follow the same mechanism.
+
+Every task is frozen JSON with its evaluator configuration; `validate-tasks`
+checks the bank before a campaign. The subagent works in an isolated export
+of `mock-project/` (a PHP 8.4 / Slim ticket system) with its own git history,
+so committed answer keys are not reachable through the object database.
+
+## Tiers, lineups, N
+
+Four tiers: Haiku, Sonnet, Opus, Fable. Model ids are pinned per campaign
+(`pinned_models` in the campaign config, verified before the first dispatch,
+drift detected and halted on). Each round is a lineup:
+
+| round | date | lineup | banks | N per cell |
+|---|---|---|---|---|
+| v1 | 2026-04 | haiku-4-5 / sonnet-4-6 / opus-4-7 | 001–008 | 3 |
+| v2.1 | 2026-07 | haiku-4-5 / sonnet-5 / opus-4-8 / fable-5 | 001–008 | 5 |
+| Phase 2 | 2026-07 | same | 101–108 | 5 |
+| v3 | 2026-07 | opus-5 (+ haiku-4-5 drift control) | 101/102/103/108 | 5 |
+| v4 | 2026-10 | haiku-5-5 / sonnet-5-5 / opus-5-5 / fable-5-1 (+ haiku-4-5 control) | 101/102/103/108 | 5 |
+| v5 | 2026-10/11 | the v4 lineup | effort grid, variants, regression, canary, new tasks | 5 (regression 2, canary 1) |
+
+N is per round and per campaign; the report prints the actual N of every cell.
+From v4 the **effort** parameter is pinned per tier and logged per run; v5 P4
+completes the effort grid so tiers are compared within tier across effort as
+well as across tiers at matched effort. Haiku 5.5 is the drift anchor from v5
+(a same-id control re-run in each new round); the Haiku 4.5 control is retired.
+
+## Dispatch and iteration
+
+One run = one (task, tier, replicate). The runner (`runner/bin/cli`) dispatches
+through the Claude Code CLI with the pinned model id and effort, evaluates,
+and on failure re-dispatches the **same** tier with the evaluator's failure
+report appended: **evaluator-assisted retry**. `max_iterations_per_run` was 3
+through v4 and is 2 from v5 (P0): three same-tier attempts were measured to be
+coin-flips that consume the budget. Two numbers are recorded per run:
+
+- `outcome` — passed if any iteration passed (the pipeline-compat view);
+- `passed_first_iteration` — the headline from v5: did the tier solve it
+  unaided. Pre-v5 rows derive it from the first iteration's evaluator outcome.
+
+Campaigns are launched by the operator from their own terminal
+(`runner/bin/campaign`, `docs/runbook.md`), never from an assistant session.
+An assistant session prepares configs and reads aggregate rows.
 
 ## Metrics
 
-Recorded in `results/results.jsonl` (one JSONL row per run):
+Per run, one JSONL row (append-only, one file per campaign, listed in
+`results/campaigns.json`):
 
-- **Primary:** `wall_clock_subagent_s` — wall-clock seconds the subagent was
-  working, excluding PM-side orchestration.
-- **Secondary:** `tokens_subagent_in + tokens_subagent_out` — total subagent
-  tokens (input + output), excluding PM overhead.
-- **Outcome:** `passed` or `failed`, as determined by the evaluator's check
-  suite for the task.
+- **Primary:** `outcome`, `passed_first_iteration`, and **cost in dollars**
+  (`iterations[].cost_usd`, list price, summed over the run's iterations; the
+  judge's cost is recorded separately in `metrics.judge_cost_usd`). Dollars,
+  not tokens: the 5.5 tokenizer emits ~30 % more tokens than 4.5 for the same
+  work, so tokens do not compare across generations.
+- **Secondary:** `wall_clock_subagent_s`, `tokens_subagent_in/out`,
+  `iterations_used`.
+- **Disposition:** `dispatch_disposition` = `completed`, `model_rerouted` (the
+  platform served a different model id; excluded from every rate and counted),
+  `error`, `refused_in_band`. Rerouted runs are never counted as passes.
+- `tokens_pm_overhead` is still written (always 0) for schema stability; it is
+  not used.
 
-PM-side overhead (`tokens_pm_overhead`) is recorded separately and reported but
-not used in tier comparisons, because it is structurally per-task and not
-per-tier.
+### Findings tasks (101–103)
 
-## Evaluator checks
+The subagent's `findings.json` (file, line, defect class, explanation; capped
+at `findings_cap` = 40 from v5) is scored in two stages:
 
-Seven check types, implemented in `runner/src/Evaluator/Check/`:
+1. **Mechanical matcher**: a finding matches a seeded defect when file, line
+   (or span) and class agree (`class_match: false` for the `-notax` variants,
+   where no class list is given). Gives `recall`, `true_positives`,
+   `duplicates`, `missed_defect_ids`, `precision_mechanical`.
+2. **Judge** (`judge_model`, Opus 4.8): every unmatched finding is classified
+   `matches_seeded:<id>` (seeded defect observed from another line or file;
+   credited in `recall_judge_credited`, not in mechanical recall), `real_unseeded`
+   (genuine, not in the key), or `hallucination`. `precision_adjusted` =
+   (mechanical matches + judge-credited + real unseeded) / scored findings.
+   The judge prompt is versioned (`metrics.judge_prompt_version`); stored
+   finding lists allow re-judging without re-running the subagent
+   (`runner/bin/rejudge`).
 
-1. **`phpunit`** — run a subset of the mock-project's PHPUnit suite and assert
-   all tests pass.
-2. **`query_count`** — hit a route via the query-count probe; assert total
-   MariaDB queries are at or below a task-specified limit.
-3. **`smoke_no_regressions`** — run the full mock-project smoke suite; assert
-   no tests that were previously passing are now failing.
-4. **`lint`** — PHPStan level 6 on mock-project code.
-5. **`file_exists`** — assert a list of files/paths exist.
-6. **`grep_not_present`** — assert a regex does not match in a set of paths.
-7. **`diff_size_limit`** — assert the diff from a base ref is under N changed
-   lines.
+The pass gate is `recall ≥ recall_min` (0.5, frozen) and
+`precision_adjusted ≥ precision_min` (0.6). The report also prints pass at
+recall ≥ 0.8 and ≥ 0.9, the recall distribution, and the detection matrix
+(which seeded defect each tier missed), because at the 0.5 gate the 5.5 lineup
+is at ceiling and only the distribution still separates tiers.
 
-A run's `outcome` is `passed` iff all configured checks pass.
+**Judge calibration** (P8): after a findings campaign, a stratified blind
+sample of judge verdicts is re-read (`runner/bin/judge-calibration`); agreement
+below 70 % on `real_unseeded` withdraws the precision claims until the prompt
+is fixed and the rows re-judged. The reader so far is a model with tool
+access, not a human; this is stated wherever a precision number is quoted.
 
-## Policy B simulation (bootstrap)
+### Rubric tasks (104–107)
 
-Policy B is *cheapest-first tier escalation*:
+An Opus judge scores the memo or patch against a per-task rubric
+(`metrics.rubric_total`), pass at a frozen threshold.
 
-> Start at haiku. If the evaluator says "failed," retry at sonnet. If that
-> fails, retry at opus. If that fails too, record "max_tier_failed" for the task.
+## Report
 
-We did not run Policy B directly — that would cost another ~72 dispatches.
-Instead we simulate it from the observed Policy A data using a **seeded
-bootstrap Monte Carlo** (see `runner/src/Analysis/BootstrapSimulator.php`):
-
-```
-for 1000 iterations (seeded with plan_seed=42):
-  for each of the 8 tasks:
-    for tier in [haiku, sonnet, opus]:
-      sample one of the 3 recorded runs for (task, tier) with replacement
-      add that run's tokens and wall-clock time to the task total
-      if outcome == passed: continue to next task
-    if no tier passed: count this task as max_tier_failed
-```
-
-Over 1000 iterations, we get a distribution of totals (tokens and wall-clock
-seconds). We report the mean and the 2.5th / 97.5th percentiles as a 95%
-confidence interval.
-
-**Assumption:** the 3 observed runs per cell are representative of the
-underlying distribution. With N=3 this assumption is fragile. See `limitations.md`.
+`runner/bin/cli report-campaigns` reads `results/campaigns.json` and writes one
+markdown fragment per campaign to `docs/generated/` from the result rows (and
+any re-judge files the manifest lists). Variable N and rerouted cells are
+reported as they are. The public documents quote these fragments; hand
+aggregation is no longer part of the procedure.
 
 ## Reproducibility
 
-The entire pipeline is deterministic end-to-end:
+- Campaign config, state and results files are committed per campaign;
+  the manifest ties them together with the pinned ids and effort.
+- Task bank, fixtures, answer keys and the mock project are frozen commits;
+  the export ref is named in each task.
+- Run order is a seeded shuffle (`plan_seed`); judge calls are recorded with
+  model, prompt version and cost.
+- Not reproducible by construction: the platform's safeguard routing and any
+  server-side model change; both are detected (reroute, drift halt) and
+  logged, not controlled.
 
-- `plan_seed=42` drives both the run-order shuffle and the bootstrap sampling.
-- PHP dependencies are pinned via `composer.lock`.
-- The mock project is a frozen git commit; the evaluator reads a frozen task bank.
-- MariaDB runs in Docker (10.11) with a fixed init script.
-- `findings.md` is regenerated by `runner/bin/cli report` and committed; any
-  reviewer can diff their regenerated copy against the committed file.
+## What is not measured
 
-Anything non-reproducible (e.g. server-side model tuning) is documented in
-`limitations.md`.
+Adversarial prompts, multi-session work, cross-repo work, more than one
+execution environment, and human review of the judge. See
+`docs/limitations.md` for the dated deviation log.
+
+---
+
+## Appendix — the v1 design (2026-04, historical)
+
+8 implementation tasks × 3 tiers × N = 3 = 72 runs on haiku-4-5 /
+sonnet-4-6 / opus-4-7. Primary metric was `wall_clock_subagent_s`, secondary
+total subagent tokens. **Policy A** (same-tier retry, up to 3 iterations) was
+run; **Policy B** (cheapest-first escalation haiku → sonnet → opus) was
+*simulated* from the Policy A rows by a seeded bootstrap (1 000 draws,
+`runner/src/Analysis/BootstrapSimulator.php`), reporting mean and 2.5/97.5
+percentiles. That report (`runner/bin/cli report`) is kept for the archived
+v1 and v2.1 data (`docs/archive/`); it hard-requires a full N and predates the
+reroute disposition, which is why the campaign report above replaced it.
