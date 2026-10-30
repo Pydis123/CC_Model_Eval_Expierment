@@ -192,6 +192,46 @@ final class RunCoordinatorTest extends TestCase
         $this->assertStringContainsString('Previous attempt failed', $outcome->iterations[1]->promptUsed);
     }
 
+    public function testEscalationChainDispatchesEachIterationToTheNextModel(): void
+    {
+        $dispatched = [];
+        $cli = new class($dispatched) implements ClaudeCli {
+            /** @param list<array{string, ?string}> $dispatched */
+            public function __construct(private array &$dispatched) {}
+            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ClaudeCliResponse
+            {
+                $this->dispatched[] = [$modelId, $effort];
+                return new ClaudeCliResponse(
+                    isError: false, resultText: 'ok', modelIdReported: $modelId, inputTokens: 1, outputTokens: 1,
+                    durationMs: 1_000, stopReason: 'end_turn', costUsd: 0.01, rateLimit: new RateLimitInfo('allowed', null),
+                    rawStdout: '', rawStderr: '', exitCode: 0,
+                );
+            }
+        };
+        $eval = $this->makeEvaluator($this->failingEval(), $this->passingEval());
+
+        $outcome = $this->makeCoordinator($cli, $eval)->execute(
+            rawPrompt: 'do it',
+            taskDef: ['success_criteria' => []],
+            worktreePath: '/tmp/wt',
+            modelId: 'claude-haiku-5-5',
+            allowedTools: [],
+            maxIterations: 1,
+            maxWallClockS: 3600,
+            effort: 'medium',
+            chain: [
+                ['model_id' => 'claude-haiku-5-5', 'effort' => 'medium'],
+                ['model_id' => 'claude-sonnet-5-5', 'effort' => 'high'],
+                ['model_id' => 'claude-opus-5-5', 'effort' => 'medium'],
+            ],
+        );
+
+        $this->assertSame('passed', $outcome->finalOutcome);
+        $this->assertCount(2, $outcome->iterations, 'stops at the first tier that passes');
+        $this->assertSame([['claude-haiku-5-5', 'medium'], ['claude-sonnet-5-5', 'high']], $dispatched);
+        $this->assertSame('claude-sonnet-5-5', $outcome->iterations[1]->modelIdReported);
+    }
+
     public function testAllThreeIterationsFailReturnsFailed(): void
     {
         $cli = $this->makeClaudeCli([$this->stubResponse(), $this->stubResponse(), $this->stubResponse()]);

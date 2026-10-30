@@ -1,0 +1,39 @@
+{
+    "schema_version": 1,
+    "experiment_name": "llm-dispatch-v5-escalate",
+    "plan_seed": 42,
+    "n_replicates": 5,
+    "max_iterations_per_run": 3,
+    "max_wall_clock_seconds": 3600,
+    "tiers": [
+        "escalate"
+    ],
+    "escalation_chains": {
+        "escalate": ["haiku55", "sonnet55", "opus55"]
+    },
+    "task_ids": [
+        "002-crud-ticket-tag-vague",
+        "007-batch-close-rbac-vague",
+        "108-query-budget-perf-vague"
+    ],
+    "judge_model": "claude-opus-4-8",
+    "pinned_models": {
+        "haiku55": null,
+        "sonnet55": null,
+        "opus55": null
+    },
+    "policy": "escalate",
+    "db": {
+        "host": "127.0.0.1",
+        "port": 3307,
+        "database": "ticket_system",
+        "user": "ticket_app",
+        "password": "ticket_app_pw"
+    },
+    "comment": "v5 P6 measured escalation (docs/v5-proposal.md): a run on the chain tier 'escalate' dispatches iteration 1 to Haiku 5.5, and only on evaluator failure iteration 2 to Sonnet 5.5 and iteration 3 to Opus 5.5, each with the previous failure summary. Measured on the three P7 vague variants, where the test suite is the failure signal (review tasks have none; the ensemble is the alternative there, scored offline with runner/bin/ensemble-score on the v5-effort Haiku findings). Rows carry model_tier=escalate, escalation_chain, and the per-iteration model_id_reported, so the chain's cost and stopping tier are read from iterations[]. 3 x 1 x 5 = 15 chains, about $6 list including escalated steps. Pin the members: --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5 (the chain tier itself is never pinned). Compare with v5-vague (same tasks, same effort pins, plain tiers, 2 same-tier iterations). PREDICTION (2026-10-30, before any run): the chain stops at Haiku in 11-12 of 15 (all 002/007 runs and 1-2 of the 108 runs), at Sonnet in 2-3 and never reaches Opus; chain cost per task stays under 40 percent of one Opus run on average; chain pass is 15/15. Rule change if the chain's cost per passed task is below the cheapest single tier that passes 5/5 on the same task: the global guidance states the escalation chain as the default dispatch for implementation work with a test signal, with the measured expected cost.",
+    "effort": {
+        "haiku55": "medium",
+        "sonnet55": "high",
+        "opus55": "medium"
+    }
+}

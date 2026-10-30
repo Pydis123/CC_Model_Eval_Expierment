@@ -36,7 +36,10 @@ PIN_STATUS=$(php -r '
   $configPath = getenv("LLM_DISPATCH_CONFIG_PATH") ?: "experiment_config.json";
   $s = json_decode(@file_get_contents($statePath), true);
   $c = json_decode(@file_get_contents($configPath), true);
-  $tiers = $c["tiers"] ?? [];
+  $chains = $c["escalation_chains"] ?? [];
+  $tiers = [];
+  foreach (($c["tiers"] ?? []) as $tier) { foreach (($chains[$tier] ?? [$tier]) as $t) { $tiers[$t] = true; } }
+  $tiers = array_keys($tiers);  // chain tiers are never pinned; their members are
   if ($tiers === []) { echo "no-tiers-in-config"; exit; }
   foreach ($tiers as $tier) {
     $id = $s["pinned_models"][$tier] ?? "";

@@ -24,6 +24,9 @@ final class TaskBankTest extends TestCase
         'architecture_decision',
         'bugfix_no_repro',
         'impl_hard',
+        'red_flag',
+        'convention',
+        'vertical_feature',
     ];
 
     private const KNOWN_CHECK_TYPES = [
@@ -33,6 +36,7 @@ final class TaskBankTest extends TestCase
         'lint',
         'file_exists',
         'grep_not_present',
+        'grep_present',
         'diff_size_limit',
         'findings_score',
         'rubric_score',

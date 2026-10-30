@@ -27,6 +27,9 @@ final class RunCoordinator
     /**
      * @param array{success_criteria: list<array<string, mixed>>} $taskDef
      * @param list<string> $allowedTools
+     * @param ?list<array{model_id: string, effort: ?string}> $chain escalation chain: iteration i runs on
+     *        chain[i-1] instead of $modelId/$effort, and the iteration count is the chain length
+     *        (cheapest-first escalation on evaluator failure, v5 P6)
      */
     public function execute(
         string $rawPrompt,
@@ -37,17 +40,23 @@ final class RunCoordinator
         int $maxIterations,
         int $maxWallClockS,
         ?string $effort = null,
+        ?array $chain = null,
     ): RunOutcome {
         $iterations = [];
         $priorFailed = null;
         $elapsedS = 0;
 
         $subagentCwd = $worktreePath . '/mock-project';
+        if ($chain !== null && $chain !== []) {
+            $maxIterations = count($chain);
+        }
 
         for ($i = 1; $i <= $maxIterations; $i++) {
             $prompt = $this->envelopeBuilder->build($rawPrompt, $priorFailed);
+            $iterationModelId = $chain[$i - 1]['model_id'] ?? $modelId;
+            $iterationEffort = $chain === null ? $effort : ($chain[$i - 1]['effort'] ?? null);
 
-            [$response, $rateLimitIterations] = $this->dispatchWithRateLimitRetries($prompt, $modelId, $subagentCwd, $allowedTools, $effort);
+            [$response, $rateLimitIterations] = $this->dispatchWithRateLimitRetries($prompt, $iterationModelId, $subagentCwd, $allowedTools, $iterationEffort);
 
             if ($response === null) {
                 $iterations[] = new IterationOutcome(

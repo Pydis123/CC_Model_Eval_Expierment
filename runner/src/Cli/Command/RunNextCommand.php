@@ -42,6 +42,8 @@ final class RunNextCommand implements CommandInterface
         private readonly ?ContaminationDetector $contaminationDetector = null,
         private readonly string $contaminatedDir = '',
         private readonly array $effortByTier = [],
+        /** @var array<string, list<string>> chain tier => member tiers (Config::$escalationChains) */
+        private readonly array $escalationChains = [],
     ) {}
 
     public function run(array $args): int
@@ -55,13 +57,30 @@ final class RunNextCommand implements CommandInterface
         }
 
         $state = $this->stateManager->load();
-        $modelId = $state->pinnedModels[$claimed->modelTier] ?? null;
-        if ($modelId === null) {
-            fwrite(STDERR, "No pinned model for tier: {$claimed->modelTier}\n");
-            return 4;
+        $chainTiers = $this->escalationChains[$claimed->modelTier] ?? null;
+        /** @var ?list<array{model_id: string, effort: ?string}> $chain */
+        $chain = null;
+        if ($chainTiers !== null) {
+            // Escalation chain (v5 P6): iteration i runs on member i, cheapest first.
+            $chain = [];
+            foreach ($chainTiers as $member) {
+                $memberId = $state->pinnedModels[$member] ?? null;
+                if ($memberId === null) {
+                    fwrite(STDERR, "No pinned model for chain member tier: {$member} (chain {$claimed->modelTier})\n");
+                    return 4;
+                }
+                $chain[] = ['model_id' => $memberId, 'effort' => $this->effortByTier[$member] ?? null];
+            }
+            $modelId = implode('>', array_column($chain, 'model_id'));
+            $effort = implode('>', array_map(static fn(array $c): string => $c['effort'] ?? 'default', $chain));
+        } else {
+            $modelId = $state->pinnedModels[$claimed->modelTier] ?? null;
+            if ($modelId === null) {
+                fwrite(STDERR, "No pinned model for tier: {$claimed->modelTier}\n");
+                return 4;
+            }
+            $effort = $this->effortByTier[$claimed->modelTier] ?? null;
         }
-
-        $effort = $this->effortByTier[$claimed->modelTier] ?? null;
 
         $task = $this->taskPromptLoader->load($claimed->taskId);
 
@@ -86,17 +105,21 @@ final class RunNextCommand implements CommandInterface
             allowedTools: $this->allowedTools,
             maxIterations: $task->maxIterations,
             maxWallClockS: $task->maxWallClockS,
-            effort: $effort,
+            effort: $chain === null ? $effort : null,
+            chain: $chain,
         );
 
         $runEndIso = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d\TH:i:s\Z');
 
         $contamination = $this->scanContamination($outcome);
-        $disposition = $this->classifyDisposition($modelId, $outcome, $contamination);
+        $expectedPerIteration = $chain === null ? null : array_column($chain, 'model_id');
+        $disposition = $this->classifyDisposition($modelId, $outcome, $contamination, $expectedPerIteration);
 
-        $this->resultsLogger->append(
-            $this->buildRow($claimed, $outcome, $modelId, $effort, $runStartIso, $runEndIso, $contamination, $disposition),
-        );
+        $row = $this->buildRow($claimed, $outcome, $modelId, $effort, $runStartIso, $runEndIso, $contamination, $disposition);
+        if ($chainTiers !== null) {
+            $row['escalation_chain'] = $chainTiers;
+        }
+        $this->resultsLogger->append($row);
 
         if ($disposition === DispatchDisposition::CONTAMINATED) {
             $this->persistContaminatedTranscript($claimed->runId, $outcome);
@@ -200,13 +223,17 @@ final class RunNextCommand implements CommandInterface
     /**
      * @param array{contaminated: bool, matches: list<string>, evidence: list<string>} $contamination
      */
-    private function classifyDisposition(string $modelId, RunOutcome $outcome, array $contamination): string
+    /**
+     * @param array{contaminated: bool, matches: list<string>, evidence: list<string>} $contamination
+     * @param ?list<string> $expectedPerIteration escalation chain: expected model id per iteration
+     */
+    private function classifyDisposition(string $modelId, RunOutcome $outcome, array $contamination, ?array $expectedPerIteration = null): string
     {
         if ($contamination['contaminated']) {
             return DispatchDisposition::CONTAMINATED;
         }
 
-        $disposition = DispatchDisposition::classify($modelId, $outcome);
+        $disposition = DispatchDisposition::classify($modelId, $outcome, $expectedPerIteration);
         if ($disposition !== DispatchDisposition::COMPLETED || !$this->artifactMissing($outcome)) {
             return $disposition;
         }

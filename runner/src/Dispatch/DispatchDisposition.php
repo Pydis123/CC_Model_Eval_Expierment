@@ -20,14 +20,19 @@ final class DispatchDisposition
         "/\bcannot\s+assist\s+with\s+(?:this|that)\b/i",
     ];
 
-    public static function classify(string $expectedModelId, RunOutcome $outcome): string
+    /**
+     * @param ?list<string> $expectedPerIteration for an escalation chain: the model expected at each
+     *        iteration index (0-based); null means every iteration expects $expectedModelId
+     */
+    public static function classify(string $expectedModelId, RunOutcome $outcome, ?array $expectedPerIteration = null): string
     {
         if ($outcome->finalOutcome === 'error') {
             return self::ERROR;
         }
 
-        foreach ($outcome->iterations as $it) {
-            if ($it->modelIdReported !== '' && $it->modelIdReported !== $expectedModelId) {
+        foreach ($outcome->iterations as $i => $it) {
+            $expected = $expectedPerIteration[$i] ?? $expectedModelId;
+            if ($it->modelIdReported !== '' && $it->modelIdReported !== $expected) {
                 return self::REROUTED;
             }
         }

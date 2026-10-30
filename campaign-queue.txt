@@ -15,3 +15,6 @@ v5-vague       --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=
 v5-redflag     --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5
 v5-convention  --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5
 v5-vertical    --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5
+
+# v5 P6 measured escalation chain haiku55>sonnet55>opus55 on the vague variants (15 chains, ~$6). Added 2026-10-30.
+v5-escalate    --haiku55=claude-haiku-5-5 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5

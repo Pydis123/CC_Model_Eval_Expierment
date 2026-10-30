@@ -1,0 +1,241 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Score the union of k runs' findings with the normal evaluator (v5 P6).
+ *
+ *   LLM_DISPATCH_CONFIG_PATH=experiment_config-<name>.json \
+ *   runner/bin/ensemble-score --results=<file>[,<file>] --task=<task id> --tier=<tier> --k=3 \
+ *                             --out=<file.jsonl> [--max-combos=3] [--seed=42] [--window=15] [--dry-run] [--keep]
+ *
+ * Takes the stored finding lists (metrics.findings) of the task's runs on that
+ * tier, forms k-subsets (all of them up to --max-combos, chosen with a seeded
+ * shuffle), merges each subset by (file, ±window lines), writes the merged list
+ * as the run's findings.json in a fresh export, and runs findings_score with the
+ * judge from the config. So union recall AND union precision are measured, not
+ * simulated. One row per subset is appended to --out:
+ *
+ *   task_id, model_tier, k, run_ids, merged_findings, findings_per_run (list),
+ *   passed, metrics (full findings_score metrics), cost_usd_runs (sum of the k
+ *   runs' subagent cost), judge_model, judge_prompt_version, scored_at
+ *
+ * Operator-run: every unmatched merged finding is one judge call. Reads
+ * aggregate rows only; never opens prompts or ground truth.
+ */
+
+require __DIR__ . '/../vendor/autoload.php';
+
+use LlmDispatch\Runner\Config;
+use LlmDispatch\Runner\Dispatch\ClaudeCliResponseParser;
+use LlmDispatch\Runner\Dispatch\ProcessClaudeCli;
+use LlmDispatch\Runner\Evaluator\Check\FindingsScoreCheck;
+use LlmDispatch\Runner\Evaluator\Findings\Finding;
+use LlmDispatch\Runner\Evaluator\Findings\FindingsMatcher;
+use LlmDispatch\Runner\Evaluator\Findings\FindingsMerger;
+use LlmDispatch\Runner\Evaluator\Findings\GroundTruth;
+use LlmDispatch\Runner\Judge\JudgeClient;
+use LlmDispatch\Runner\Support\ProcessExecutor;
+use LlmDispatch\Runner\Support\RepoPath;
+use LlmDispatch\Runner\Worktree\ExportWorktreeManager;
+
+$opts = getopt('', ['results:', 'task:', 'tier:', 'k:', 'out:', 'max-combos::', 'seed::', 'window::', 'dry-run', 'keep']);
+if (!isset($opts['results'], $opts['task'], $opts['tier'], $opts['k'], $opts['out'])) {
+    fwrite(STDERR, "usage: ensemble-score --results=<file>[,<file>] --task=<id> --tier=<tier> --k=N --out=<file.jsonl> [--max-combos=3] [--seed=42] [--window=15] [--dry-run] [--keep]\n");
+    exit(2);
+}
+$dryRun = isset($opts['dry-run']);
+$keep = isset($opts['keep']);
+$k = (int) $opts['k'];
+$maxCombos = (int) ($opts['max-combos'] ?? 3);
+$seed = (int) ($opts['seed'] ?? 42);
+$window = (int) ($opts['window'] ?? 15);
+$taskId = (string) $opts['task'];
+$tier = (string) $opts['tier'];
+
+$repoRoot = dirname(__DIR__, 2);
+$configPath = RepoPath::resolve($repoRoot, (string) getenv('LLM_DISPATCH_CONFIG_PATH')) ?: $repoRoot . '/experiment_config.json';
+$config = Config::fromFile($configPath);
+if (!$dryRun && $config->judgeModel === null) {
+    fwrite(STDERR, "config {$configPath} has no judge_model\n");
+    exit(2);
+}
+
+$task = json_decode((string) file_get_contents($repoRoot . '/tasks/' . $taskId . '.json'), true, 512, JSON_THROW_ON_ERROR);
+$criterion = null;
+foreach ($task['success_criteria'] ?? [] as $c) {
+    if (($c['type'] ?? '') === 'findings_score') {
+        $criterion = $c;
+    }
+}
+if ($criterion === null || !isset($task['export_ref'])) {
+    fwrite(STDERR, "task {$taskId} has no findings_score criterion or export_ref\n");
+    exit(2);
+}
+
+// Collect the tier's runs with stored finding lists.
+$runs = [];
+foreach (explode(',', (string) $opts['results']) as $sourceFile) {
+    foreach (file(RepoPath::resolve($repoRoot, $sourceFile), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+        $row = json_decode($line, true);
+        if (!is_array($row) || ($row['task_id'] ?? '') !== $taskId || ($row['model_tier'] ?? '') !== $tier) {
+            continue;
+        }
+        if (($row['dispatch_disposition'] ?? 'completed') !== 'completed' || !is_array($row['metrics']['findings'] ?? null)) {
+            continue;
+        }
+        $cost = 0.0;
+        foreach ($row['iterations'] ?? [] as $it) {
+            $cost += (float) ($it['cost_usd'] ?? 0);
+        }
+        $runs[] = [
+            'run_id' => (string) $row['run_id'],
+            'cost' => $cost,
+            'findings' => array_map(static fn(array $f): array => [
+                'file' => $f['file'], 'line' => $f['line'], 'defect_class' => $f['defect_class'],
+                'explanation' => (string) ($f['explanation'] ?? ''),
+            ], $row['metrics']['findings']),
+        ];
+    }
+}
+if (count($runs) < $k) {
+    fwrite(STDERR, sprintf("only %d scored runs of %s on %s; need at least k=%d\n", count($runs), $taskId, $tier, $k));
+    exit(1);
+}
+
+/** @return list<list<int>> */
+function combinations(array $items, int $k): array
+{
+    if ($k === 0) {
+        return [[]];
+    }
+    $out = [];
+    $n = count($items);
+    for ($i = 0; $i <= $n - $k; $i++) {
+        foreach (combinations(array_slice($items, $i + 1), $k - 1) as $rest) {
+            $out[] = array_merge([$items[$i]], $rest);
+        }
+    }
+    return $out;
+}
+
+$combos = combinations(range(0, count($runs) - 1), $k);
+mt_srand($seed);
+for ($i = count($combos) - 1; $i > 0; $i--) {
+    $j = mt_rand(0, $i);
+    [$combos[$i], $combos[$j]] = [$combos[$j], $combos[$i]];
+}
+$combos = array_slice($combos, 0, $maxCombos);
+
+$outPath = RepoPath::resolve($repoRoot, (string) $opts['out']);
+$done = [];
+if (is_file($outPath)) {
+    foreach (file($outPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+        $r = json_decode($line, true);
+        if (is_array($r) && isset($r['run_ids'])) {
+            $done[implode('+', $r['run_ids'])] = true;
+        }
+    }
+}
+
+$tmpBase = $repoRoot . '/results/rejudge-tmp';
+$executor = new ProcessExecutor();
+$manager = new ExportWorktreeManager($executor, $repoRoot, $tmpBase, $tmpBase . '/failed', $repoRoot . '/tasks/fixtures');
+$judge = null;
+if (!$dryRun) {
+    $claudeBinary = getenv('HOME') . '/.local/bin/claude';
+    if (!is_file($claudeBinary)) {
+        $resolved = trim((string) shell_exec('command -v claude 2>/dev/null'));
+        $claudeBinary = $resolved !== '' ? $resolved : 'claude';
+    }
+    $judge = new JudgeClient(new ProcessClaudeCli($executor, new ClaudeCliResponseParser(), $claudeBinary), (string) $config->judgeModel, sys_get_temp_dir());
+}
+
+$merger = new FindingsMerger($window);
+$gtPath = $repoRoot . '/tasks/ground-truth/' . (string) $criterion['ground_truth'];
+$classMatch = (bool) ($criterion['class_match'] ?? true);
+$artifact = (string) ($criterion['artifact'] ?? 'findings.json');
+$judgeCalls = 0;
+$judgeCost = 0.0;
+$scored = 0;
+
+foreach ($combos as $combo) {
+    $runIds = array_map(static fn(int $i): string => $runs[$i]['run_id'], $combo);
+    sort($runIds);
+    $key = implode('+', $runIds);
+    if (isset($done[$key])) {
+        continue;
+    }
+    $merged = $merger->merge(array_map(static fn(int $i): array => $runs[$i]['findings'], $combo));
+    $forArtifact = array_map(static fn(array $f): array => [
+        'file' => $f['file'], 'line' => $f['line'], 'defect_class' => $f['defect_class'], 'explanation' => $f['explanation'],
+    ], $merged);
+    $runCost = array_sum(array_map(static fn(int $i): float => $runs[$i]['cost'], $combo));
+    $perRun = array_map(static fn(int $i): int => count($runs[$i]['findings']), $combo);
+
+    $ensembleId = 'ens-' . substr(sha1($key), 0, 12);
+    $wt = $manager->prepareExportSources($ensembleId, (string) $task['export_ref'], (string) ($task['fixtures'] ?? $taskId));
+    file_put_contents($wt . '/mock-project/' . $artifact, json_encode(['findings' => $forArtifact], JSON_UNESCAPED_SLASHES) . "\n");
+
+    if ($dryRun) {
+        $outcome = (new FindingsMatcher($classMatch))->match(
+            array_map(static fn(array $f): Finding => Finding::fromArray($f), $forArtifact),
+            GroundTruth::fromFile($gtPath),
+        );
+        $judgeCalls += count($outcome->unmatched);
+        printf("%s k=%d runs=%s per-run=%s merged=%d unmatched=%d (judge calls) cost=$%.2f\n",
+            $taskId, $k, $key, implode('/', $perRun), count($merged), count($outcome->unmatched), $runCost);
+        if (!$keep) {
+            $manager->cleanup($ensembleId, $wt, true);
+        }
+        $scored++;
+        continue;
+    }
+
+    $check = new FindingsScoreCheck(
+        $gtPath, $artifact, (float) $criterion['recall_min'], (float) $criterion['precision_min'],
+        max((int) ($criterion['findings_cap'] ?? 25), count($forArtifact)), $judge, $classMatch,
+    );
+    $result = $check->run($wt);
+    $metrics = $result->details['metrics'] ?? null;
+    if (!is_array($metrics)) {
+        fwrite(STDERR, "{$key}: no metrics (" . json_encode($result->details) . ")\n");
+        if (!$keep) {
+            $manager->cleanup($ensembleId, $wt, true);
+        }
+        continue;
+    }
+    $row = [
+        'task_id' => $taskId, 'model_tier' => $tier, 'k' => $k, 'run_ids' => $runIds,
+        'merged_findings' => count($merged), 'findings_per_run' => $perRun, 'line_window' => $window,
+        'passed' => $result->passed, 'metrics' => $metrics, 'cost_usd_runs' => $runCost,
+        'judge_model' => $config->judgeModel, 'judge_prompt_version' => FindingsScoreCheck::PROMPT_VERSION,
+        'scored_at' => gmdate('Y-m-d\TH:i:s\Z'),
+    ];
+    if (isset($result->details['judge_errors'])) {
+        $row['judge_errors'] = $result->details['judge_errors'];
+    }
+    file_put_contents($outPath, json_encode($row, JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX);
+    $judgeCost += (float) ($metrics['judge_cost_usd'] ?? 0);
+    printf("%s k=%d runs=%s merged=%d recall %.2f (credited %.2f) prec_mech %.2f prec_adj %.2f halluc %d pass %s runs $%.2f judge $%.2f\n",
+        $taskId, $k, $key, count($merged), (float) $metrics['recall'], (float) ($metrics['recall_judge_credited'] ?? $metrics['recall']),
+        (float) $metrics['precision_mechanical'], (float) $metrics['precision_adjusted'], (int) $metrics['hallucinations'],
+        $result->passed ? 'pass' : 'FAIL', $runCost, (float) ($metrics['judge_cost_usd'] ?? 0));
+    if (!$keep) {
+        $manager->cleanup($ensembleId, $wt, true);
+    }
+    $scored++;
+}
+
+if (!$keep) {
+    foreach (glob($tmpBase . '/llm-disp-*') ?: [] as $leftover) {
+        $executor->exec($repoRoot, ['rm', '-rf', $leftover]);
+    }
+}
+
+if ($dryRun) {
+    printf("dry run: %d subsets, about %d judge calls.\n", $scored, $judgeCalls);
+} else {
+    printf("scored %d subsets -> %s; judge spend $%.2f\n", $scored, $outPath, $judgeCost);
+}

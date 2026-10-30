@@ -12,6 +12,8 @@ final class Config
      * @param array<string, string|null> $pinnedModels
      * @param array<string, mixed> $db
      * @param array<string, string> $effort tier => --effort level; tiers left out run at the CLI default
+     * @param array<string, list<string>> $escalationChains chain tier => member tiers, cheapest first; a run
+     *        on a chain tier dispatches iteration i to member i and stops at the first pass (v5 P6)
      */
     public function __construct(
         public readonly int $schemaVersion,
@@ -27,7 +29,30 @@ final class Config
         public readonly array $db,
         public readonly ?string $judgeModel = null,
         public readonly array $effort = [],
+        public readonly array $escalationChains = [],
     ) {}
+
+    public function isChainTier(string $tier): bool
+    {
+        return isset($this->escalationChains[$tier]);
+    }
+
+    /**
+     * Tiers that need a pinned model id: every plain tier plus every chain member;
+     * the chain tiers themselves are never pinned.
+     *
+     * @return list<string>
+     */
+    public function pinTiers(): array
+    {
+        $tiers = [];
+        foreach ($this->tiers as $tier) {
+            foreach ($this->isChainTier($tier) ? $this->escalationChains[$tier] : [$tier] as $t) {
+                $tiers[$t] = true;
+            }
+        }
+        return array_keys($tiers);
+    }
 
     public static function fromFile(string $path): self
     {
@@ -57,6 +82,10 @@ final class Config
             db: (array) $data['db'],
             judgeModel: isset($data['judge_model']) ? (string) $data['judge_model'] : null,
             effort: (array) ($data['effort'] ?? []),
+            escalationChains: array_map(
+                static fn(array $members): array => array_values(array_map('strval', $members)),
+                (array) ($data['escalation_chains'] ?? []),
+            ),
         );
     }
 }
