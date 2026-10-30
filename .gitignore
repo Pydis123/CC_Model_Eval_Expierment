@@ -83,3 +83,4 @@ scratchpad-*.php
 
 # runtime pointer written by runner/bin/campaign
 results/current-campaign.env
+/results/rejudge-tmp/

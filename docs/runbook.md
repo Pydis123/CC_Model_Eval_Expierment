@@ -75,6 +75,28 @@ under `second-judge/<task>/<run_id>/` into its `mock-project/`, and run
 the second judge. Agreement below 70 % on `real_unseeded` withdraws the
 precision claims for that campaign until the triage prompt is fixed.
 
+## Re-judging stored findings after a judge-prompt change
+
+When the judge prompt changes (`FindingsScoreCheck::PROMPT_VERSION`), the
+judge-dependent metrics of already-scored rows are recomputed from the
+stored finding lists, without re-running any subagent:
+
+```bash
+LLM_DISPATCH_CONFIG_PATH=experiment_config-v5-effort.json \
+  runner/bin/rejudge --results=results/results-v5-effort.jsonl,results/results-v5-notax.jsonl \
+                     --out=results/rejudge-v5-prompt2.jsonl --dry-run     # export + match only, counts judge calls
+LLM_DISPATCH_CONFIG_PATH=experiment_config-v5-effort.json \
+  runner/bin/rejudge --results=results/results-v5-effort.jsonl,results/results-v5-notax.jsonl \
+                     --out=results/rejudge-v5-prompt2.jsonl               # the real pass; resumable
+```
+
+Operator terminal: every unmatched finding is one judge dispatch (v5 effort +
+notax: ~470 calls, ~$0.08 each with prompt v1, somewhat more with v2's extra
+files). The source results files are never modified; the output row carries
+`metrics_original` next to the new `metrics`, plus `judge_prompt_version`.
+Then run `judge-calibration` on the re-judged file and repeat the blind
+reading before any precision number is published.
+
 ## Never
 
 - Launch `run-all`, the probe, or any dispatch from an assistant session.

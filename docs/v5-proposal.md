@@ -636,6 +636,15 @@ documented as calibrated and the "no hallucinated findings" sentence can stand.
 **Note:** re-triage reads stored subagent output for 102; keep that session on
 Opus 4.8 / Sonnet 5.5, not on a 5.5 Opus session, per the v4 incident log.
 
+**Status 2026-10-30:** done for the 103 half, by a model second reader (the
+maintainer cannot review code): 12/21 agreement (57 %), rule triggered.
+The hypothesis was wrong in direction — the judge over-calls *hallucination*,
+not `real_unseeded`, because it saw only the finding's file. Prompt v2 and
+`runner/bin/rejudge` are in place (see `docs/limitations.md` 2026-10-30 and
+`results/calibration-v5-effort/review-103-second-reader.md`); the (b) second
+judge was dropped since it would share the same blind spot. Next: re-judge
+effort + notax, re-sample, re-read.
+
 ### P9 — Regression check of the unmeasured cells on 5.5
 
 **Hypothesis:** 001–008 and 104–107 are still at ceiling on Haiku 5.5 and

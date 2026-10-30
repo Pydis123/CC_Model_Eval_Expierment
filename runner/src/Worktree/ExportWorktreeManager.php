@@ -33,6 +33,22 @@ class ExportWorktreeManager extends WorktreeManager
 
     public function prepareExport(string $runId, string $exportRef, string $taskId): string
     {
+        $path = $this->prepareExportSources($runId, $exportRef, $taskId);
+
+        $this->mustExec($path . '/mock-project', [
+            'composer', 'install', '--no-interaction', '--no-progress', '--prefer-dist',
+        ]);
+
+        return $path;
+    }
+
+    /**
+     * The export without `composer install`: enough for evaluators that only read
+     * source (re-judging stored findings), where installing dependencies per run
+     * would be the dominant cost.
+     */
+    public function prepareExportSources(string $runId, string $exportRef, string $taskId): string
+    {
         $path = $this->resolveWorktreePath($runId);
         if (is_dir($path)) {
             $this->removeRecursive($path);
@@ -67,10 +83,6 @@ class ExportWorktreeManager extends WorktreeManager
                 $this->mustExec($path, ['git', 'branch', 'review-target']);
             }
         }
-
-        $this->mustExec($path . '/mock-project', [
-            'composer', 'install', '--no-interaction', '--no-progress', '--prefer-dist',
-        ]);
 
         return $path;
     }

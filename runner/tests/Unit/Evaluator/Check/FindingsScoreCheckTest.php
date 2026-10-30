@@ -184,7 +184,12 @@ final class FindingsScoreCheckTest extends TestCase
         $this->assertStringNotContainsString('// L261', $prompt);
     }
 
-    public function testTriagePromptListsSeededIdsForTheFindingsFile(): void
+    /**
+     * Judge prompt v2 (2026-10-30 calibration): the judge sees every seeded
+     * defect of the task, with its file, so a finding that observes a seeded
+     * defect from another file can be matched instead of called a hallucination.
+     */
+    public function testTriagePromptListsAllSeededDefectsOfTheTaskWithFiles(): void
     {
         $wt = $this->worktreeWithArtifact((string) json_encode(['findings' => [
             ['file' => 'src/A.php', 'line' => 5, 'defect_class' => 'other', 'explanation' => 'x'],
@@ -192,16 +197,76 @@ final class FindingsScoreCheckTest extends TestCase
         $gtPath = $this->groundTruthFile([
             ['id' => 'd1', 'file' => 'src/A.php', 'defect_class' => 'sqli', 'line' => 100,
                 'span_start' => null, 'span_end' => null, 'detectability_proof' => 'p'],
-            ['id' => 'd2', 'file' => 'src/B.php', 'defect_class' => 'xss', 'line' => 10,
+            ['id' => 'd2', 'file' => 'mock-project/src/B.php', 'defect_class' => 'xss', 'line' => 10,
                 'span_start' => null, 'span_end' => null, 'detectability_proof' => 'p'],
         ]);
+        $fakeCli = $this->fakeCli(['{"verdict": "hallucination"}']);
+        $check = new FindingsScoreCheck($gtPath, 'findings.json', 0.5, 0.6, 25, new JudgeClient($fakeCli, 'j', '/tmp'));
+        $result = $check->run($wt);
+
+        $prompt = $fakeCli->prompts[0];
+        $this->assertStringContainsString('Seeded defects in this task', $prompt);
+        $this->assertStringContainsString('d1 [sqli] src/A.php:100', $prompt);
+        $this->assertStringContainsString('d2 [xss] src/B.php:10', $prompt, 'Defects in other files are listed too');
+        $this->assertStringContainsString('may live in a different file', $prompt);
+        $this->assertSame(2, $result->details['metrics']['judge_prompt_version']);
+    }
+
+    public function testTriagePromptIncludesFilesTheExplanationNames(): void
+    {
+        $wt = $this->emptyWorktree();
+        mkdir($wt . '/mock-project/src/Domain/Repository', 0o777, true);
+        mkdir($wt . '/mock-project/templates/partials', 0o777, true);
+        file_put_contents($wt . '/mock-project/src/A.php', "<?php\n// A-MARKER\n");
+        file_put_contents($wt . '/mock-project/src/Domain/Repository/TicketActivityRepository.php', "<?php\n// REPO-MARKER\n");
+        file_put_contents($wt . '/mock-project/templates/partials/_nav.twig', "{# NAV-MARKER #}\n");
+        file_put_contents($wt . '/mock-project/findings.json', (string) json_encode(['findings' => [
+            ['file' => 'src/A.php', 'line' => 2, 'defect_class' => 'other',
+                'explanation' => 'Calls TicketActivityRepository::log() with swapped args; the form in templates/partials/_nav.twig breaks.'],
+        ]]));
+        $gtPath = $this->groundTruthFile([['id' => 'd1', 'file' => 'src/B.php',
+            'defect_class' => 'sqli', 'line' => 50, 'span_start' => null, 'span_end' => null,
+            'detectability_proof' => 'p']]);
+
         $fakeCli = $this->fakeCli(['{"verdict": "hallucination"}']);
         $check = new FindingsScoreCheck($gtPath, 'findings.json', 0.5, 0.6, 25, new JudgeClient($fakeCli, 'j', '/tmp'));
         $check->run($wt);
 
         $prompt = $fakeCli->prompts[0];
-        $this->assertStringContainsString('d1 [sqli] line 100', $prompt);
-        $this->assertStringNotContainsString('d2', $prompt, 'Only the finding\'s own file is listed');
+        $this->assertStringContainsString('// A-MARKER', $prompt);
+        $this->assertStringContainsString('// REPO-MARKER', $prompt, 'Class named with :: is resolved to its file');
+        $this->assertStringContainsString('NAV-MARKER', $prompt, 'Explicit relative path is included');
+        $this->assertStringContainsString('Also shown because the finding names it', $prompt);
+    }
+
+    public function testTriagePromptCapsExtraFilesAtThreeAndSkipsLongOnes(): void
+    {
+        $wt = $this->emptyWorktree();
+        mkdir($wt . '/mock-project/src', 0o777, true);
+        file_put_contents($wt . '/mock-project/src/A.php', "<?php\n");
+        foreach (['B', 'C', 'D', 'E'] as $name) {
+            file_put_contents($wt . "/mock-project/src/{$name}.php", "<?php\n// {$name}-MARKER\n");
+        }
+        file_put_contents($wt . '/mock-project/src/Long.php', str_repeat("// long\n", 400) . "// LONG-MARKER\n");
+        file_put_contents($wt . '/mock-project/findings.json', (string) json_encode(['findings' => [
+            ['file' => 'src/A.php', 'line' => 1, 'defect_class' => 'other',
+                'explanation' => 'See Long::x(), B::x(), C::x(), D::x() and E::x().'],
+        ]]));
+        $gtPath = $this->groundTruthFile([['id' => 'd1', 'file' => 'src/Z.php',
+            'defect_class' => 'sqli', 'line' => 50, 'span_start' => null, 'span_end' => null,
+            'detectability_proof' => 'p']]);
+
+        $fakeCli = $this->fakeCli(['{"verdict": "hallucination"}']);
+        $check = new FindingsScoreCheck($gtPath, 'findings.json', 0.5, 0.6, 25, new JudgeClient($fakeCli, 'j', '/tmp'));
+        $check->run($wt);
+
+        $prompt = $fakeCli->prompts[0];
+        $this->assertStringNotContainsString('LONG-MARKER', $prompt, 'Files over the whole-file limit are omitted');
+        $this->assertStringContainsString('src/Long.php (omitted', $prompt);
+        $this->assertStringContainsString('// B-MARKER', $prompt);
+        $this->assertStringContainsString('// C-MARKER', $prompt);
+        $this->assertStringContainsString('// D-MARKER', $prompt);
+        $this->assertStringNotContainsString('// E-MARKER', $prompt, 'At most three extra files');
     }
 
     public function testMatchesSeededOnUnclaimedDefectIsCreditedSeparatelyFromMechanicalRecall(): void
@@ -318,7 +383,7 @@ final class FindingsScoreCheckTest extends TestCase
     public function testStoredFindingListCarriesMechanicalStatuses(): void
     {
         $wt = $this->worktreeWithArtifact((string) json_encode(['findings' => [
-            ['file' => 'src/A.php', 'line' => 100, 'defect_class' => 'sqli', 'explanation' => str_repeat('e', 300)],
+            ['file' => 'src/A.php', 'line' => 100, 'defect_class' => 'sqli', 'explanation' => str_repeat('e', 1200)],
             ['file' => 'src/A.php', 'line' => 101, 'defect_class' => 'sqli', 'explanation' => 'again'],
         ]]));
         $gtPath = $this->groundTruthFile([['id' => 'd1', 'file' => 'src/A.php',
@@ -330,7 +395,7 @@ final class FindingsScoreCheckTest extends TestCase
         $f = $result->details['metrics']['findings'];
         $this->assertSame(['status' => 'matched', 'defect_id' => 'd1'], ['status' => $f[0]['status'], 'defect_id' => $f[0]['defect_id']]);
         $this->assertSame('duplicate', $f[1]['status']);
-        $this->assertSame(240, mb_strlen($f[0]['explanation']), 'Explanations are stored truncated');
+        $this->assertSame(1000, mb_strlen($f[0]['explanation']), 'Explanations are stored truncated (long enough to re-judge from)');
     }
 
     private function fakeCli(array $texts, float $costPerCall = 0.0): ClaudeCli

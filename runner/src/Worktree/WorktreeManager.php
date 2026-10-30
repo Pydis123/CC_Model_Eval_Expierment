@@ -93,7 +93,8 @@ class WorktreeManager
             return;
         }
         if (is_dir($target)) {
-            foreach (scandir($target) ?: [] as $child) {
+            // @ : a child may vanish mid-walk (git's background gc in a fresh export).
+            foreach (@scandir($target) ?: [] as $child) {
                 if ($child === '.' || $child === '..') {
                     continue;
                 }

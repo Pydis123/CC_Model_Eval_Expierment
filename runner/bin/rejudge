@@ -1,0 +1,266 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Re-judge stored findings with the current judge prompt (v5 proposal P8).
+ *
+ *   LLM_DISPATCH_CONFIG_PATH=experiment_config-<name>.json \
+ *   runner/bin/rejudge --results=<file>[,<file>...] --out=<file.jsonl> [--limit=N] [--dry-run] [--keep]
+ *
+ * For every result row that carries a finding list (metrics.findings, v5 on),
+ * this re-exports the task's target (export_ref + fixtures, no composer
+ * install), rewrites the run's findings.json from the stored list, runs the
+ * findings_score check with the judge named in the config, and appends one
+ * row to --out:
+ *
+ *   run_id, task_id, model_tier, model_id, effort, n   copied from the source row
+ *   source_results                                     the file the row came from
+ *   metrics_original                                   the judge-dependent numbers as first scored
+ *   metrics                                            the new findings_score metrics (full)
+ *   passed_rejudged                                    recall_min / precision_min re-applied
+ *   judge_model, judge_prompt_version, rejudged_at, explanation_chars_max
+ *
+ * The source results files are never modified. Rows already present in --out
+ * (by run_id) are skipped, so an interrupted run can be resumed. --dry-run
+ * does the export and the mechanical match only and reports how many judge
+ * calls a real run would make.
+ *
+ * Operator-run: every unmatched finding is one judge call (a Claude dispatch).
+ * Stored explanations were cut at 240 characters before 2026-10-30, so a
+ * re-judged verdict on those rows is based on less text than the original.
+ */
+
+require __DIR__ . '/../vendor/autoload.php';
+
+use LlmDispatch\Runner\Config;
+use LlmDispatch\Runner\Dispatch\ClaudeCliResponseParser;
+use LlmDispatch\Runner\Dispatch\ProcessClaudeCli;
+use LlmDispatch\Runner\Evaluator\Check\FindingsScoreCheck;
+use LlmDispatch\Runner\Evaluator\Findings\Finding;
+use LlmDispatch\Runner\Evaluator\Findings\FindingsMatcher;
+use LlmDispatch\Runner\Evaluator\Findings\GroundTruth;
+use LlmDispatch\Runner\Judge\JudgeClient;
+use LlmDispatch\Runner\Support\ProcessExecutor;
+use LlmDispatch\Runner\Support\RepoPath;
+use LlmDispatch\Runner\Worktree\ExportWorktreeManager;
+
+$opts = getopt('', ['results:', 'out:', 'limit::', 'dry-run', 'keep']);
+if (!isset($opts['results'], $opts['out'])) {
+    fwrite(STDERR, "usage: rejudge --results=<file>[,<file>] --out=<file.jsonl> [--limit=N] [--dry-run] [--keep]\n");
+    exit(2);
+}
+$dryRun = isset($opts['dry-run']);
+$keep = isset($opts['keep']);
+$limit = isset($opts['limit']) ? (int) $opts['limit'] : PHP_INT_MAX;
+
+$repoRoot = dirname(__DIR__, 2);
+$configPath = RepoPath::resolve($repoRoot, (string) getenv('LLM_DISPATCH_CONFIG_PATH')) ?: $repoRoot . '/experiment_config.json';
+$config = Config::fromFile($configPath);
+if (!$dryRun && $config->judgeModel === null) {
+    fwrite(STDERR, "config {$configPath} has no judge_model\n");
+    exit(2);
+}
+
+$tmpBase = $repoRoot . '/results/rejudge-tmp';
+$executor = new ProcessExecutor();
+$manager = new ExportWorktreeManager($executor, $repoRoot, $tmpBase, $tmpBase . '/failed', $repoRoot . '/tasks/fixtures');
+
+$judge = null;
+if (!$dryRun) {
+    $claudeBinary = getenv('HOME') . '/.local/bin/claude';
+    if (!is_file($claudeBinary)) {
+        $resolved = trim((string) shell_exec('command -v claude 2>/dev/null'));
+        $claudeBinary = $resolved !== '' ? $resolved : 'claude';
+    }
+    $judge = new JudgeClient(
+        new ProcessClaudeCli($executor, new ClaudeCliResponseParser(), $claudeBinary),
+        (string) $config->judgeModel,
+        sys_get_temp_dir(),
+    );
+}
+
+$outPath = RepoPath::resolve($repoRoot, (string) $opts['out']);
+$done = [];
+if (is_file($outPath)) {
+    foreach (file($outPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+        $r = json_decode($line, true);
+        if (is_array($r) && isset($r['run_id'])) {
+            $done[(string) $r['run_id']] = true;
+        }
+    }
+}
+
+/** @var array<string, array<string, mixed>> $taskCache */
+$taskCache = [];
+$loadTask = static function (string $taskId) use (&$taskCache, $repoRoot): array {
+    if (!isset($taskCache[$taskId])) {
+        $file = $repoRoot . '/tasks/' . $taskId . '.json';
+        $taskCache[$taskId] = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+    }
+    return $taskCache[$taskId];
+};
+
+$ORIGINAL_KEYS = ['recall', 'recall_judge_credited', 'precision_mechanical', 'precision_adjusted',
+    'true_positives', 'hallucinations', 'real_unseeded', 'duplicates', 'judge_credited', 'judge_verdicts',
+    'judge_cost_usd', 'judge_prompt_version'];
+
+$processed = 0;
+$skipped = 0;
+$judgeCallsEstimate = 0;
+$judgeCost = 0.0;
+$changedPass = 0;
+foreach (explode(',', (string) $opts['results']) as $sourceFile) {
+    $sourcePath = RepoPath::resolve($repoRoot, $sourceFile);
+    $fh = fopen($sourcePath, 'r');
+    if ($fh === false) {
+        fwrite(STDERR, "cannot open {$sourcePath}\n");
+        exit(1);
+    }
+    while (($line = fgets($fh)) !== false) {
+        if ($processed >= $limit) {
+            break 2;
+        }
+        $row = json_decode($line, true);
+        if (!is_array($row) || !isset($row['run_id'], $row['task_id'])) {
+            continue;
+        }
+        $stored = $row['metrics']['findings'] ?? null;
+        if (!is_array($stored)) {
+            $skipped++;
+            continue;
+        }
+        $runId = (string) $row['run_id'];
+        if (isset($done[$runId])) {
+            $skipped++;
+            continue;
+        }
+
+        $taskId = (string) $row['task_id'];
+        $task = $loadTask($taskId);
+        $criterion = null;
+        foreach ($task['success_criteria'] ?? [] as $c) {
+            if (($c['type'] ?? '') === 'findings_score') {
+                $criterion = $c;
+                break;
+            }
+        }
+        if ($criterion === null || !isset($task['export_ref'])) {
+            fwrite(STDERR, "{$runId}: task {$taskId} has no findings_score criterion or export_ref; skipped\n");
+            $skipped++;
+            continue;
+        }
+
+        $findings = array_map(static fn(array $f): array => [
+            'file' => $f['file'],
+            'line' => $f['line'],
+            'defect_class' => $f['defect_class'],
+            'explanation' => (string) ($f['explanation'] ?? ''),
+        ], $stored);
+        $explanationMax = max(array_map(static fn(array $f): int => mb_strlen($f['explanation']), $findings) ?: [0]);
+
+        $wt = $manager->prepareExportSources($runId, (string) $task['export_ref'], (string) ($task['fixtures'] ?? $taskId));
+        $artifact = (string) ($criterion['artifact'] ?? 'findings.json');
+        file_put_contents($wt . '/mock-project/' . $artifact, json_encode(['findings' => $findings], JSON_UNESCAPED_SLASHES) . "\n");
+
+        $gtPath = $repoRoot . '/tasks/ground-truth/' . (string) $criterion['ground_truth'];
+        $classMatch = (bool) ($criterion['class_match'] ?? true);
+
+        if ($dryRun) {
+            $gt = GroundTruth::fromFile($gtPath);
+            $outcome = (new FindingsMatcher($classMatch))->match(
+                array_map(static fn(array $f): Finding => Finding::fromArray($f), $findings),
+                $gt,
+            );
+            $unmatched = count($outcome->unmatched);
+            $judgeCallsEstimate += $unmatched;
+            printf("%s %-24s %-12s findings=%2d unmatched=%2d (judge calls) explanation_max=%d\n",
+                $runId, $taskId, (string) $row['model_tier'], count($findings), $unmatched, $explanationMax);
+            if (!$keep) {
+                $manager->cleanup($runId, $wt, true);
+            }
+            $processed++;
+            continue;
+        }
+
+        $check = new FindingsScoreCheck(
+            $gtPath,
+            $artifact,
+            (float) $criterion['recall_min'],
+            (float) $criterion['precision_min'],
+            max((int) ($criterion['findings_cap'] ?? 25), count($findings)),
+            $judge,
+            $classMatch,
+        );
+        $result = $check->run($wt);
+        $metrics = $result->details['metrics'] ?? null;
+        if (!is_array($metrics)) {
+            fwrite(STDERR, "{$runId}: no metrics from findings_score (" . json_encode($result->details) . ")\n");
+            $skipped++;
+            if (!$keep) {
+                $manager->cleanup($runId, $wt, true);
+            }
+            continue;
+        }
+
+        $original = array_intersect_key($row['metrics'], array_flip($ORIGINAL_KEYS));
+        $original['judge_prompt_version'] ??= 1;
+        $outRow = [
+            'run_id' => $runId,
+            'task_id' => $taskId,
+            'model_tier' => $row['model_tier'] ?? null,
+            'model_id' => $row['model_id'] ?? null,
+            'effort' => $row['effort'] ?? null,
+            'n' => $row['n'] ?? null,
+            'source_results' => $sourceFile,
+            'outcome_original' => $row['outcome'] ?? null,
+            'passed_rejudged' => $result->passed,
+            'judge_model' => $config->judgeModel,
+            'judge_prompt_version' => FindingsScoreCheck::PROMPT_VERSION,
+            'rejudged_at' => gmdate('Y-m-d\TH:i:s\Z'),
+            'explanation_chars_max' => $explanationMax,
+            'metrics_original' => $original,
+            'metrics' => $metrics,
+        ];
+        if (isset($result->details['judge_errors'])) {
+            $outRow['judge_errors'] = $result->details['judge_errors'];
+        }
+        file_put_contents($outPath, json_encode($outRow, JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX);
+        $done[$runId] = true;
+
+        $judgeCost += (float) ($metrics['judge_cost_usd'] ?? 0.0);
+        $passBefore = ($row['outcome'] ?? '') === 'passed';
+        if ($passBefore !== $result->passed) {
+            $changedPass++;
+        }
+        printf("%s %-24s %-12s prec_adj %.2f -> %.2f  halluc %d -> %d  credited %d -> %d  pass %s -> %s  judge $%.2f\n",
+            $runId, $taskId, (string) $row['model_tier'],
+            (float) ($original['precision_adjusted'] ?? 0), (float) $metrics['precision_adjusted'],
+            (int) ($original['hallucinations'] ?? 0), (int) $metrics['hallucinations'],
+            (int) ($original['judge_credited'] ?? 0), (int) $metrics['judge_credited'],
+            $passBefore ? 'pass' : 'FAIL', $result->passed ? 'pass' : 'FAIL',
+            (float) ($metrics['judge_cost_usd'] ?? 0.0));
+
+        if (!$keep) {
+            $manager->cleanup($runId, $wt, true);
+        }
+        $processed++;
+    }
+    fclose($fh);
+}
+
+// git may leave a background process (gc --auto) writing into an export for a
+// moment after the commit; sweep whatever the per-row cleanup could not remove.
+if (!$keep) {
+    foreach (glob($tmpBase . '/llm-disp-*') ?: [] as $leftover) {
+        $executor->exec($repoRoot, ['rm', '-rf', $leftover]);
+    }
+}
+
+if ($dryRun) {
+    printf("dry run: %d rows would be re-judged, %d skipped, about %d judge calls.\n", $processed, $skipped, $judgeCallsEstimate);
+} else {
+    printf("re-judged %d rows (%d skipped) -> %s; judge spend $%.2f; pass/fail changed on %d rows.\n",
+        $processed, $skipped, $outPath, $judgeCost, $changedPass);
+}

@@ -461,3 +461,42 @@ hold a claim while the queue's pid guard holds). The stranded run is
 re-queued by that step on the next start; v5-regression resumes at 8/48 with
 the same config and pins. Every earlier campaign ran tasks without a
 `query_count` check, which is why this never surfaced before v5.
+
+## 2026-10-30 — Judge prompt v2, re-judging of stored findings, precision claims on hold
+
+A blind second-reader pass over the 21 `103-code-review` rows of the v5-effort
+calibration sample (`results/calibration-v5-effort/review-103-second-reader.md`)
+agreed with the Opus 4.8 judge on 12/21 (57 %). Five of the judge's eight
+`hallucination` verdicts were findings that correctly describe a seeded
+defect observed from a *different file* than the one the ground truth names
+(the off-by-one seeded in the repository but visible in the controller; the
+missing role guard seeded in `Routes.php` but visible in `bulkClose()`). The
+v1 prompt showed the judge only the finding's file and only *that file's*
+seeded defects, so it could not see the defect it was being asked about.
+Bias direction: hallucination over-called, `precision_adjusted` biased down.
+
+Changes (`FindingsScoreCheck::PROMPT_VERSION` 1 → 2, written per row as
+`metrics.judge_prompt_version`):
+
+- the seeded list covers **every** defect of the task, with its file, and the
+  verdict text says the seeded defect may live in another file;
+- files the explanation names (relative paths, or `Class::member` resolved
+  by basename under `src/`) are shown as well, up to three short ones, long
+  ones named only;
+- stored explanations are cut at 1 000 characters instead of 240, so a row
+  can be re-judged from the results file alone.
+
+Every v5 row scored so far (effort, notax, canary) carries prompt v1.
+`runner/bin/rejudge` re-exports each run's target, rewrites `findings.json`
+from the stored list, and re-runs `findings_score` with the current prompt
+into a separate file; the source results files are never touched. The
+mechanical metrics (`recall`, `precision_mechanical`, pass on tasks without a
+judge) are unaffected by any of this. Until the re-judge has run and the
+calibration has been repeated on it, **no `precision_adjusted`,
+`real_unseeded`, `hallucinations` or `recall_judge_credited` number from v5
+is quotable**, nor the single v5-notax pass/fail that turned on adjusted
+precision (101 / opus55 / n=4, 0.59 vs 0.60).
+
+Caveats of the re-judge: the stored explanations for those rows are the
+240-character versions, so the judge sees less text than it did originally;
+and the second reader was a model with tool access, not a human.

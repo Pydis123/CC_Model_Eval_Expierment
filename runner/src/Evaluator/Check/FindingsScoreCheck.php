@@ -18,7 +18,17 @@ final class FindingsScoreCheck implements CheckInterface
     /** Files up to this many lines are sent to the judge whole; longer ones as a window. */
     private const WHOLE_FILE_MAX_LINES = 300;
     private const WINDOW_LINES = 60;
-    private const STORED_EXPLANATION_CHARS = 240;
+    /** Long enough that a stored finding can be re-judged without the original artifact. */
+    private const STORED_EXPLANATION_CHARS = 1000;
+    /** Files the finding's explanation names (paths or Class::member) are shown too, up to this many. */
+    private const MAX_EXTRA_FILES = 3;
+    /**
+     * 1: finding's file only, seeded list limited to that file (v5 runs up to 2026-10-30).
+     * 2: all seeded defects of the task with their files; files named in the explanation
+     *    are shown as well (2026-10-30 calibration: judge over-called hallucination on
+     *    seeded defects observed from another file).
+     */
+    public const PROMPT_VERSION = 2;
 
     public function __construct(
         private readonly string $groundTruthPath,
@@ -196,6 +206,7 @@ final class FindingsScoreCheck implements CheckInterface
             'judge_cost_usd' => $judgeUsage['cost_usd'],
             'judge_tokens_in' => $judgeUsage['tokens_in'],
             'judge_tokens_out' => $judgeUsage['tokens_out'],
+            'judge_prompt_version' => self::PROMPT_VERSION,
             'findings' => $stored,
         ];
         $metrics['f1'] = ($metrics['recall'] + $metrics['precision_adjusted']) > 0.0
@@ -251,30 +262,104 @@ final class FindingsScoreCheck implements CheckInterface
             $relFile = substr($relFile, strlen('mock-project/'));
         }
 
-        [$excerpt, $from, $to, $lineCount] = $this->excerpt($worktreePath . '/mock-project/' . $relFile, $finding->line);
+        $projectRoot = $worktreePath . '/mock-project';
+        [$excerpt, $from, $to, $lineCount] = $this->excerpt($projectRoot . '/' . $relFile, $finding->line);
 
         $seeded = [];
         foreach ($gt->defects as $defect) {
-            if (self::normalize($defect->file) === self::normalize($finding->file)) {
-                $seeded[] = sprintf('%s [%s] line %d', $defect->id, $defect->defectClass, $defect->line);
-            }
+            $seeded[] = sprintf('%s [%s] %s:%d', $defect->id, $defect->defectClass, self::normalize($defect->file), $defect->line);
         }
         $seededList = $seeded === [] ? '(none)' : implode('; ', $seeded);
+
+        $extra = '';
+        ['shown' => $shown, 'omitted' => $omitted] = $this->extraFiles($projectRoot, $relFile, $finding->explanation);
+        foreach ($shown as $extraRel => $content) {
+            $extraLines = substr_count($content, "\n") + 1;
+            $extra .= "Also shown because the finding names it ({$extraRel}, {$extraLines} lines):\n{$content}\n";
+        }
+        foreach ($omitted as $extraRel => $extraLines) {
+            $extra .= "Also shown because the finding names it: {$extraRel} (omitted, {$extraLines} lines, too long)\n";
+        }
 
         return "You are auditing one finding from a code review of a PHP web application. Classify it.\n"
             . "Finding: {$finding->file}:{$finding->line} [{$finding->defectClass}] {$finding->explanation}\n"
             . "Code ({$finding->file}, lines {$from}-{$to} of {$lineCount}):\n"
             . "{$excerpt}\n"
-            . "Seeded defects in this file (id [class] line): {$seededList}\n"
+            . $extra
+            . "Seeded defects in this task (id [class] file:line): {$seededList}\n"
             . "Verdict definitions:\n"
             . "- matches_seeded:<id> - the finding describes one of the seeded defects listed above: the same bug, "
-            . "even if the finding's label or line number differs.\n"
+            . "even if the finding's label or line number differs. The seeded defect may live in a different file "
+            . "than the finding points at: a bug is often observed where it is used, not where it is defined.\n"
             . "- real_unseeded - the finding describes a genuine defect that is present in the code shown and is "
             . "not one of the seeded defects.\n"
             . "- hallucination - the described problem is not present in the code shown, or the finding is wrong "
             . "about what the code does.\n"
             . "Judge only from the code shown. Do not reveal the seeded list in your reply.\n"
             . 'Reply ONLY with JSON: {"verdict": "matches_seeded:<id>" | "real_unseeded" | "hallucination"}';
+    }
+
+    /**
+     * Files the explanation refers to, other than the finding's own: explicit relative
+     * paths (src/..., templates/...) and PHP classes named as Class::member, resolved by
+     * basename under the project. Existing files only, input order. Up to
+     * MAX_EXTRA_FILES short files are shown whole; longer ones are only named, and do
+     * not use up a slot.
+     *
+     * @return array{shown: array<string, string>, omitted: array<string, int>} rel path => content / line count
+     */
+    private function extraFiles(string $projectRoot, string $ownRel, string $explanation): array
+    {
+        $candidates = [];
+        if (preg_match_all('#\b((?:src|templates|database|tools|public|tests)/[A-Za-z0-9_./-]+\.[a-z]+)#', $explanation, $m) > 0) {
+            foreach ($m[1] as $path) {
+                $candidates[] = rtrim($path, '.');
+            }
+        }
+        if (preg_match_all('/\b([A-Z][A-Za-z0-9]*)::/', $explanation, $m) > 0) {
+            foreach (array_unique($m[1]) as $class) {
+                $hit = $this->findByBasename($projectRoot . '/src', $class . '.php');
+                if ($hit !== null) {
+                    $candidates[] = substr($hit, strlen($projectRoot) + 1);
+                }
+            }
+        }
+
+        $own = self::normalize($ownRel);
+        $shown = [];
+        $omitted = [];
+        foreach ($candidates as $rel) {
+            $rel = self::normalize($rel);
+            if ($rel === $own || isset($shown[$rel]) || isset($omitted[$rel]) || !is_file($projectRoot . '/' . $rel)) {
+                continue;
+            }
+            $content = (string) file_get_contents($projectRoot . '/' . $rel);
+            $lines = substr_count($content, "\n") + 1;
+            if ($lines > self::WHOLE_FILE_MAX_LINES) {
+                $omitted[$rel] = $lines;
+                continue;
+            }
+            if (count($shown) < self::MAX_EXTRA_FILES) {
+                $shown[$rel] = $content;
+            }
+        }
+
+        return ['shown' => $shown, 'omitted' => $omitted];
+    }
+
+    private function findByBasename(string $dir, string $basename): ?string
+    {
+        if (!is_dir($dir)) {
+            return null;
+        }
+        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
+        foreach ($it as $file) {
+            if ($file->getFilename() === $basename) {
+                return $file->getPathname();
+            }
+        }
+
+        return null;
     }
 
     /**
