@@ -73,6 +73,10 @@ final class CampaignReport
                 $byRun[$runId]['metrics'] = $metrics;
                 if (array_key_exists('passed_rejudged', $rj)) {
                     $byRun[$runId]['outcome'] = $rj['passed_rejudged'] ? 'passed' : 'failed';
+                    // A single-iteration run's first-iteration pass is its pass.
+                    if (count($byRun[$runId]['iterations'] ?? []) <= 1) {
+                        $byRun[$runId]['passed_first_iteration'] = (bool) $rj['passed_rejudged'];
+                    }
                 }
                 $byRun[$runId]['rejudged_from'] = $rejudgeFile;
             }

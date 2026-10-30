@@ -1,6 +1,6 @@
 ## Campaign `v5-notax`
 
-registered: 2026-10-29T15:07:52Z · judge_model: claude-opus-4-8 · effort: haiku55=medium, sonnet55=high, opus55=medium · sources: `results/results-v5-notax.jsonl`, `results/rejudge-v5-prompt2.jsonl (re-judge)`, `results/rejudge-v5-prompt3.jsonl (re-judge)` · generated: 2026-10-30T12:11:14Z
+registered: 2026-10-29T15:07:52Z · judge_model: claude-opus-4-8 · effort: haiku55=medium, sonnet55=high, opus55=medium · sources: `results/results-v5-notax.jsonl`, `results/rejudge-v5-prompt2.jsonl (re-judge)`, `results/rejudge-v5-prompt3.jsonl (re-judge)` · generated: 2026-10-30T12:11:41Z
 
 P3 taxonomy ablation: 101 and 103 without the defect-class list. Judge-dependent metrics from the re-judges: 103 rows prompt v2, 101 rows prompt v3 (highest version per run wins).
 
@@ -8,7 +8,7 @@ P3 taxonomy ablation: 101 and 103 without the defect-class list. Judge-dependent
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 101-plan-review-notax | haiku55 | 5 | 5/5 | 5/5 | 0.97 (0.88–1.00) | 0.31 | 0.88 | $0.07 | $0.50 | 151 |
 | 101-plan-review-notax | sonnet55 | 5 | 5/5 | 5/5 | 1.00 (1.00–1.00) | 0.29 | 0.87 | $0.37 | $0.75 | 89 |
-| 101-plan-review-notax | opus55 | 5 | 5/5 | 4/5 | 1.00 (1.00–1.00) | 0.29 | 0.81 | $0.73 | $0.75 | 102 |
+| 101-plan-review-notax | opus55 | 5 | 5/5 | 5/5 | 1.00 (1.00–1.00) | 0.29 | 0.81 | $0.73 | $0.75 | 102 |
 | 103-code-review-notax | haiku55 | 5 | 5/5 | 5/5 | 0.90 (0.88–1.00) | 0.66 | 0.98 | $0.02 | $0.16 | 66 |
 | 103-code-review-notax | sonnet55 | 5 | 5/5 | 5/5 | 1.00 (1.00–1.00) | 0.44 | 0.86 | $0.22 | $0.54 | 49 |
 | 103-code-review-notax | opus55 | 5 | 5/5 | 5/5 | 1.00 (1.00–1.00) | 0.72 | 1.00 | $0.36 | $0.12 | 47 |

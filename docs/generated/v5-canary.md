@@ -1,6 +1,6 @@
 ## Campaign `v5-canary`
 
-registered: 2026-10-29T14:15:51Z · judge_model: claude-opus-4-8 · effort: fable51=high · sources: `results/results-v5-canary.jsonl` · generated: 2026-10-30T11:48:16Z
+registered: 2026-10-29T14:15:51Z · judge_model: claude-opus-4-8 · effort: fable51=high · sources: `results/results-v5-canary.jsonl` · generated: 2026-10-30T12:11:41Z
 
 P11 Fable 5.1 defensive canary: one 102 run.
 

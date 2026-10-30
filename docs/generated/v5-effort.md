@@ -1,6 +1,6 @@
 ## Campaign `v5-effort`
 
-registered: 2026-10-29T15:07:51Z · judge_model: claude-opus-4-8 · effort: haiku55high=high, sonnet55med=medium, opus55high=high · sources: `results/results-v5-effort.jsonl`, `results/rejudge-v5-prompt2.jsonl (re-judge)` · generated: 2026-10-30T11:48:16Z
+registered: 2026-10-29T15:07:51Z · judge_model: claude-opus-4-8 · effort: haiku55high=high, sonnet55med=medium, opus55high=high · sources: `results/results-v5-effort.jsonl`, `results/rejudge-v5-prompt2.jsonl (re-judge)` · generated: 2026-10-30T12:11:41Z
 
 P4 matched-effort arm: 102 + 103 on the 5.5 lineup at pinned effort. Judge-dependent metrics from the prompt-v2 re-judge.
 

@@ -1,6 +1,6 @@
 ## Campaign `v4-part1`
 
-date: 2026-10-27 · lineup: haiku-5-5 / sonnet-5-5 / opus-5-5 / fable-5-1 (+ haiku-4-5 control) · kind: capacity · sources: `results/results-v4-part1-2026-10.jsonl` · generated: 2026-10-30T11:48:16Z
+date: 2026-10-27 · lineup: haiku-5-5 / sonnet-5-5 / opus-5-5 / fable-5-1 (+ haiku-4-5 control) · kind: capacity · sources: `results/results-v4-part1-2026-10.jsonl` · generated: 2026-10-30T12:11:41Z
 
 101/103/108 on the 5.5 lineup.
 

@@ -1,6 +1,6 @@
 ## Campaign `v5-regression`
 
-registered: 2026-10-29T15:07:53Z · judge_model: claude-opus-4-8 · effort: haiku55=medium, sonnet55=high · sources: `results/results-v5-regression.jsonl` · generated: 2026-10-30T11:48:16Z
+registered: 2026-10-29T15:07:53Z · judge_model: claude-opus-4-8 · effort: haiku55=medium, sonnet55=high · sources: `results/results-v5-regression.jsonl` · generated: 2026-10-30T12:11:41Z
 
 P9 regression check: implementation bank 001-008 and review tasks 104-107 on Haiku 5.5 / Sonnet 5.5, N=2.
 

@@ -1,6 +1,6 @@
 ## Campaign `v4-haiku55`
 
-date: 2026-10-27 · lineup: haiku-5-5 (medium + high) · kind: capacity · sources: `results/results-v4-haiku55-2026-10.jsonl` · generated: 2026-10-30T11:48:16Z
+date: 2026-10-27 · lineup: haiku-5-5 (medium + high) · kind: capacity · sources: `results/results-v4-haiku55-2026-10.jsonl` · generated: 2026-10-30T12:11:41Z
 
 First v4 slice: Haiku 5.5 on 101/108 with pinned effort.
 

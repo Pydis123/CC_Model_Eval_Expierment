@@ -62,6 +62,7 @@ final class CampaignReportTest extends TestCase
         $cell = $report->cells($report->rows($report->campaigns()['c1']))['101-plan-review-notax']['opus55'];
 
         $this->assertSame(1, $cell->nPassed);
+        $this->assertSame(1, $cell->nPassedFirstIteration, 'a one-iteration run that now passes also passes first-iteration');
         $this->assertEqualsWithDelta(0.71, $cell->meanPrecisionAdjusted, 0.001);
         $this->assertSame(5, $cell->hallucinations);
         $this->assertSame([2], $cell->judgePromptVersions);
