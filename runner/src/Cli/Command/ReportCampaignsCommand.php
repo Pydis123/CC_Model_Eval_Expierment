@@ -74,13 +74,26 @@ final class ReportCampaignsCommand implements CommandInterface
             }
             $md = $this->writer->render($name, $campaign, $this->report->cells($rows), $generatedAt);
             $path = $outDir . '/' . $name . '.md';
+            if (is_file($path) && self::withoutStamp((string) file_get_contents($path)) === self::withoutStamp($md)) {
+                $unchanged[] = $name;
+                continue;
+            }
             file_put_contents($path, $md);
             $written[$name] = ['path' => $path, 'rows' => count($rows)];
         }
 
-        echo json_encode(['written' => $written], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+        echo json_encode(['written' => $written, 'unchanged' => $unchanged ?? []], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
 
-        return $written === [] ? 1 : 0;
+        return $written === [] && ($unchanged ?? []) === [] ? 1 : 0;
+    }
+
+    /**
+     * A fragment whose only difference is the `generated:` timestamp is left
+     * alone, so regenerating keeps unrelated fragments out of the diff.
+     */
+    private static function withoutStamp(string $md): string
+    {
+        return (string) preg_replace('/ · generated: \S+/', '', $md);
     }
 
     /**

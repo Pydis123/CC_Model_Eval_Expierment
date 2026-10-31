@@ -87,6 +87,110 @@ final class CampaignReportTest extends TestCase
         $this->assertEqualsWithDelta(0.25, $cell->meanCostUsd, 0.0001, 'cost is the sum of the iterations');
     }
 
+    public function testHardRecallAndProvenanceAreAveragedWhenTheRowsCarryThem(): void
+    {
+        $this->writeResults('results/a.jsonl', [
+            $this->row('r1', '102-x', 'haiku55', 'passed', ['recall' => 0.8, 'recall_hard' => 1.0, 'recall_by_provenance' => ['claude-seeded' => 0.9, 'oss-history' => 0.5], 'missed_defect_ids' => ['d1']]),
+            $this->row('r2', '102-x', 'haiku55', 'passed', ['recall' => 0.6, 'recall_hard' => 0.5, 'recall_by_provenance' => ['claude-seeded' => 0.7], 'missed_defect_ids' => ['d1', 'd2']]),
+            $this->row('r3', '103-code-review', 'haiku55', 'passed', ['recall' => 0.9, 'missed_defect_ids' => []]),
+        ]);
+        $this->writeManifest(['c1' => ['kind' => 'capacity', 'results' => 'results/a.jsonl']]);
+
+        $report = new CampaignReport($this->root);
+        $cells = $report->cells($report->rows($report->campaigns()['c1']));
+
+        $hard = $cells['102-x']['haiku55'];
+        $this->assertEqualsWithDelta(0.75, $hard->meanRecallHard, 0.001);
+        $this->assertEqualsWithDelta(0.5, $hard->minRecallHard, 0.001);
+        $this->assertEqualsWithDelta(0.8, $hard->recallByProvenance['claude-seeded'], 0.001);
+        $this->assertEqualsWithDelta(0.5, $hard->recallByProvenance['oss-history'], 0.001, 'a provenance present in one row is averaged over that row only');
+        $this->assertNull($cells['103-code-review']['haiku55']->meanRecallHard, 'untagged ground truth: no hard recall');
+        $this->assertSame([], $cells['103-code-review']['haiku55']->recallByProvenance);
+    }
+
+    public function testEscalationChainRowsCountThePassingRungAndTheirCostIsTheWholeChain(): void
+    {
+        $chain = static function (string $id, array $iterations, string $outcome): array {
+            return [
+                'run_id' => $id, 'task_id' => '002-vague', 'model_tier' => 'escalate', 'model_id' => 'h>s>o', 'n' => 1,
+                'outcome' => $outcome, 'iterations_used' => count($iterations), 'passed_first_iteration' => ($iterations[0]['evaluator_outcome'] ?? '') === 'passed',
+                'iterations' => $iterations, 'escalation_chain' => ['haiku55', 'sonnet55', 'opus55'],
+                'tokens_subagent_in' => 1, 'tokens_subagent_out' => 1, 'wall_clock_subagent_s' => 1, 'wall_clock_total_s' => 1,
+                'metrics' => null, 'dispatch_disposition' => 'completed',
+            ];
+        };
+        $it = static fn(string $model, string $outcome, float $cost): array => ['index' => 1, 'model_id_reported' => $model, 'evaluator_outcome' => $outcome, 'cost_usd' => $cost];
+        $this->writeResults('results/a.jsonl', [
+            $chain('r1', [$it('claude-haiku-5-5', 'passed', 0.05)], 'passed'),
+            $chain('r2', [$it('claude-haiku-5-5', 'failed', 0.05), $it('claude-sonnet-5-5', 'passed', 0.30)], 'passed'),
+            $chain('r3', [$it('claude-haiku-5-5', 'failed', 0.05), $it('claude-sonnet-5-5', 'failed', 0.30), $it('claude-opus-5-5', 'passed', 0.80)], 'passed'),
+            $chain('r4', [$it('claude-haiku-5-5', 'failed', 0.05), $it('claude-sonnet-5-5', 'failed', 0.30), $it('claude-opus-5-5', 'failed', 0.80)], 'failed'),
+        ]);
+        $this->writeManifest(['c1' => ['kind' => 'capacity', 'results' => 'results/a.jsonl']]);
+
+        $report = new CampaignReport($this->root);
+        $cell = $report->cells($report->rows($report->campaigns()['c1']))['002-vague']['escalate'];
+
+        $this->assertSame(['haiku55', 'sonnet55', 'opus55'], $cell->escalationChain);
+        $this->assertSame(['haiku55' => 1, 'sonnet55' => 1, 'opus55' => 1, 'none' => 1], $cell->passedAtRung);
+        $this->assertEqualsWithDelta((0.05 + 0.35 + 1.15 + 1.15) / 4, $cell->meanCostUsd, 0.0001);
+        $this->assertNull($report->cells($report->rows($report->campaigns()['c1']))['002-vague']['escalate']->meanRecallHard);
+    }
+
+    public function testWriterRendersHardRecallAndRungBreakdown(): void
+    {
+        $this->writeResults('results/a.jsonl', [
+            $this->row('r1', '102-x', 'haiku55', 'passed', ['recall' => 0.8, 'recall_hard' => 1.0, 'recall_by_provenance' => ['oss-history' => 0.8], 'precision_adjusted' => 0.9, 'precision_mechanical' => 0.5, 'missed_defect_ids' => ['d1'], 'true_positives' => 4]),
+            $this->row('r2', '102-x', 'haiku55', 'passed', ['recall' => 0.6, 'recall_hard' => 0.5, 'recall_by_provenance' => ['oss-history' => 0.6], 'precision_adjusted' => 0.9, 'precision_mechanical' => 0.5, 'missed_defect_ids' => ['d1', 'd2'], 'true_positives' => 3]),
+        ]);
+        $chainRow = $this->row('r3', '002-vague', 'escalate', 'passed', null);
+        $chainRow['escalation_chain'] = ['haiku55', 'sonnet55'];
+        $chainRow['iterations'] = [
+            ['index' => 1, 'model_id_reported' => 'claude-haiku-5-5', 'evaluator_outcome' => 'failed', 'cost_usd' => 0.05],
+            ['index' => 2, 'model_id_reported' => 'claude-sonnet-5-5', 'evaluator_outcome' => 'passed', 'cost_usd' => 0.30],
+        ];
+        $chainRow['passed_first_iteration'] = false;
+        $this->writeResults('results/b.jsonl', [$chainRow]);
+        $this->writeManifest(['c1' => ['kind' => 'capacity', 'results' => 'results/a.jsonl'], 'c2' => ['kind' => 'capacity', 'results' => 'results/b.jsonl']]);
+
+        $report = new CampaignReport($this->root);
+        $writer = new \LlmDispatch\Runner\Report\CampaignReportWriter();
+        $md1 = $writer->render('c1', $report->campaigns()['c1'], $report->cells($report->rows($report->campaigns()['c1'])), '2026-10-31T00:00:00Z');
+        $md2 = $writer->render('c2', $report->campaigns()['c2'], $report->cells($report->rows($report->campaigns()['c2'])), '2026-10-31T00:00:00Z');
+
+        $this->assertStringContainsString('recall hard mean (min)', $md1);
+        $this->assertStringContainsString('0.75 (0.50)', $md1);
+        $this->assertStringContainsString('oss-history 0.70', $md1);
+        $this->assertStringNotContainsString('recall hard', $md2, 'implementation campaign: no hard-recall column');
+        $this->assertStringContainsString('haiku55 > sonnet55', $md2);
+        $this->assertStringContainsString('haiku55 0 · sonnet55 1', $md2, 'passed-at-rung breakdown');
+    }
+
+    public function testReportCommandLeavesAFragmentAloneWhenOnlyTheTimestampWouldChange(): void
+    {
+        $this->writeResults('results/a.jsonl', [$this->row('r1', '003-x', 'haiku55', 'passed', null)]);
+        $this->writeManifest(['c1' => ['kind' => 'capacity', 'results' => 'results/a.jsonl']]);
+        $outDir = $this->root . '/gen';
+        $report = new CampaignReport($this->root);
+        $cmd = new \LlmDispatch\Runner\Cli\Command\ReportCampaignsCommand($report, new \LlmDispatch\Runner\Report\CampaignReportWriter(), $this->root, $outDir);
+
+        ob_start();
+        $cmd->run([]);
+        ob_end_clean();
+        $first = (string) file_get_contents($outDir . '/c1.md');
+        $this->assertStringContainsString('generated: ', $first);
+        $stamp = filemtime($outDir . '/c1.md');
+        touch($outDir . '/c1.md', $stamp - 100);
+
+        ob_start();
+        $cmd->run([]);
+        $out = (string) ob_get_clean();
+
+        $this->assertSame($first, (string) file_get_contents($outDir . '/c1.md'), 'content and its original timestamp are kept');
+        $this->assertSame($stamp - 100, filemtime($outDir . '/c1.md'), 'the file was not rewritten');
+        $this->assertStringContainsString('"unchanged"', $out);
+    }
+
     /**
      * @param array<string, mixed>|null $metrics
      * @return array<string, mixed>

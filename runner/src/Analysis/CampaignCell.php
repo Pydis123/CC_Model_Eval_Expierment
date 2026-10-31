@@ -43,6 +43,15 @@ final class CampaignCell
     public readonly array $judgePromptVersions;
     /** @var list<string> distinct model ids reported */
     public readonly array $modelIds;
+    /** null when the ground truth carries no difficulty tags */
+    public readonly ?float $meanRecallHard;
+    public readonly ?float $minRecallHard;
+    /** @var array<string, float> provenance tag => mean recall over the rows that carry it */
+    public readonly array $recallByProvenance;
+    /** @var list<string>|null the tiers of an escalation chain, null for a plain tier */
+    public readonly ?array $escalationChain;
+    /** @var array<string, int> chain tier (or 'none') => runs whose passing iteration ran on it */
+    public readonly array $passedAtRung;
 
     /**
      * @param list<array<string, mixed>> $rows raw result rows of one (task, tier)
@@ -88,6 +97,10 @@ final class CampaignCell
         $missed = [];
         $versions = [];
         $models = [];
+        $recallHard = [];
+        $provenance = [];
+        $chain = null;
+        $rungs = [];
         foreach ($scored as $r) {
             $isPassed = ($r['outcome'] ?? '') === 'passed';
             $passed += $isPassed ? 1 : 0;
@@ -97,6 +110,11 @@ final class CampaignCell
             $tokensOut[] = (float) ($r['tokens_subagent_out'] ?? 0);
             $iters[] = (float) ($r['iterations_used'] ?? count($r['iterations'] ?? []));
             $models[(string) ($r['model_id'] ?? '')] = true;
+            if (isset($r['escalation_chain']) && is_array($r['escalation_chain'])) {
+                $chain = array_values(array_map('strval', $r['escalation_chain']));
+                $rung = self::passingRung($r, $chain);
+                $rungs[$rung] = ($rungs[$rung] ?? 0) + 1;
+            }
 
             $m = $r['metrics'] ?? null;
             if (!is_array($m) || !isset($m['recall'])) {
@@ -104,6 +122,12 @@ final class CampaignCell
             }
             $rec = (float) $m['recall'];
             $recall[] = $rec;
+            if (isset($m['recall_hard'])) {
+                $recallHard[] = (float) $m['recall_hard'];
+            }
+            foreach ((array) ($m['recall_by_provenance'] ?? []) as $tag => $value) {
+                $provenance[(string) $tag][] = (float) $value;
+            }
             $passed08 += ($isPassed && $rec >= 0.8 - 1e-9) ? 1 : 0;
             $passed09 += ($isPassed && $rec >= 0.9 - 1e-9) ? 1 : 0;
             if (isset($m['recall_judge_credited'])) {
@@ -151,6 +175,38 @@ final class CampaignCell
         $this->missedCounts = $missed;
         $this->judgePromptVersions = array_keys($versions);
         $this->modelIds = array_keys($models);
+        $this->meanRecallHard = self::mean($recallHard);
+        $this->minRecallHard = $recallHard === [] ? null : min($recallHard);
+        ksort($provenance);
+        $this->recallByProvenance = array_map(static fn(array $v): float => array_sum($v) / count($v), $provenance);
+        $this->escalationChain = $chain;
+        if ($chain !== null) {
+            $ordered = [];
+            foreach ([...$chain, 'none'] as $tier) {
+                if (isset($rungs[$tier])) {
+                    $ordered[$tier] = $rungs[$tier];
+                }
+            }
+            $rungs = $ordered;
+        }
+        $this->passedAtRung = $rungs;
+    }
+
+    /**
+     * The chain tier whose iteration passed: iteration i of a chain row ran on
+     * chain[i-1] (RunCoordinator). 'none' when no iteration passed.
+     *
+     * @param array<string, mixed> $r
+     * @param list<string> $chain
+     */
+    private static function passingRung(array $r, array $chain): string
+    {
+        foreach (array_values($r['iterations'] ?? []) as $i => $it) {
+            if (($it['evaluator_outcome'] ?? '') === 'passed') {
+                return $chain[$i] ?? ('rung ' . ($i + 1));
+            }
+        }
+        return 'none';
     }
 
     public function hasFindings(): bool

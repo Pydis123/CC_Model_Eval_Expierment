@@ -83,6 +83,32 @@ final class CampaignReportWriter
             . '`$/run` is the subagent\'s list-price cost summed over its iterations, judge cost separate. '
             . 'Rerouted and errored runs are listed in `N scored` and excluded from every rate.');
 
+        // Escalation chains: which rung passed.
+        $chainLines = [];
+        foreach ($cells as $task => $tiers) {
+            foreach ($tiers as $tier => $c) {
+                if ($c->escalationChain === null) {
+                    continue;
+                }
+                $parts = [];
+                foreach ([...$c->escalationChain, 'none'] as $rung) {
+                    if ($rung === 'none' && !isset($c->passedAtRung['none'])) {
+                        continue;
+                    }
+                    $parts[] = sprintf('%s %d', $rung, $c->passedAtRung[$rung] ?? 0);
+                }
+                $chainLines[] = sprintf('`%s` · `%s` = %s · passed at rung: %s', $task, $tier, implode(' > ', $c->escalationChain), implode(' · ', $parts));
+            }
+        }
+        if ($chainLines !== []) {
+            $md->h3('Escalation chains: rung that passed');
+            foreach ($chainLines as $line) {
+                $md->paragraph($line);
+            }
+            $md->paragraph('Iteration i of a chain run is dispatched to the chain\'s i-th tier; `$/run` above is the whole chain\'s cost, '
+                . 'so it is the cost of the policy, not of the tier that finally passed. `none` = no rung passed.');
+        }
+
         if (!$anyFindings) {
             return $md->build();
         }
@@ -91,24 +117,44 @@ final class CampaignReportWriter
         $md->h3('Findings tasks: pass at stricter recall thresholds');
         $thr = [];
         $versions = [];
+        $anyHard = false;
+        foreach ($cells as $tiers) {
+            foreach ($tiers as $c) {
+                $anyHard = $anyHard || $c->meanRecallHard !== null || $c->recallByProvenance !== [];
+            }
+        }
         foreach ($cells as $task => $tiers) {
             foreach ($tiers as $tier => $c) {
                 if (!$c->hasFindings()) {
                     continue;
                 }
-                $thr[] = [$task, $tier, sprintf('%d/%d', $c->nPassed, $c->nScored), sprintf('%d/%d', $c->nPassedAtRecall08, $c->nScored),
+                $line = [$task, $tier, sprintf('%d/%d', $c->nPassed, $c->nScored), sprintf('%d/%d', $c->nPassedAtRecall08, $c->nScored),
                     sprintf('%d/%d', $c->nPassedAtRecall09, $c->nScored),
-                    $c->meanRecallJudgeCredited !== null ? sprintf('%.2f', $c->meanRecallJudgeCredited) : '—',
-                    (string) $c->hallucinations, (string) $c->realUnseeded, (string) $c->duplicates];
+                    $c->meanRecallJudgeCredited !== null ? sprintf('%.2f', $c->meanRecallJudgeCredited) : '—'];
+                if ($anyHard) {
+                    $line[] = $c->meanRecallHard !== null ? sprintf('%.2f (%.2f)', $c->meanRecallHard, $c->minRecallHard) : '—';
+                    $prov = [];
+                    foreach ($c->recallByProvenance as $tag => $value) {
+                        $prov[] = sprintf('%s %.2f', $tag, $value);
+                    }
+                    $line[] = $prov === [] ? '—' : implode(', ', $prov);
+                }
+                $thr[] = [...$line, (string) $c->hallucinations, (string) $c->realUnseeded, (string) $c->duplicates];
                 foreach ($c->judgePromptVersions as $v) {
                     $versions[$v] = true;
                 }
             }
         }
-        $md->table(['task', 'tier', 'recall ≥ 0.5', 'recall ≥ 0.8', 'recall ≥ 0.9', 'recall judge-credited', 'halluc.', 'real unseeded', 'dup.'], $thr);
+        $headers = ['task', 'tier', 'recall ≥ 0.5', 'recall ≥ 0.8', 'recall ≥ 0.9', 'recall judge-credited'];
+        if ($anyHard) {
+            $headers[] = 'recall hard mean (min)';
+            $headers[] = 'recall by provenance';
+        }
+        $md->table([...$headers, 'halluc.', 'real unseeded', 'dup.'], $thr);
         ksort($versions);
         $md->paragraph('Judge prompt version(s) in these rows: ' . implode(', ', array_keys($versions))
-            . '. Hallucination, real-unseeded and duplicate counts are judge verdicts summed over the cell\'s runs.');
+            . '. Hallucination, real-unseeded and duplicate counts are judge verdicts summed over the cell\'s runs.'
+            . ($anyHard ? ' `recall hard` is recall over the defects tagged `difficulty: hard` in the ground truth; `recall by provenance` splits recall by who conceived the defect.' : ''));
 
         // Detection matrix.
         $md->h3('Detection matrix (seeded defect id × tier, found / N scored)');

@@ -1,6 +1,6 @@
 ## Campaign `v5-external`
 
-registered: 2026-10-30T19:37:03Z · judge_model: claude-opus-4-8 · effort: haiku55=medium, sonnet55=high, opus55=medium · sources: `results/results-v5-external.jsonl` · generated: 2026-10-31T10:12:53Z
+registered: 2026-10-30T19:37:03Z · judge_model: claude-opus-4-8 · effort: haiku55=medium, sonnet55=high, opus55=medium · sources: `results/results-v5-external.jsonl` · generated: 2026-10-31T10:16:57Z
 
 | task | tier | N scored | pass | pass iter 1 | recall mean (min–max) | prec. mech. | prec. adj. | $/run | judge $/run | wall s |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -12,13 +12,13 @@ registered: 2026-10-30T19:37:03Z · judge_model: claude-opus-4-8 · effort: haik
 
 ### Findings tasks: pass at stricter recall thresholds
 
-| task | tier | recall ≥ 0.5 | recall ≥ 0.8 | recall ≥ 0.9 | recall judge-credited | halluc. | real unseeded | dup. |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 113-security-audit-external | haiku55 | 5/5 | 5/5 | 2/5 | 1.00 | 3 | 43 | 13 |
-| 113-security-audit-external | sonnet55 | 5/5 | 5/5 | 2/5 | 1.00 | 3 | 75 | 14 |
-| 113-security-audit-external | opus55 | 5/5 | 5/5 | 0/5 | 1.00 | 0 | 45 | 18 |
+| task | tier | recall ≥ 0.5 | recall ≥ 0.8 | recall ≥ 0.9 | recall judge-credited | recall hard mean (min) | recall by provenance | halluc. | real unseeded | dup. |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 113-security-audit-external | haiku55 | 5/5 | 5/5 | 2/5 | 1.00 | 1.00 (1.00) | oss-history 1.00 | 3 | 43 | 13 |
+| 113-security-audit-external | sonnet55 | 5/5 | 5/5 | 2/5 | 1.00 | 1.00 (1.00) | oss-history 1.00 | 3 | 75 | 14 |
+| 113-security-audit-external | opus55 | 5/5 | 5/5 | 0/5 | 1.00 | 1.00 (1.00) | oss-history 1.00 | 0 | 45 | 18 |
 
-Judge prompt version(s) in these rows: 3. Hallucination, real-unseeded and duplicate counts are judge verdicts summed over the cell's runs.
+Judge prompt version(s) in these rows: 3. Hallucination, real-unseeded and duplicate counts are judge verdicts summed over the cell's runs. `recall hard` is recall over the defects tagged `difficulty: hard` in the ground truth; `recall by provenance` splits recall by who conceived the defect.
 
 ### Detection matrix (seeded defect id × tier, found / N scored)
 
