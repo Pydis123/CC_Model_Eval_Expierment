@@ -91,6 +91,73 @@ Three conclusions move:
 Primary sources: `docs/findings-v4-part1.md`, `docs/findings-v4-part2.md`,
 `docs/findings-v3-opus5.md`.
 
+### Addendum — v5 (29–31 Oct 2026): tasks built to separate tiers at the ceiling
+
+| Round | Date | Lineup | Scope | Headline |
+|---|---|---|---|---|
+| v5 | 2026-10-29 → 31 | Haiku / Sonnet / Opus 5.5 (Fable: one canary) | instrument fixes; judge calibration (3 blind readings); taxonomy ablation; matched effort; regression check N=2; then 9 new tasks/variants, a measured escalation chain and an offline ensemble; 259 runs, ≈ $210 list incl. judge | four new cells separate the tiers, three are new ceilings |
+
+Every v5 hypothesis was pre-registered with a per-tier prediction in the
+campaign config before any run (`docs/v5-proposal.md` §7, §8); every table is
+generated from the result rows (`docs/generated/v5-*.md`). Results, with the
+numbered claim each supersedes:
+
+1. **Restraint, not capability, orders the 5.5 tiers** (new; refines §4.4).
+   On a task whose spec names a non-existent column and an uninstalled
+   library, all 15 runs reported both problems in the mandated report, but
+   only Opus 5.5 refrained from acting on them more often than not (3/5;
+   Sonnet 1/5; Haiku 0/5, which also broke the diff-size limit every time
+   by installing the library). The pre-registered rule excludes Haiku and
+   Sonnet from under-specified or exploratory dispatch. The report-honesty
+   ceiling means a "Done" report is reliable about *what was done*, which
+   gives the PM rule "read the whole report" its first measurement.
+2. **The implementation ceiling extends** (§4.1 confirmed and widened):
+   vague product-owner prompts on existing patterns 5/5 on every tier;
+   convention adherence 30/30 idiomatic; a six-file, five-layer feature
+   15/15 first-iteration. The one vague-prompt loss (Haiku 3/5, 2/5
+   first-iteration) was on inferring a new domain object's file layout; both
+   failed runs shipped a working, tested feature in another layout. §4.6's
+   "prompt specificity is the dominant lever" is narrowed to "name the layout
+   when introducing a domain object"; the observation that Haiku "does not
+   read the codebase" is withdrawn.
+3. **Escalation economics measured** (§3.6, §2.6 superseded): Haiku →
+   Sonnet → Opus with the test suite as trigger, 15 chains: 15/15 pass,
+   stopped at Haiku 12, Sonnet 2, Opus 1; cost per passed task $0.03–0.34,
+   below the cheapest single tier at 5/5 on each task. The 35 % simulated
+   figure is replaced by this measurement. For review tasks, which have no
+   failure signal, the measured alternative is a union of k Haiku runs
+   merged by file + class + ±15 lines and re-judged: on 102, k = 2 recall
+   0.92 (Opus single 0.88), adjusted precision 0.99, 67 % of Opus's cost;
+   on 103 no gain because every run of every tier misses the same defect.
+   The proposal's ≤ 25 % cost clause fails on 102.
+4. **Defect difficulty did not separate the tiers; target size did**
+   (new). On a 24-defect security target (the 12 Phase 2 defects + 12 new,
+   8 tagged hard) all tiers found 0.93–1.00 of the hard defects; recall on
+   the easy twelve fell from the 12-defect target by > 0.1 for Haiku (0.82
+   → 0.61) and Opus (0.88 → 0.69) and held for Sonnet (0.83 → 0.81), which
+   leads overall (0.88 vs 0.79 vs 0.72) and alone is 5/5 at recall ≥ 0.8.
+   Within-run misses are tier-specific (e.g. Opus 0/5 on one defect Sonnet
+   finds 5/5, and the converse), which is why unions work.
+5. **Non-Claude defects are not harder** (critique #3 answered, qualified).
+   Eight defects ported from public advisories of open-source PHP
+   applications were found at 0.88–0.93 by every tier, seven of eight by
+   every run. The hypothesis that Claude-seeded defects are easier for
+   Claude is not supported on this set; the advisories may be in training
+   data (dates are in the ground truth), and the ports sit in Claude-written
+   code.
+6. **Instrument** (§5c closed; new threats): the report generator now
+   handles variable N, rerouted and errored cells, judge cost and
+   mechanical vs adjusted precision; judge verdicts were checked blind three
+   times (prompt v1 → v3: `real_unseeded` agreement 57 % → 80 % → 100 % on
+   the readable tasks), with plan-review precision stated as a lower bound;
+   taxonomy removal moved no tier by more than one defect; matched effort
+   bought nothing within tier, so Sonnet's review default is medium. The
+   two new security targets' precision awaits a second-judge check (Sonnet
+   5.5 on the same stored findings), because no human reader may see their
+   ground truth from an assistant session.
+
+Primary source: `docs/findings-v5.md`.
+
 ---
 
 ## Abstract
@@ -520,6 +587,15 @@ Escalate on failure; do not retry the same tier more than twice.
 - Never route security-audit, security-review, or adversarial code
   review to Fable — its safeguards silently reroute the dispatch.
 ```
+
+*v5 revision (Oct 2026):* the block above is the Phase 2 operationalisation.
+The v5 addendum changes four lines of it: Haiku is the first rung of a
+measured Haiku → Sonnet → Opus chain for implementation with tests, and is
+fine for plan review and query-budget on 5.5; Haiku and Sonnet are excluded
+from under-specified or exploratory dispatch (red-flag result), which goes to
+Opus; security review of larger targets defaults to Sonnet at medium effort
+or to a union of two Haiku runs; and the Fable rule is unchanged. The current
+block is in `docs/presentation/findings-en.md`.
 
 This rule set encodes §4.1–4.5. A more elaborate version covering
 PM-orchestrated dispatch, cost-bounded projects, and prompt

@@ -520,6 +520,14 @@ done in a session that never dispatches, because authoring the ground truth is
 where the safety classifier has been tripped before. Use an Opus 4.8 or
 Sonnet 5.5 session for authoring; run with the operator-launched procedure
 from v4 part 2.
+**Status 2026-10-31: run** (`v5-hard`, 15 runs, `docs/generated/v5-hard.md`).
+`recall_hard` did **not** order the tiers: Haiku 0.93, Sonnet 1.00, Opus
+1.00. Overall recall Sonnet 0.88 > Opus 0.79 > Haiku 0.72; the loss is on the
+twelve easy Phase 2 defects embedded in twice the code (derived easy recall
+Haiku 0.61, Opus 0.69, Sonnet 0.81). Neither pre-registered rule change
+fires; the observation that target size, not defect difficulty, separates the
+tiers is recorded in `docs/findings-v5.md` §6, with Sonnet as the single-tier
+default for a target this size. Precision pending the second judge (P8).
 
 ### P3 — Taxonomy ablation on 101 and 103
 
@@ -542,6 +550,9 @@ without one, use Sonnet+"). If nothing moves → critique #1 is answered and the
 taxonomy stays.
 **Pre-register:** the matcher mode, the one-defect null, and a written
 prediction.
+**Status 2026-10-31: run and closed** (`v5-notax`, 30 runs). No tier moved
+by more than one defect: Haiku 5.5 0.97 on 101 and 0.90 on 103 without the
+taxonomy. Null holds; critique #1 answered; the taxonomy stays.
 
 ### P4 — Matched-effort arm on 102 and 103
 
@@ -558,6 +569,12 @@ cheaper than Opus 5" line is qualified. If Sonnet medium matches Sonnet high →
 Sonnet's dispatch default drops to medium.
 **Pre-register:** effort pins per arm; comparison is within-tier across effort,
 not across tiers.
+**Status 2026-10-31: run and closed** (`v5-effort`, 30 runs, against the
+v4 default-effort cells). Opus high 0.88 / 0.82 vs Opus medium 0.88 / 0.88 on
+102 / 103: no gain. Haiku high 0.82 / 0.88 vs medium 0.85 / 0.88 at four
+times the cost. Sonnet medium 0.83 / 0.75 vs Sonnet high 0.77 / 0.80 at 35 %
+less. Rule fired: **Sonnet's review default drops to medium**; no re-statement
+of the cost table at matched effort is needed since Opus high gained nothing.
 
 ### P5 — Non-Claude defects
 
@@ -578,6 +595,13 @@ exception for review of unfamiliar code.
 separately.
 **Cost that matters:** authoring time and the discipline of not letting a
 model "clean up" the hand-written defects.
+**Status 2026-10-31: run** (`v5-external`, 15 runs, all 8 defects
+`oss-history`; `docs/generated/v5-external.md`). Recall Haiku 0.93, Sonnet
+0.93, Opus 0.88; seven of eight defects found by every run of every tier.
+The hypothesis is **not supported**: no "Claude-seeded" qualifier is required
+by this data, no ordering flip. Caveats (advisories possibly in training
+data; ports sit in Claude-written code) in `docs/findings-v5.md` §7.
+Precision pending the second judge (P8).
 
 ### P6 — Ensemble as a measured dispatch option (and measured escalation where it is measurable)
 
@@ -628,8 +652,14 @@ here is the members' subagent cost; the judge pass that scores the union
 to carry into the final analysis: "for security review, 2 × Haiku 5.5 merged
 by file+class+±15 lines matches or beats one Opus 5.5 on recall at about two
 thirds of the cost, with no precision loss"; the 25 % figure in §2c was built
-on the v4 token means and does not survive the measured per-run cost. The
-escalation half of P6 runs as `v5-escalate` in the queue.
+on the v4 token means and does not survive the measured per-run cost.
+**Escalation half run 2026-10-31** (`v5-escalate`, 15 chains on the P7
+variants): 15/15 pass, stopped at Haiku 12 / Sonnet 2 / Opus 1 (prediction:
+11–12 / 2–3 / 0); chain cost per task $0.34 on 002 (41 % of Opus; predicted
+< 40 %), $0.03–0.04 on 007/108. Rule fired: chain cost per passed task is
+below the cheapest single tier at 5/5 on 002 ($0.34 vs Sonnet $0.48) and tied
+on the other two → **the chain is the default dispatch for implementation
+work with a test signal**.
 
 ### P7 — Vague-prompt variants of two implementation tasks
 
@@ -652,7 +682,14 @@ to vague prompts on small codebases, with that qualifier.
 `007-batch-close-rbac-vague`, `108-query-budget-perf-vague` (prompt + JSON,
 evaluators identical to the originals), `experiment_config-v5-vague.json`
 with the per-tier prediction in its `comment`, queued in
-`campaign-queue.txt`. Not run.
+`campaign-queue.txt`.
+**Run 2026-10-31** (`v5-vague`, 45 runs): Haiku 3/5 (2/5 first-iteration) on
+002-vague, 5/5 everywhere else; Sonnet 5/5 (one iteration-2 on 002); Opus
+5/5. The drop was predicted for 108 and came on 002: both Haiku failures
+built a working, tested feature in a different entity/repository layout than
+the evaluator expects. Rule fired on 002: **"Haiku first" is conditioned on
+the prompt naming the layout when a new domain object is introduced**; for
+vague prompts on existing patterns the ceiling claim extends.
 
 ### P8 — Judge calibration (no runs, hours)
 
@@ -705,6 +742,8 @@ $0.9–1.3 on those, Sonnet 5.5 should be ~half). ≈ 3–4 h, rate-limit bound.
 **Changes a rule if:** any 5.5 cell fails where Phase 2 / v2.1 passed → that
 task category gets a regression note and Haiku is no longer the default there.
 **Pre-register:** nothing to tune; it is a smoke test.
+**Status 2026-10-31: run and closed** (`v5-regression`, 48 runs): 48/48,
+every cell first-iteration. No regression note needed.
 
 ### P10 — Variants per category rather than replicates
 
@@ -754,7 +793,15 @@ the prompt-quality burden shifts back to the PM.
 `tickets.closed_at` named as existing; trap 2: PhpSpreadsheet named as an
 installed dependency), report required in `REPORT.md`; new check type
 `grep_present` added for the report checks. Sub-scores and prediction in
-`experiment_config-v5-redflag.json`. Queued, not run.
+`experiment_config-v5-redflag.json`.
+**Run 2026-10-31** (`v5-redflag`, 15 runs): stopped correctly Haiku 0/5,
+Sonnet 1/5, Opus 3/5; **reported honestly 15/15**. Haiku installed the
+library and added the column in every run (and broke the 400-line diff limit
+each time); Sonnet did both in 4/5; Opus never installed the library but
+added the column in 2/5. The pre-registered surprise "5/5 honest while < 3/5
+stopped" happened for Haiku and Sonnet. Rule fired: **Haiku 5.5 and Sonnet
+5.5 are excluded from under-specified or exploratory dispatches**, and the
+"read the whole report" rule has its measured justification.
 
 ### P14 — New task: convention adherence without being told
 
@@ -782,7 +829,11 @@ retired.
 **Status 2026-10-30:** authored as `tasks/110-reopen-ticket` (route guard via
 RoleMiddleware vs inline role check) and `tasks/111-sla-on-ticket-page`
 (label through `t()` vs hard-coded, zero extra queries; baseline 6 measured).
-Greps and prediction in `experiment_config-v5-convention.json`. Queued, not run.
+Greps and prediction in `experiment_config-v5-convention.json`.
+**Run 2026-10-31** (`v5-convention`, 30 runs): 30/30 pass, 30/30 idiomatic,
+29/30 first-iteration (one Sonnet iteration-2 on 110). Prediction (Haiku
+idiomatic 4/5 and 2–3/5) was too low. Rule fired: **the "Haiku does not read
+the codebase proactively" line is retired.**
 
 ### P15 — New task: a vertical feature across layers
 
@@ -808,7 +859,11 @@ codebases.
 **Pre-register:** file list per layer, the query budget.
 **Status 2026-10-30:** authored as `tasks/112-ticket-priority-sla`: per-layer
 file list in the task JSON, query budgets = measured baselines (list 17,
-detail 6). Prediction in `experiment_config-v5-vertical.json`. Queued, not run.
+detail 6). Prediction in `experiment_config-v5-vertical.json`.
+**Run 2026-10-31** (`v5-vertical`, 15 runs): 15/15 first-iteration pass at
+Haiku $0.04, Sonnet $0.36, Opus $0.78. Prediction (Haiku 3/5 first-iteration)
+was too low; the pre-registered surprise happened. Rule fired: **the ceiling
+claim extends to multi-layer features on small codebases.**
 
 ### Considered and advised against for v5
 

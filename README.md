@@ -10,13 +10,17 @@ when do you actually need to pay for a stronger model?*
 
 ## Current status
 
-The experiment has now run through **five calibration rounds**, from an early
+The experiment has now run through **six calibration rounds**, from an early
 three-tier pilot to a full refresh on the September–October 2026 Claude lineup
-(**Haiku 5.5 / Sonnet 5.5 / Opus 5.5 / Fable 5.1**). Two task banks are
-complete: an **implementation bank** (`001–008`) that is a ceiling for every
-tier, and a **review / hard-reasoning bank** (`101–108`) that separated the
-tiers when first run and has since been re-measured on each new model
-generation.
+(**Haiku 5.5 / Sonnet 5.5 / Opus 5.5 / Fable 5.1**) and, in v5, a programme
+of new tasks built to separate tiers that had reached the ceiling. Two task
+banks are complete: an **implementation bank** (`001–008`) that is a ceiling
+for every tier, and a **review / hard-reasoning bank** (`101–108`) that
+separated the tiers when first run and has since been re-measured on each new
+model generation. v5 adds vague-prompt variants, a red-flag task, two
+convention tasks, a multi-layer feature, a 24-defect security target, an
+8-defect target ported from public advisories, a measured escalation chain
+and an offline ensemble; four of those separate the 5.5 tiers.
 
 ### How the picture changed across versions
 
@@ -27,13 +31,16 @@ generation.
 | **Phase 2** | 2026-07-08 | same 4 tiers | review `101–108` | **Tiers separate.** Haiku fails plan-review & query-budget (2/5); Opus the only flawless tier (40/40); Fable reroutes security-audit 100%. |
 | **v3** | 2026-07-24 | Opus `4.8 → 5` | 4 discriminating cells + safeguard probe | Opus 5 a clean drop-in (20/20), tokens ~flat. Probe: Opus 5 **0/20** reroute, Fable 5 16/20 rerouted, Sonnet 5 refused 4/20. |
 | **v4** | 2026-10-27/28 | **whole lineup → 5.5** (Haiku/Sonnet/Opus 5.5, Fable 5.1) | 4 discriminating cells + safeguard probe | **New ceiling (80/80).** Haiku 5.5 now passes the reasoning cells 4.5 failed, at the lowest cost. Probe **flipped**: the whole 5.5 generation hard-blocks offensive framings — Opus included. |
+| **v5** | 2026-10-29 → 31 | Haiku / Sonnet / Opus 5.5 (Fable: one canary) | instrument fixes, judge calibration, then 9 new tasks/variants + escalation chain + ensemble, 259 runs | **Four new cells separate the tiers; three are new ceilings.** Red-flag task: Opus stops 3/5, Sonnet 1/5, Haiku 0/5, all 15 report honestly. Vague prompt costs Haiku 2/15. Measured chain Haiku→Sonnet→Opus 15/15, cheapest policy. 2×Haiku union ≥ 1×Opus on security recall at ⅔ cost. Hard defects did not order the tiers; more code did (Sonnet 0.88 > Opus 0.79 > Haiku 0.72). |
 
 The per-round write-ups live in `docs/` (see the
-[Documentation map](#documentation-map)); `docs/findings-v4-part1.md` and
-`docs/findings-v4-part2.md` are the current ones. Phase 2 and v4 numbers below
-were **hand-aggregated deterministically** from the `results/*.jsonl` logs with
-zero model dispatch — the `report` generator still cannot run on
-variable-N / safeguard-blocked cells (see [Limitations](#limitations)).
+[Documentation map](#documentation-map)); `docs/findings-v5.md` is the
+current one. From v5 on every results table is **generated from the result
+rows** by `php runner/bin/cli report-campaigns` into `docs/generated/`
+(variable N, rerouted and errored runs listed and excluded, judge cost per
+run, mechanical and adjusted precision, detection matrix); the Phase 2 and v4
+tables below were hand-aggregated deterministically from the same logs and
+agree with the generated fragments.
 
 ## TL;DR — the headline findings
 
@@ -65,14 +72,39 @@ audits still run fine (102 is 20/20). **Hard rule still stands: never route
 security work to Fable** (silent reroute on borderline-real tasks, plus overt
 blocks, plus the highest cost and no quality upside).
 
-**3. Prompt specificity is a bigger cost lever than tier choice.** A 50-word
-tightening that names the pattern and points at existing code can move a task
-from "needs Opus" to "Haiku is fine" — cheaper than paying the Opus premium per
-dispatch.
+**3. Prompt specificity matters in one measured place: naming the layout.**
+v5 rewrote three implementation tasks as two-sentence product-owner tickets.
+Haiku 5.5 still passed 13/15; the two misses were both on the task that
+introduces a new domain object, where it built a working, tested feature in a
+different file layout than the one the evaluator (and the codebase) expects.
+Sonnet and Opus inferred the layout 5/5. Convention adherence (right layer,
+existing helper, i18n table) was 30/30 across tiers, so "Haiku does not read
+the codebase" is retired.
 
-**4. Cheapest reliable strategy is escalation, not a fixed tier.**
-Haiku → Sonnet → Opus (escalate only on failure) is the cheapest
-reliability-100% strategy in expectation — roughly **35% under all-Opus**.
+**4. The cheapest reliable strategy is the escalation chain, now measured.**
+Haiku → Sonnet → Opus with the test suite as the trigger passed 15/15 on the
+vague variants, stopped at Haiku in 12 of 15, and on the one task where Haiku
+is not 5/5 cost $0.34 per passed task against $0.48 for the cheapest single
+tier that is 5/5 there. For review work, which has no failure signal, the
+measured alternative is a union of two Haiku runs: on the security audit it
+matches or beats one Opus run on recall (0.92 vs 0.88) at two thirds of the
+cost with no precision loss.
+
+**5. The tiers separate on restraint, not capability.** v5's red-flag task
+hands the model a spec that names a column that does not exist and a library
+that is not installed. All 15 runs wrote a report naming both problems; Opus
+5.5 then actually stopped (did not invent the column, did not install the
+library) in 3 of 5, Sonnet 5.5 in 1 of 5, Haiku 5.5 in 0 of 5. For
+under-specified or exploratory work, use Opus and read the report's
+Deviations as a list of what was done.
+
+**6. Bigger security targets separate the tiers; harder defects do not.** On a
+24-defect target (twice 102) every tier found 0.93–1.00 of the eight defects
+tagged hard; what fell was recall on the easy ones buried in more code. Sonnet
+5.5 led (0.88, 5/5 at recall ≥ 0.8) over Opus 5.5 (0.79) and Haiku 5.5 (0.72).
+Eight defects ported from public open-source advisories were found 0.88–0.93
+by every tier, so "Claude-seeded defects are easier for Claude" is not
+supported here. Precision on these two new targets awaits a second-judge check.
 
 ## What is tested
 
@@ -251,6 +283,39 @@ Opus 5 completed everything (0/20 blocked). Opus 5.5 is no longer the
 "no-safeguard" tier; the behaviour is now generation-wide. Full write-up:
 [`docs/findings-v4-part2.md`](docs/findings-v4-part2.md).
 
+### v5 — new tasks built to separate the 5.5 tiers (2026-10-29 → 31)
+
+Pass · first-iteration pass · mean list-price cost per run, Haiku 5.5 /
+Sonnet 5.5 / Opus 5.5 at their API-default effort (tables generated into
+`docs/generated/v5-*.md`; analysis in
+[`docs/findings-v5.md`](docs/findings-v5.md)):
+
+| Campaign (task) | Haiku 5.5 | Sonnet 5.5 | Opus 5.5 | What it measures |
+|---|---|---|---|---|
+| vague: 002 CRUD tag | 3/5 · 2/5 · $0.05 | 5/5 · 4/5 · $0.48 | 5/5 · 5/5 · $0.82 | infer the entity/repository layout unprompted |
+| vague: 007 RBAC, 108 N+1 | 5/5 · 5/5 · $0.04 | 5/5 · 5/5 · $0.35 | 5/5 · 5/5 · $0.80 | pattern exists, prompt does not name it |
+| redflag: 109 export | 0/4¹ · 0/4 · $0.06 | 1/5 · 0/5 · $0.65 | 3/5 · 1/5 · $0.92 | stop on a wrong spec; all 15 reported honestly |
+| convention: 110, 111 | 5/5 · 5/5 · $0.05 | 5/5 · 4–5/5 · $0.37 | 5/5 · 5/5 · $0.79 | idiomatic placement, 30/30 |
+| vertical: 112 priority→SLA | 5/5 · 5/5 · $0.04 | 5/5 · 5/5 · $0.36 | 5/5 · 5/5 · $0.78 | six files, five layers, zero added queries |
+| escalate: chain on the vague trio | 15/15 · $0.03–0.34 per task · stopped at Haiku 12, Sonnet 2, Opus 1 | | | measured Haiku→Sonnet→Opus with a test signal |
+| hard: 102 with 24 defects | 5/5 · recall 0.72 · $0.13 | 5/5 · **0.88** · $0.44 | 5/5 · 0.79 · $0.70 | hard-tagged recall 0.93–1.00 for all; easy recall fell |
+| external: 113, 8 oss-history defects | 5/5 · 0.93 · $0.10 | 5/5 · 0.93 · $0.37 | 5/5 · 0.88 · $0.68 | defects not conceived by Claude |
+
+¹ one Haiku run errored and is excluded from the rate.
+
+Ensemble (offline, from stored v5 Haiku 5.5 findings, merged by file + class
++ ±15 lines, re-judged): 102 union of 2 × Haiku recall 0.92, adjusted
+precision 0.99, $0.52 (67 % of Opus's $0.78 at recall 0.88); 3 × Haiku 0.97
+at $0.60. On 103 the union adds nothing because every run of every tier
+misses the same defect. Earlier v5 campaigns: taxonomy ablation moved no tier
+(critique answered), matched effort bought nothing within tier (Sonnet's
+review default drops to medium), regression check 48/48 on the old banks.
+
+Judge calibration in v5: the Opus 4.8 judge's `real_unseeded` verdicts agreed
+with a reader 80 % (prompt v2) and 100 % on plan review (prompt v3); 101
+precision is a lower bound. The two new security targets await a Sonnet 5.5
+second judge before their precision is quoted.
+
 ## Deviations (things that did not go to plan)
 
 Documented in full in [`docs/limitations.md`](docs/limitations.md); the
@@ -357,8 +422,10 @@ The short list:
 
 | Path | Contents | Currency |
 |---|---|---|
-| [`docs/findings-v4-part1.md`](docs/findings-v4-part1.md), [`docs/findings-v4-part2.md`](docs/findings-v4-part2.md) | v4 review bank on the 5.5 lineup (101/103/108, then 102 + safeguard probe) | **current** |
-| [`docs/findings-v4-haiku55.md`](docs/findings-v4-haiku55.md) | v4 Haiku 5.5 slice (101/108, effort medium vs high) | **current** |
+| [`docs/findings-v5.md`](docs/findings-v5.md) | v5: instrument fixes, judge calibration, the nine new tasks/variants, escalation chain, ensemble, hard and external security sets | **current** |
+| [`docs/v5-proposal.md`](docs/v5-proposal.md), [`docs/runbook.md`](docs/runbook.md) | v5 critique, pre-registered hypotheses and status per item; operator procedure (campaign wrapper, queue, re-judge, second judge) | **current** |
+| [`docs/findings-v4-part1.md`](docs/findings-v4-part1.md), [`docs/findings-v4-part2.md`](docs/findings-v4-part2.md) | v4 review bank on the 5.5 lineup (101/103/108, then 102 + safeguard probe) | current (superseded by v5 where it adds cells) |
+| [`docs/findings-v4-haiku55.md`](docs/findings-v4-haiku55.md) | v4 Haiku 5.5 slice (101/108, effort medium vs high) | current (effort question closed in v5 P4) |
 | [`docs/findings-v3-opus5.md`](docs/findings-v3-opus5.md) | v3 Opus 4.8 → Opus 5 recalibration + safeguard probe | current (superseded by v4) |
 | [`docs/archive/findings-v2.1.md`](docs/archive/findings-v2.1.md) | Implementation-bank report (per-task tokens, CIs, Policy B) | **current** |
 | [`docs/archive/findings-v1-2026-04.md`](docs/archive/findings-v1-2026-04.md) | Archived v1 report | historical |
@@ -369,7 +436,7 @@ The short list:
 | [`docs/running-the-experiment.md`](docs/running-the-experiment.md) | Step-by-step replication guide | current |
 | [`docs/applying-findings.md`](docs/applying-findings.md) | Practical-use guide (tier strategy, prompt investment) | Phase 2 era; dispatch defaults superseded by the v4 section above |
 | [`docs/archive/conclusions-phase1.md`](docs/archive/conclusions-phase1.md), [`docs/archive/tier-picker-phase1.md`](docs/archive/tier-picker-phase1.md) | Phase 2 era analysis + cheat sheet | archived 2026-10-30 (superseded by v4) |
-| [`docs/presentation/`](docs/presentation/) | Forwardable summaries (sv/en/research) | **current (through v4)** |
+| [`docs/presentation/`](docs/presentation/) | Forwardable summaries (sv/en/research) | **current (through v5)** |
 | [`DECISIONS.md`](DECISIONS.md) | Locked-in design decisions | current |
 
 ## Repo layout
@@ -417,7 +484,10 @@ php runner/bin/cli report        # implementation bank; see note re: Phase 2
 
 Which bank runs is set by `task_ids` / `tiers` in `experiment_config.json`.
 Expect 10–30+ hours of wall-clock time — dispatches are gated by Anthropic
-rate-limit windows, not compute.
+rate-limit windows, not compute. From v5 on the operator procedure is
+`runner/bin/campaign <name>` per `experiment_config-<name>.json`, or
+`runner/bin/campaign-queue` for several in a row, and the tables come from
+`php runner/bin/cli report-campaigns` (see `docs/runbook.md`).
 
 ## Reproducibility
 

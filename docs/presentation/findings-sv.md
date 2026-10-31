@@ -1,13 +1,48 @@
 # Vilken Claude-modell ska du använda för vad? — Ett experiment
 
-> **Uppdaterad okt 2026 (v4).** Experimentet har körts om på den senaste
-> modelluppställningen (Haiku 5.5 / Sonnet 5.5 / Opus 5.5 / Fable 5.1).
-> Slutsatserna nedan har flyttats — se avsnittet
-> [Vad som ändrats till v4](#vad-som-ändrats-till-v4-okt-2026). De detaljerade
-> tabellerna i brödtexten visar den tidigare omgången (Phase 2, Claude-5),
-> som v4 nu överträffar på pass-rate.
+> **Uppdaterad 31 okt 2026 (v5).** Efter att v4 visade att 5.5-modellerna
+> klarar hela det gamla testet byggde v5 nya uppgifter som kan skilja dem åt.
+> Fyra av sju gör det. Se [Vad som ändrats till v5](#vad-som-ändrats-till-v5-okt-2026).
+> De detaljerade tabellerna i brödtexten visar den tidigare omgången
+> (Phase 2, Claude-5), som v4 och v5 nu överträffar på pass-rate.
 
-## TL;DR (aktuellt, v4)
+## TL;DR (aktuellt, v5)
+
+- **Det som skiljer 5.5-modellerna åt är inte förmåga utan återhållsamhet.**
+  v5:s "red flag"-uppgift ger modellen en spec som nämner en kolumn som inte
+  finns och ett bibliotek som inte är installerat. Alla 15 körningar skrev en
+  ärlig rapport som nämnde båda problemen. Sedan stannade Opus 5.5 på riktigt
+  (hittade inte på kolumnen, installerade inte biblioteket) i 3 av 5, Sonnet
+  5.5 i 1 av 5, Haiku 5.5 i 0 av 5. För underspecificerat eller utforskande
+  arbete: Opus, och läs rapportens avvikelser som en lista över vad som
+  *gjordes*.
+- **Haiku först håller för implementation, med ett förbehåll.** Vaga
+  prompter kostade Haiku 5.5 två körningar av femton, båda på uppgiften där
+  kodbasens entity/repository-layout måste gissas, och båda levererade en
+  fungerande, testad feature i fel layout. Konventionsföljsamhet 30/30,
+  sexfilsfeature över fem lager 15/15 på första försöket för alla tiers.
+  Raden "Haiku läser inte kodbasen" är pensionerad.
+- **Eskaleringskedjan Haiku → Sonnet → Opus är uppmätt, inte simulerad.**
+  Med testsviten som signal: 15/15 godkända, stannade på Haiku i 12 av 15,
+  $0,34 per godkänd uppgift där billigaste tier som klarar 5/5 (Sonnet)
+  kostar $0,48.
+- **För granskning, som saknar felsignal, är unionen av två Haiku-körningar
+  alternativet.** På säkerhetsgranskningen matchar eller slår den en Opus på
+  recall (0,92 mot 0,88) utan precisionsförlust till två tredjedelar av
+  kostnaden. På kodgranskningen hjälper den inte: alla körningar på alla
+  tiers missar samma defekt.
+- **Större säkerhetsmål skiljer tiers åt; svårare defekter gör det inte.**
+  På ett mål med 24 defekter hittade alla tiers 0,93–1,00 av de åtta
+  svårmärkta; det som föll var de lätta i dubbelt så mycket kod. Sonnet 5.5
+  ledde (0,88) före Opus 5.5 (0,79) och Haiku 5.5 (0,72). Åtta buggar
+  portade från publika open source-advisories hittades 0,88–0,93 av alla.
+- **Kostnaden är fortfarande golvet Haiku äger**: $0,04–0,13 per körning mot
+  Sonnet $0,35–0,65 och Opus $0,68–0,92 i v5-cellerna.
+- **Fable** saknar fortfarande användningsfall; en defensiv kanariekörning
+  i v5 kostade fyra gånger Opus. Hård regel kvar: aldrig säkerhetsarbete
+  till Fable.
+
+## TL;DR (v4, historik)
 
 - **Två testbanker, N=5 repliker × 4 modell-tiers:** implementation
   (8 uppgifter) och review/tyngre resonemang (8 uppgifter).
@@ -40,10 +75,12 @@ testade review och tyngre resonemang — planrevision, säkerhetsgranskning,
 kodgranskning, arkitekturbeslut. Resultatet från de två bankerna är
 olika på ett sätt som är själva poängen med experimentet.
 
-## Vad som ändrats till v4 (okt 2026)
+## Vad som ändrats till v5 (okt 2026)
 
-Experimentet har körts fem gånger, från en tidig trenivå-pilot till en full
-omkörning på den aktuella uppställningen. Så här har bilden förändrats:
+Experimentet har körts sex gånger, från en tidig trenivå-pilot till en full
+omkörning på den aktuella uppställningen och sedan ett program med nya
+uppgifter byggda för att skilja modeller som nått taket. Så här har bilden
+förändrats:
 
 | Omgång | Datum | Uppställning | Omfattning | Huvudresultat |
 |---|---|---|---|---|
@@ -52,6 +89,16 @@ omkörning på den aktuella uppställningen. Så här har bilden förändrats:
 | **Phase 2** | 2026-07-08 | samma 4 tiers | review, N=5 | **Tiers separerar.** Haiku faller 2/5 på plan/query-budget; Opus enda felfria; Fable omdirigerar säkerhet 100%. |
 | **v3** | 2026-07-24 | Opus `4.8 → 5` | 4 celler + probe | Opus 5 ren drop-in (20/20). Probe: Opus 5 **0/20** omdirigerad, Fable 5 16/20, Sonnet 5 nekade 4/20. |
 | **v4** | 2026-10-27/28 | **hela uppställningen → 5.5** | 4 celler + probe | **Nytt tak (80/80).** Haiku 5.5 klarar resonemangscellerna 4.5 föll på, billigast. Probe **vände**: hela 5.5-gen hårdblockerar offensiva formuleringar — Opus inräknad. |
+| **v5** | 2026-10-29 → 31 | Haiku / Sonnet / Opus 5.5 | instrumentfixar, domarkalibrering, 9 nya uppgifter/varianter, eskaleringskedja, ensemble, 259 körningar | **Fyra nya celler skiljer tiers åt, tre är nya tak.** Red flag: Opus stannar 3/5, Sonnet 1/5, Haiku 0/5, alla rapporterar ärligt. Vag prompt kostar Haiku 2/15. Kedjan 15/15 och billigast. 2×Haiku ≥ 1×Opus på säkerhetsrecall till ⅔ pris. Svåra defekter ordnar inte tiers, mer kod gör det (Sonnet 0,88 > Opus 0,79 > Haiku 0,72). |
+
+**Kärnan i v5:** taket i v4 var en egenskap hos uppgifterna, inte hos
+modellerna. När specen är rätt och förändringen har ett rätt svar klarar alla
+5.5-tiers allt, även vaga prompter på kända mönster, idiomatisk placering och
+en feature över fem lager. Skillnaderna dyker upp när specen är fel (Opus
+stannar oftare än den gissar, Haiku och Sonnet gissar nästan alltid), när en
+layout måste gissas (Haiku 3/5) och när säkerhetsmålet blir dubbelt så stort
+(Sonnet bäst, Haiku under 0,8). Eskaleringskedjan och Haiku-unionen är nu
+mätta alternativ till att välja tier. Detaljer i `docs/findings-v5.md`.
 
 **Kärnan i v4:** de uppgifter som en gång skilde modellerna åt gör det inte
 längre — modellerna har kommit ikapp testet. Det som återstår att välja på är
@@ -177,44 +224,59 @@ Använd den billigaste tier som rimligen klarar uppgiften. Eskalera
 vid fel — max två försök på samma tier innan du eskalerar, aldrig
 "för säkerhets skull".
 
-**Eskaleringskedjan Haiku → Sonnet → Opus** är billigast i förväntat
-värde för blandade arbetsbördor — cirka **35% billigare än att köra
-allt på Opus**. Haiku → Opus (hoppa över Sonnet) ligger inom 5–10%
-av det och är en enklare mental modell — välj den som passar din
-uppgiftsmix.
+**Eskaleringskedjan Haiku → Sonnet → Opus** är nu uppmätt (v5): med
+testsviten som felsignal passerade den 15/15, stannade på Haiku i 12 av
+15 och var billigare per godkänd uppgift än billigaste enskilda tier
+som klarar allt. Den är standardvalet för implementation med tester.
+Granskning saknar felsignal; där är **två Haiku-körningar sammanslagna**
+det uppmätta alternativet till en Opus (säkerhetsgranskning: recall
+0,92 mot 0,88, samma precision, två tredjedelar av priset).
 
-Största enskilda insikten är fortfarande att **prompt-specificitet
-är en större hävstång än modellval.** En 50-ords precisering som
-namnger mönstret, pekar på befintlig kod och specificerar testet kan
-flytta en uppgift från "behöver Opus" till "Haiku räcker" — billigare
-än att betala Opus-premien per dispatch.
+**Prompt-specificitet** är en mindre hävstång än vi trodde på en liten
+kodbas: vaga prompter på kända mönster klarade alla tiers. Det den
+fortfarande köper är layouten. Nämn filen eller lagret när featuren
+inför ett nytt domänobjekt, så slipper Haiku gissa (3/5 utan).
+
+**Det som skiljer tiers åt är vad de gör när specen är fel.** Alla
+rapporterar avvikelsen ärligt; bara Opus låter oftast bli att göra den.
+Underspecificerat eller utforskande arbete går till Opus, och
+rapportens avvikelser läses som en lista över vad som gjordes.
 
 ## Hur du konfigurerar CLAUDE.md för att använda det här
 
 ```markdown
 ## Modellval
 
-Välj billigaste tier som rimligen klarar uppgiften. Eskalera vid fail
-i stället för att retrya samma tier mer än två gånger.
+Implementation med tester: kör eskaleringskedjan Haiku → Sonnet → Opus,
+en iteration per steg, testsviten avgör. Mätt (v5): 15/15, stannar på
+Haiku i ~80 %, billigare än någon enskild tier som klarar allt.
 
-- **Haiku** (`claude-haiku-5-5`) — default för ALL väl-specificerad
-  implementation (i18n, migreringar med explicit plan, RBAC-route,
-  frontend-wiring, bugfixar med reproduktion). På 5.5 klarar den även
-  resonemangstung review (planrevision, query-budget) som 4.5 föll på,
-  till lägsta kostnad — så den är nu ett rimligt förstaval även för
-  granskning. Skriv ändå ut mönstret explicit i prompten; jämför tiers
-  i kronor, inte tokens (ny tokenizer ger ~30% fler tokens).
-- **Sonnet** (`claude-sonnet-5-5`) — arbetshästen för review, och
-  eskaleringstier för implementation. Dess ensamrätt har krympt när
-  Haiku 5.5 nu täcker plan- och query-budget-review.
-- **Opus** (`claude-opus-5-5`) — toppen av eskaleringskedjan och det
-  blint säkra valet för högriskkorrekthet — inte "för säkerhets skull".
-  OBS: Opus 5.5 är INTE längre spärr-fri på säkerhet — den
-  hårdblockerar offensiva formuleringar som resten av generationen.
-  Defensiva granskningar går igenom.
-- **Fable** (`claude-fable-5-1`) — inget mätt användningsfall; dyrast,
-  ingen kvalitetsvinst. HÅRD REGEL: aldrig säkerhets-/adversarial-
-  arbete — tyst omdirigering plus öppna blockeringar.
+- **Haiku** (`claude-haiku-5-5`) — första steget för ALL specificerad
+  implementation, även vaga prompter på mönster som finns i kodbasen,
+  idiomatisk placering och features över flera lager (v5: 30/30
+  respektive 15/15). Nämn filen eller lagret när featuren inför ett
+  nytt domänobjekt (annars 3/5). INTE för underspecificerat eller
+  utforskande arbete där specen kan vara fel (red flag 0/5: gör
+  det som står, rapporterar det ärligt efteråt). Granskning: ensam
+  på små mål, som union av två körningar på säkerhetsgranskning
+  (≥ Opus-recall, ⅔ pris), under 0,8 recall ensam på stora mål.
+- **Sonnet** (`claude-sonnet-5-5`) — andra steget i kedjan; bästa
+  enskilda tier för säkerhetsgranskning av större mål (v5 hard:
+  0,88 mot Opus 0,79) vid effort medium (high köpte inget). Samma
+  red flag-beteende som Haiku (1/5): inte för osäkra specar.
+- **Opus** (`claude-opus-5-5`) — toppen av kedjan, och det enda valet
+  för underspecificerat/utforskande arbete där modellen ska stanna
+  i stället för att gissa (3/5 stannade; 5/5 rapporterade). Inte
+  "för säkerhets skull" på specificerad implementation, där den
+  aldrig behövdes i 93 v5-körningar. Hårdblockerar offensiva
+  formuleringar som resten av generationen; defensiva granskningar
+  går igenom.
+- **Fable** (`claude-fable-5-1`) — inget mätt användningsfall; dyrast
+  (4× Opus på v5-kanarien), ingen kvalitetsvinst. HÅRD REGEL: aldrig
+  säkerhets-/adversarial-arbete — tyst omdirigering plus blockeringar.
+
+Jämför tiers i kronor, inte tokens. Läs rapportens avvikelser som en
+lista över vad som gjordes, inte vad som undveks.
 ```
 
 ## Begränsningar

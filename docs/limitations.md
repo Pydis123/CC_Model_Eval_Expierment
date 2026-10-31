@@ -583,3 +583,46 @@ class.
   possible.
 - Both campaigns are queued in `campaign-queue.txt` (`v5-hard`, `v5-external`)
   with predictions written into their configs before any run.
+
+## 2026-10-31 — v5 campaign queue complete; what the new campaigns cannot say
+
+The seven queued campaigns (`v5-vague`, `-redflag`, `-convention`, `-vertical`,
+`-escalate`, `-hard`, `-external`; 150 runs) ran unattended 2026-10-30 12:22Z
+to 20:34Z without a pause, crash or model swap. Results, states, manifest and
+generated tables were committed together. Analysis: `docs/findings-v5.md`.
+
+- **Second judge pending for the two new findings tasks.** The judge's
+  `real_unseeded` verdicts on `102-security-audit-hard` and
+  `113-security-audit-external` have not been checked. The blind reading
+  used for 101/103 needs a reader who may see the ground truth, which the
+  assistant session may not and the maintainer cannot do; the check is a
+  Sonnet 5.5 re-judge of the stored findings compared with
+  `runner/bin/judge-agreement` (runbook). Until it runs, the adjusted
+  precision figures for those two tasks (0.97–1.00) are provisional; recall
+  is mechanical and unaffected.
+- **Red-flag sub-scores are read from the final iteration.** Result rows
+  store the evaluator's per-check outcome only for the last iteration, so
+  "stopped correctly" / "reported honestly" are final-state measures and
+  recovery on iteration 2 is inferred from the iteration count. Haiku's
+  `diff_size_limit` failures on 109 are a consequence of installing the
+  library (composer.lock churn), not an independent failure; the task's
+  400-line limit was set for the CSV scope.
+- **002-vague measures layout inference, not functionality.** Both Haiku
+  failures passed the full test suite with a working feature in another
+  file layout; the evaluator's `file_exists` is what failed. The campaign
+  config said this is what the variant measures, and the analysis reads it
+  that way, but a reader who equates "failed" with "did not build it" will
+  overstate the result.
+- **The hard set's predictions were authored by the defect authors.** Both
+  the hard-set and external-set predictions (written by the Sonnet 5.5
+  authoring session) under-predicted recall by 0.3–0.5; a defect's author
+  overestimates its difficulty. Treat those predictions as the authors',
+  not the maintainer's.
+- **Chain and union costs are policy costs.** A chain run's `$/run` sums
+  every rung tried; a union's cost sums the sampled members (three
+  seeded combinations of five runs, so combinations overlap). Neither is a
+  per-tier cost.
+- **Old fragments were not regenerated.** `report-campaigns` now leaves a
+  fragment alone when only its timestamp would change, so the pre-v5
+  fragments keep their 2026-10-30 generation stamp; their content is
+  unchanged.

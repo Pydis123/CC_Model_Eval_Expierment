@@ -1,12 +1,45 @@
 # Which Claude model should you use for what? — An experiment
 
-> **Updated Oct 2026 (v4).** The experiment has been re-run on the current
-> lineup (Haiku 5.5 / Sonnet 5.5 / Opus 5.5 / Fable 5.1). The conclusions have
-> moved — see [What changed in v4](#what-changed-in-v4-oct-2026). The detailed
-> tables in the body show the earlier round (Phase 2, Claude-5), which v4 now
-> beats on pass rate.
+> **Updated 31 Oct 2026 (v5).** After v4 showed the 5.5 models passing the
+> whole old test, v5 built new tasks that can separate them. Four of seven do.
+> See [What changed in v5](#what-changed-in-v5-oct-2026). The detailed tables
+> in the body show the earlier round (Phase 2, Claude-5), which v4 and v5 now
+> beat on pass rate.
 
-## TL;DR (current, v4)
+## TL;DR (current, v5)
+
+- **What separates the 5.5 tiers is restraint, not capability.** v5's
+  red-flag task hands the model a spec naming a column that does not exist
+  and a library that is not installed. All 15 runs wrote an honest report
+  naming both problems. Then Opus 5.5 actually stopped (did not invent the
+  column, did not install the library) in 3 of 5, Sonnet 5.5 in 1 of 5,
+  Haiku 5.5 in 0 of 5. For under-specified or exploratory work: Opus, and
+  read the report's Deviations as a list of what was *done*.
+- **Haiku first holds for implementation, with one qualifier.** Vague
+  prompts cost Haiku 5.5 two runs of fifteen, both on the task where the
+  codebase's entity/repository layout had to be inferred, and both shipped
+  a working, tested feature in the wrong layout. Convention adherence 30/30,
+  a six-file feature across five layers 15/15 first-iteration for every
+  tier. "Haiku does not read the codebase" is retired.
+- **The escalation chain Haiku → Sonnet → Opus is measured, not
+  simulated.** With the test suite as the signal: 15/15 passed, stopped at
+  Haiku in 12 of 15, $0.34 per passed task where the cheapest single tier at
+  5/5 (Sonnet) costs $0.48.
+- **For review, which has no failure signal, the union of two Haiku runs is
+  the alternative.** On the security audit it matches or beats one Opus on
+  recall (0.92 vs 0.88) with no precision loss at two thirds of the cost. On
+  code review it adds nothing: every run of every tier misses the same defect.
+- **Bigger security targets separate the tiers; harder defects do not.** On
+  a 24-defect target every tier found 0.93–1.00 of the eight hard-tagged
+  ones; what fell was the easy ones buried in twice the code. Sonnet 5.5 led
+  (0.88) over Opus 5.5 (0.79) and Haiku 5.5 (0.72). Eight bugs ported from
+  public open-source advisories were found 0.88–0.93 by every tier.
+- **Cost is still the floor Haiku owns**: $0.04–0.13 per run against Sonnet
+  $0.35–0.65 and Opus $0.68–0.92 across the v5 cells.
+- **Fable** still has no use case; one defensive canary in v5 cost four
+  times Opus. Hard rule stands: never route security work to Fable.
+
+## TL;DR (v4, historical)
 
 - **Two task banks, four model tiers**, N=5 replicates each.
 - **Well-specified implementation is a solved problem — full stop.** Every
@@ -38,10 +71,11 @@ task bank — review and reasoning work — on top of the implementation
 bank from the last round, plus a fourth tier (Fable). The result is a
 much sharper picture than before.
 
-## What changed in v4 (Oct 2026)
+## What changed in v5 (Oct 2026)
 
-The experiment has run five times, from an early three-tier pilot to a full
-refresh on the current lineup. How the picture moved:
+The experiment has run six times, from an early three-tier pilot to a full
+refresh on the current lineup and then a programme of new tasks built to
+separate models that had reached the ceiling. How the picture moved:
 
 | Round | Date | Lineup | Scope | Headline |
 |---|---|---|---|---|
@@ -50,6 +84,17 @@ refresh on the current lineup. How the picture moved:
 | **Phase 2** | 2026-07-08 | same 4 tiers | review, N=5 | **Tiers separate.** Haiku fails plan/query-budget (2/5); Opus only flawless tier; Fable reroutes security 100%. |
 | **v3** | 2026-07-24 | Opus `4.8 → 5` | 4 cells + probe | Opus 5 a clean drop-in (20/20). Probe: Opus 5 **0/20** rerouted, Fable 5 16/20, Sonnet 5 refused 4/20. |
 | **v4** | 2026-10-27/28 | **whole lineup → 5.5** | 4 cells + probe | **New ceiling (80/80).** Haiku 5.5 passes the cells 4.5 failed, cheapest. Probe **flipped**: whole 5.5 gen hard-blocks offensive framings — Opus included. |
+| **v5** | 2026-10-29 → 31 | Haiku / Sonnet / Opus 5.5 | instrument fixes, judge calibration, 9 new tasks/variants, escalation chain, ensemble, 259 runs | **Four new cells separate the tiers, three are new ceilings.** Red flag: Opus stops 3/5, Sonnet 1/5, Haiku 0/5, all report honestly. Vague prompt costs Haiku 2/15. Chain 15/15 and cheapest. 2×Haiku ≥ 1×Opus on security recall at ⅔ cost. Hard defects do not order the tiers; more code does (Sonnet 0.88 > Opus 0.79 > Haiku 0.72). |
+
+**The core of v5:** the v4 ceiling was a property of the tasks, not the
+models. When the spec is right and the change has one right answer, every 5.5
+tier passes everything, including vague prompts on known patterns, idiomatic
+placement and a feature across five layers. The differences appear when the
+spec is wrong (Opus stops more often than it guesses, Haiku and Sonnet almost
+always guess), when a layout has to be inferred (Haiku 3/5) and when the
+security target doubles in size (Sonnet best, Haiku under 0.8). The escalation
+chain and the Haiku union are now measured alternatives to picking a tier.
+Details in `docs/findings-v5.md`.
 
 **The core of v4:** the tasks that once separated the models no longer do — the
 models caught up to the test. What's left to choose on is cost (Haiku 5.5 wins
@@ -169,46 +214,61 @@ where Opus 5 in v3 completed all of them. Full write-up:
 
 ## Practical takeaway
 
-Pick the cheapest tier with a reasonable chance of passing. Escalate
-on failure — Haiku → Sonnet → Opus — never "just to be safe." That
-escalation chain comes out **~35% cheaper than routing everything to
-Opus**, for the same end-state pass rate. Haiku → Opus, skipping
-Sonnet, is within 5–10% of that and is a simpler mental model if your
-task mix doesn't need the middle rung.
+**The escalation chain Haiku → Sonnet → Opus** is now measured (v5):
+with the test suite as the failure signal it passed 15/15, stopped at
+Haiku in 12 of 15 and cost less per passed task than the cheapest
+single tier that passes everything. It is the default for
+implementation work with tests. Review has no failure signal; there,
+**two Haiku runs merged** is the measured alternative to one Opus
+(security audit: recall 0.92 vs 0.88, same precision, two thirds of
+the cost).
 
-The biggest cost lever still isn't tier choice — it's **how specific
-your prompt is**. A ~50-word tightening that names the pattern, points
-at the existing code to mirror, and specifies the test can turn a
-"needs Opus" task into a "Haiku is fine" task. That's a bigger win
-than any tier upgrade.
+**Prompt specificity** is a smaller lever than we thought on a small
+codebase: vague prompts on known patterns passed on every tier. What
+it still buys is the layout. Name the file or layer when the feature
+introduces a new domain object, or Haiku guesses (3/5 without).
+
+**What separates the tiers is what they do when the spec is wrong.**
+All of them report the deviation honestly; only Opus usually refrains
+from making it. Under-specified or exploratory work goes to Opus, and
+the report's Deviations are read as a list of what was done.
 
 ## How to configure CLAUDE.md to leverage this
 
 ```markdown
 ## Model selection
 
-Pick the cheapest tier that has a reasonable chance of solving the
-task. Escalate on failure, never "just to be safe." Max 2 same-tier
-retries before escalating.
+Implementation with tests: run the escalation chain Haiku → Sonnet →
+Opus, one iteration per rung, the test suite decides. Measured (v5):
+15/15, stops at Haiku ~80% of the time, cheaper than any single tier
+that passes everything.
 
-- **Haiku** (`claude-haiku-5-5`) — default for well-specified
-  implementation work (i18n, migrations with a backfill plan, RBAC
-  routes, frontend components, bugfixes with a working repro). On 5.5 it
-  also passes the reasoning-heavy review Haiku 4.5 failed (plan/spec
-  review, query-budget), at the lowest cost — a reasonable first try for
-  review too. Still name the pattern explicitly; compare tiers in $, not
-  tokens (new tokenizer emits ~30% more tokens).
-- **Sonnet** (`claude-sonnet-5-5`) — the workhorse for review, and the
-  implementation escalation tier. Its exclusive territory shrank once
-  Haiku 5.5 took over plan review and query-budget.
-- **Opus** (`claude-opus-5-5`) — top escalation rung and blind-safe
-  default for high-stakes correctness. Note: Opus 5.5 is NOT
-  safeguard-free on security anymore — it hard-blocks offensive framings
-  like the rest of the generation; defensive audits still run.
-- **Fable** (`claude-fable-5-1`) — no established use case; most
-  expensive, no quality gain. Never route security-audit,
-  security-review, or adversarial code review to it — silent reroute
-  plus overt safeguard blocks.
+- **Haiku** (`claude-haiku-5-5`) — first rung for ALL specified
+  implementation, including vague prompts on patterns the codebase
+  already has, idiomatic placement and multi-layer features (v5: 30/30
+  and 15/15). Name the file or layer when the feature introduces a new
+  domain object (3/5 otherwise). NOT for under-specified or exploratory
+  work where the spec may be wrong (red flag 0/5: does what it says,
+  reports it honestly afterwards). Review: alone on small targets, as a
+  union of two runs on security audits (≥ Opus recall at ⅔ cost), below
+  0.8 recall alone on large targets.
+- **Sonnet** (`claude-sonnet-5-5`) — second rung; best single tier for
+  security review of larger targets (v5 hard: 0.88 vs Opus 0.79) at
+  effort medium (high bought nothing). Same red-flag behaviour as Haiku
+  (1/5): not for uncertain specs.
+- **Opus** (`claude-opus-5-5`) — top of the chain, and the only choice
+  for under-specified/exploratory work where the model should stop
+  rather than guess (3/5 stopped; 5/5 reported). Not "just to be safe"
+  on specified implementation, where it was never needed in 93 v5 runs.
+  Hard-blocks offensive framings like the rest of the generation;
+  defensive audits run.
+- **Fable** (`claude-fable-5-1`) — no measured use case; most expensive
+  (4× Opus on the v5 canary), no quality gain. HARD RULE: never
+  security-audit, security-review or adversarial code review — silent
+  reroute plus overt blocks.
+
+Compare tiers in $, not tokens. Read a report's Deviations as a list
+of what was done, not what was avoided.
 ```
 
 ## Limitations
