@@ -1,0 +1,37 @@
+{
+    "schema_version": 1,
+    "experiment_name": "llm-dispatch-v5-judge2",
+    "plan_seed": 42,
+    "n_replicates": 5,
+    "max_iterations_per_run": 1,
+    "max_wall_clock_seconds": 1800,
+    "tiers": [
+        "haiku55",
+        "sonnet55",
+        "opus55"
+    ],
+    "task_ids": [
+        "102-security-audit-hard",
+        "113-security-audit-external"
+    ],
+    "judge_model": "claude-sonnet-5-5",
+    "pinned_models": {
+        "haiku55": null,
+        "sonnet55": null,
+        "opus55": null
+    },
+    "policy": "retry-only",
+    "db": {
+        "host": "127.0.0.1",
+        "port": 3307,
+        "database": "ticket_system",
+        "user": "ticket_app",
+        "password": "ticket_app_pw"
+    },
+    "comment": "v5 P8 second judge for the two new findings tasks (v5-hard, v5-external). Never dispatches subagents: used only as LLM_DISPATCH_CONFIG_PATH for runner/bin/rejudge, which re-triages the stored finding lists with judge_model claude-sonnet-5-5 under the same prompt (v3) the Opus 4.8 judge used. runner/bin/judge-agreement then compares the two judges' verdicts finding by finding. Pre-registered rule (P8, docs/runbook.md): agreement below 70 % on real_unseeded withdraws the precision claims for that campaign.",
+    "effort": {
+        "haiku55": "medium",
+        "sonnet55": "high",
+        "opus55": "medium"
+    }
+}

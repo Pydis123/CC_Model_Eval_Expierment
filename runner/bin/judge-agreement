@@ -1,0 +1,80 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Second-judge agreement (v5 proposal P8).
+ *
+ *   runner/bin/judge-agreement --original=<results.jsonl>[,<file>] --second=<rejudge.jsonl> [--out=<file.md>]
+ *
+ * Aligns the stored finding lists of the two files by run id and position and
+ * reports, per task, how often the second judge gave the same verdict as the
+ * first on the findings the first judge decided (real_unseeded, hallucination,
+ * duplicate, matches_seeded). Reads aggregate rows only; never opens task
+ * prompts, ground truth or the exported code. Makes no judge calls: run
+ * `rejudge` with a config whose judge_model is the second judge first.
+ */
+
+require __DIR__ . '/../vendor/autoload.php';
+
+use LlmDispatch\Runner\Analysis\JudgeAgreement;
+use LlmDispatch\Runner\Support\RepoPath;
+
+$opts = getopt('', ['original:', 'second:', 'out::']);
+if (!isset($opts['original'], $opts['second'])) {
+    fwrite(STDERR, "usage: judge-agreement --original=<results.jsonl>[,<file>] --second=<rejudge.jsonl> [--out=<file.md>]\n");
+    exit(2);
+}
+$repoRoot = dirname(__DIR__, 2);
+
+/** @return list<array<string, mixed>> */
+$readRows = static function (string $spec) use ($repoRoot): array {
+    $rows = [];
+    foreach (explode(',', $spec) as $file) {
+        $path = RepoPath::resolve($repoRoot, $file);
+        $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        if ($lines === false) {
+            fwrite(STDERR, "cannot read {$path}\n");
+            exit(1);
+        }
+        foreach ($lines as $line) {
+            $r = json_decode($line, true);
+            if (is_array($r) && isset($r['run_id'])) {
+                $rows[] = $r;
+            }
+        }
+    }
+    return $rows;
+};
+
+$original = $readRows((string) $opts['original']);
+$second = $readRows((string) $opts['second']);
+$firstJudge = 'first judge';
+$secondJudge = (string) ($second[0]['judge_model'] ?? 'second judge');
+foreach ($original as $r) {
+    if (isset($r['judge_model'])) {
+        $firstJudge = (string) $r['judge_model'];
+        break;
+    }
+}
+if ($firstJudge === 'first judge') {
+    // Results rows do not name the judge; the campaign manifest does.
+    $manifest = json_decode((string) @file_get_contents($repoRoot . '/results/campaigns.json'), true);
+    foreach ((array) ($manifest['campaigns'] ?? []) as $c) {
+        foreach (explode(',', (string) $opts['original']) as $file) {
+            if (($c['results'] ?? null) === ltrim($file, './') && isset($c['judge_model'])) {
+                $firstJudge = (string) $c['judge_model'];
+            }
+        }
+    }
+}
+
+$agreement = new JudgeAgreement();
+$md = $agreement->render($agreement->compare($original, $second), $firstJudge, $secondJudge);
+if (isset($opts['out'])) {
+    $outPath = RepoPath::resolve($repoRoot, (string) $opts['out']);
+    file_put_contents($outPath, $md . "\n");
+    fwrite(STDERR, "wrote {$outPath}\n");
+}
+echo $md, "\n";

@@ -85,6 +85,28 @@ under `second-judge/<task>/<run_id>/` into its `mock-project/`, and run
 the second judge. Agreement below 70 % on `real_unseeded` withdraws the
 precision claims for that campaign until the triage prompt is fixed.
 
+### Second judge without a human reader (102-family tasks)
+
+The blind sheet needs a reader who may see the ground truth, which rules out
+the assistant session for every `102-*` / `113-*` task and rules out a
+maintainer who does not review code. The check that remains is a second
+judge model on the same stored finding lists under the same prompt:
+
+```bash
+LLM_DISPATCH_CONFIG_PATH=experiment_config-v5-judge2.json \
+  runner/bin/rejudge --results=results/results-v5-hard.jsonl,results/results-v5-external.jsonl \
+                     --out=results/rejudge-v5-judge2-sonnet.jsonl        # ~370 judge calls on Sonnet 5.5
+runner/bin/judge-agreement --original=results/results-v5-hard.jsonl,results/results-v5-external.jsonl \
+                           --second=results/rejudge-v5-judge2-sonnet.jsonl \
+                           --out=results/calibration-v5-judge2/agreement.md
+```
+
+`judge-agreement` makes no model calls; it aligns the finding lists by run
+and position and prints, per task, the share of the first judge's
+`real_unseeded` / `hallucination` / `duplicate` verdicts the second judge
+repeats, plus the confusion matrix. The 70 % rule applies to the
+`real_unseeded` row. Commit the re-judge file and the agreement file together.
+
 ## Re-judging stored findings after a judge-prompt change
 
 When the judge prompt changes (`FindingsScoreCheck::PROMPT_VERSION`), the
