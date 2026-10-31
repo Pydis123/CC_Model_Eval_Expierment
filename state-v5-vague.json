@@ -1,0 +1,330 @@
+{
+    "schema_version": 1,
+    "experiment_started_at": null,
+    "pinned_models": {
+        "haiku55": "claude-haiku-5-5",
+        "sonnet55": "claude-sonnet-5-5",
+        "opus55": "claude-opus-5-5"
+    },
+    "next_run_idx": 45,
+    "completed_runs": [
+        {
+            "run_id": "962bebb7b01f",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "opus55",
+            "n": 3,
+            "claimed_at": "2026-10-30T12:22:29Z"
+        },
+        {
+            "run_id": "279351cb34fa",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": "2026-10-30T12:25:19Z"
+        },
+        {
+            "run_id": "adaf603a417d",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "opus55",
+            "n": 1,
+            "claimed_at": "2026-10-30T12:30:39Z"
+        },
+        {
+            "run_id": "b87a1ea99bf1",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "sonnet55",
+            "n": 2,
+            "claimed_at": "2026-10-30T12:33:36Z"
+        },
+        {
+            "run_id": "6c0010318627",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "haiku55",
+            "n": 5,
+            "claimed_at": "2026-10-30T12:39:37Z"
+        },
+        {
+            "run_id": "a8fd7eb761a5",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "opus55",
+            "n": 5,
+            "claimed_at": "2026-10-30T12:44:07Z"
+        },
+        {
+            "run_id": "30ab3d847f7a",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "haiku55",
+            "n": 4,
+            "claimed_at": "2026-10-30T12:47:16Z"
+        },
+        {
+            "run_id": "2b455dad53e7",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "opus55",
+            "n": 4,
+            "claimed_at": "2026-10-30T12:50:29Z"
+        },
+        {
+            "run_id": "e94fec2ec47f",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": "2026-10-30T12:53:14Z"
+        },
+        {
+            "run_id": "389b3eddc82a",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "sonnet55",
+            "n": 4,
+            "claimed_at": "2026-10-30T12:58:41Z"
+        },
+        {
+            "run_id": "e8903f0f67be",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "haiku55",
+            "n": 3,
+            "claimed_at": "2026-10-30T13:01:49Z"
+        },
+        {
+            "run_id": "5d38f9a688d6",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "opus55",
+            "n": 2,
+            "claimed_at": "2026-10-30T13:05:09Z"
+        },
+        {
+            "run_id": "0a8f4b042344",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "sonnet55",
+            "n": 5,
+            "claimed_at": "2026-10-30T13:08:22Z"
+        },
+        {
+            "run_id": "15d87e804c7c",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "sonnet55",
+            "n": 3,
+            "claimed_at": "2026-10-30T13:11:52Z"
+        },
+        {
+            "run_id": "e2b0954ae957",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "sonnet55",
+            "n": 1,
+            "claimed_at": "2026-10-30T13:15:36Z"
+        },
+        {
+            "run_id": "343f0eb3e012",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "haiku55",
+            "n": 3,
+            "claimed_at": "2026-10-30T13:18:47Z"
+        },
+        {
+            "run_id": "51503def523d",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "haiku55",
+            "n": 5,
+            "claimed_at": "2026-10-30T13:22:28Z"
+        },
+        {
+            "run_id": "f3dcbf9ca05a",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": "2026-10-30T13:27:19Z"
+        },
+        {
+            "run_id": "967dce628156",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "sonnet55",
+            "n": 5,
+            "claimed_at": "2026-10-30T13:30:47Z"
+        },
+        {
+            "run_id": "fe1da827dab2",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "sonnet55",
+            "n": 4,
+            "claimed_at": "2026-10-30T13:33:47Z"
+        },
+        {
+            "run_id": "f890614d9c35",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "opus55",
+            "n": 1,
+            "claimed_at": "2026-10-30T13:37:04Z"
+        },
+        {
+            "run_id": "1285b52b901b",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": "2026-10-30T13:40:40Z"
+        },
+        {
+            "run_id": "493ef31c84a9",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "sonnet55",
+            "n": 2,
+            "claimed_at": "2026-10-30T13:45:08Z"
+        },
+        {
+            "run_id": "ad201b4b198d",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "opus55",
+            "n": 4,
+            "claimed_at": "2026-10-30T13:48:08Z"
+        },
+        {
+            "run_id": "0754b9b1e49b",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "opus55",
+            "n": 5,
+            "claimed_at": "2026-10-30T13:51:10Z"
+        },
+        {
+            "run_id": "34d2b6d4f20e",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "haiku55",
+            "n": 4,
+            "claimed_at": "2026-10-30T13:53:46Z"
+        },
+        {
+            "run_id": "32b2fd4c3251",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "sonnet55",
+            "n": 1,
+            "claimed_at": "2026-10-30T13:55:49Z"
+        },
+        {
+            "run_id": "f7ff197090d4",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "sonnet55",
+            "n": 3,
+            "claimed_at": "2026-10-30T13:58:04Z"
+        },
+        {
+            "run_id": "207e88d8581c",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "opus55",
+            "n": 3,
+            "claimed_at": "2026-10-30T14:00:24Z"
+        },
+        {
+            "run_id": "74703a446a44",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "opus55",
+            "n": 2,
+            "claimed_at": "2026-10-30T14:03:54Z"
+        },
+        {
+            "run_id": "df88cf9ff82b",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "opus55",
+            "n": 1,
+            "claimed_at": "2026-10-30T14:06:56Z"
+        },
+        {
+            "run_id": "8e50ec8248d2",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "opus55",
+            "n": 5,
+            "claimed_at": "2026-10-30T14:10:05Z"
+        },
+        {
+            "run_id": "3dc9fed5836d",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "sonnet55",
+            "n": 3,
+            "claimed_at": "2026-10-30T14:12:30Z"
+        },
+        {
+            "run_id": "aefceca0fbd7",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "opus55",
+            "n": 4,
+            "claimed_at": "2026-10-30T14:14:47Z"
+        },
+        {
+            "run_id": "6f80262a6918",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "haiku55",
+            "n": 3,
+            "claimed_at": "2026-10-30T14:18:27Z"
+        },
+        {
+            "run_id": "70f2e0461e0b",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "sonnet55",
+            "n": 2,
+            "claimed_at": "2026-10-30T14:21:55Z"
+        },
+        {
+            "run_id": "b8ca284e5766",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "opus55",
+            "n": 3,
+            "claimed_at": "2026-10-30T14:24:11Z"
+        },
+        {
+            "run_id": "4d592d03fc5a",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "sonnet55",
+            "n": 1,
+            "claimed_at": "2026-10-30T14:27:13Z"
+        },
+        {
+            "run_id": "c21532c2bc82",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "opus55",
+            "n": 2,
+            "claimed_at": "2026-10-30T14:29:54Z"
+        },
+        {
+            "run_id": "21d1c5e04125",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "haiku55",
+            "n": 5,
+            "claimed_at": "2026-10-30T14:32:55Z"
+        },
+        {
+            "run_id": "8acb344fd226",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": "2026-10-30T14:35:52Z"
+        },
+        {
+            "run_id": "c3ff697dd5be",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "haiku55",
+            "n": 4,
+            "claimed_at": "2026-10-30T14:38:40Z"
+        },
+        {
+            "run_id": "4218742017fc",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "sonnet55",
+            "n": 5,
+            "claimed_at": "2026-10-30T14:42:15Z"
+        },
+        {
+            "run_id": "7ad674f35d34",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": "2026-10-30T14:44:40Z"
+        },
+        {
+            "run_id": "fe21cb9df75e",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "sonnet55",
+            "n": 4,
+            "claimed_at": "2026-10-30T14:49:16Z"
+        }
+    ],
+    "remaining_runs": [],
+    "current_session_tokens_est": 0,
+    "current_session_started_at": null
+}

@@ -1,0 +1,120 @@
+{
+    "schema_version": 1,
+    "experiment_started_at": null,
+    "pinned_models": {
+        "haiku55": "claude-haiku-5-5",
+        "sonnet55": "claude-sonnet-5-5",
+        "opus55": "claude-opus-5-5"
+    },
+    "next_run_idx": 15,
+    "completed_runs": [
+        {
+            "run_id": "7624bee00c3a",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "haiku55",
+            "n": 3,
+            "claimed_at": "2026-10-30T18:35:21Z"
+        },
+        {
+            "run_id": "680f78fe9221",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": "2026-10-30T18:39:14Z"
+        },
+        {
+            "run_id": "d7b15ee2e8bb",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "sonnet55",
+            "n": 5,
+            "claimed_at": "2026-10-30T18:44:01Z"
+        },
+        {
+            "run_id": "e7668db80891",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": "2026-10-30T18:48:10Z"
+        },
+        {
+            "run_id": "ecedb7da281b",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "haiku55",
+            "n": 5,
+            "claimed_at": "2026-10-30T18:53:04Z"
+        },
+        {
+            "run_id": "97dcf833bed0",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "sonnet55",
+            "n": 1,
+            "claimed_at": "2026-10-30T18:58:13Z"
+        },
+        {
+            "run_id": "057d5cfc7e48",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "opus55",
+            "n": 4,
+            "claimed_at": "2026-10-30T19:01:21Z"
+        },
+        {
+            "run_id": "2137925e72c5",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "opus55",
+            "n": 3,
+            "claimed_at": "2026-10-30T19:04:27Z"
+        },
+        {
+            "run_id": "878cd631b05d",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "sonnet55",
+            "n": 2,
+            "claimed_at": "2026-10-30T19:08:09Z"
+        },
+        {
+            "run_id": "12e737ec27c7",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "haiku55",
+            "n": 4,
+            "claimed_at": "2026-10-30T19:12:52Z"
+        },
+        {
+            "run_id": "afe8a0e8a166",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "sonnet55",
+            "n": 3,
+            "claimed_at": "2026-10-30T19:18:30Z"
+        },
+        {
+            "run_id": "d15412f7e108",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "opus55",
+            "n": 1,
+            "claimed_at": "2026-10-30T19:24:40Z"
+        },
+        {
+            "run_id": "1b8ed4e213d0",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "sonnet55",
+            "n": 4,
+            "claimed_at": "2026-10-30T19:27:50Z"
+        },
+        {
+            "run_id": "367e8b8343b5",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "opus55",
+            "n": 2,
+            "claimed_at": "2026-10-30T19:31:26Z"
+        },
+        {
+            "run_id": "dae6f67155fa",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "opus55",
+            "n": 5,
+            "claimed_at": "2026-10-30T19:33:55Z"
+        }
+    ],
+    "remaining_runs": [],
+    "current_session_tokens_est": 0,
+    "current_session_started_at": null
+}

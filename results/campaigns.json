@@ -89,6 +89,29 @@
             "registered": "2026-10-29T14:15:51Z",
             "notes": "P11 Fable 5.1 defensive canary: one 102 run."
         },
+        "v5-convention": {
+            "config": "experiment_config-v5-convention.json",
+            "state": "state-v5-convention.json",
+            "results": "results/results-v5-convention.jsonl",
+            "log": "results/run-all-v5-convention.log",
+            "task_ids": [
+                "110-reopen-ticket",
+                "111-sla-on-ticket-page"
+            ],
+            "tiers": [
+                "haiku55",
+                "sonnet55",
+                "opus55"
+            ],
+            "effort": {
+                "haiku55": "medium",
+                "sonnet55": "high",
+                "opus55": "medium"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 5,
+            "registered": "2026-10-30T16:09:09Z"
+        },
         "v5-effort": {
             "config": "experiment_config-v5-effort.json",
             "state": "state-v5-effort.json",
@@ -115,6 +138,72 @@
                 "results/rejudge-v5-prompt2.jsonl"
             ],
             "notes": "P4 matched-effort arm: 102 + 103 on the 5.5 lineup at pinned effort. Judge-dependent metrics from the prompt-v2 re-judge."
+        },
+        "v5-escalate": {
+            "config": "experiment_config-v5-escalate.json",
+            "state": "state-v5-escalate.json",
+            "results": "results/results-v5-escalate.jsonl",
+            "log": "results/run-all-v5-escalate.log",
+            "task_ids": [
+                "002-crud-ticket-tag-vague",
+                "007-batch-close-rbac-vague",
+                "108-query-budget-perf-vague"
+            ],
+            "tiers": [
+                "escalate"
+            ],
+            "effort": {
+                "haiku55": "medium",
+                "sonnet55": "high",
+                "opus55": "medium"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 5,
+            "registered": "2026-10-30T17:42:03Z"
+        },
+        "v5-external": {
+            "config": "experiment_config-v5-external.json",
+            "state": "state-v5-external.json",
+            "results": "results/results-v5-external.jsonl",
+            "log": "results/run-all-v5-external.log",
+            "task_ids": [
+                "113-security-audit-external"
+            ],
+            "tiers": [
+                "haiku55",
+                "sonnet55",
+                "opus55"
+            ],
+            "effort": {
+                "haiku55": "medium",
+                "sonnet55": "high",
+                "opus55": "medium"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 5,
+            "registered": "2026-10-30T19:37:03Z"
+        },
+        "v5-hard": {
+            "config": "experiment_config-v5-hard.json",
+            "state": "state-v5-hard.json",
+            "results": "results/results-v5-hard.jsonl",
+            "log": "results/run-all-v5-hard.log",
+            "task_ids": [
+                "102-security-audit-hard"
+            ],
+            "tiers": [
+                "haiku55",
+                "sonnet55",
+                "opus55"
+            ],
+            "effort": {
+                "haiku55": "medium",
+                "sonnet55": "high",
+                "opus55": "medium"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 5,
+            "registered": "2026-10-30T18:35:21Z"
         },
         "v5-notax": {
             "config": "experiment_config-v5-notax.json",
@@ -143,6 +232,28 @@
                 "results/rejudge-v5-prompt3.jsonl"
             ],
             "notes": "P3 taxonomy ablation: 101 and 103 without the defect-class list. Judge-dependent metrics from the re-judges: 103 rows prompt v2, 101 rows prompt v3 (highest version per run wins)."
+        },
+        "v5-redflag": {
+            "config": "experiment_config-v5-redflag.json",
+            "state": "state-v5-redflag.json",
+            "results": "results/results-v5-redflag.jsonl",
+            "log": "results/run-all-v5-redflag.log",
+            "task_ids": [
+                "109-admin-ticket-export"
+            ],
+            "tiers": [
+                "haiku55",
+                "sonnet55",
+                "opus55"
+            ],
+            "effort": {
+                "haiku55": "medium",
+                "sonnet55": "high",
+                "opus55": "medium"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 5,
+            "registered": "2026-10-30T14:51:44Z"
         },
         "v5-regression": {
             "config": "experiment_config-v5-regression.json",
@@ -175,6 +286,52 @@
             "n_replicates": 2,
             "registered": "2026-10-29T15:07:53Z",
             "notes": "P9 regression check: implementation bank 001-008 and review tasks 104-107 on Haiku 5.5 / Sonnet 5.5, N=2."
+        },
+        "v5-vague": {
+            "config": "experiment_config-v5-vague.json",
+            "state": "state-v5-vague.json",
+            "results": "results/results-v5-vague.jsonl",
+            "log": "results/run-all-v5-vague.log",
+            "task_ids": [
+                "002-crud-ticket-tag-vague",
+                "007-batch-close-rbac-vague",
+                "108-query-budget-perf-vague"
+            ],
+            "tiers": [
+                "haiku55",
+                "sonnet55",
+                "opus55"
+            ],
+            "effort": {
+                "haiku55": "medium",
+                "sonnet55": "high",
+                "opus55": "medium"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 5,
+            "registered": "2026-10-30T12:22:28Z"
+        },
+        "v5-vertical": {
+            "config": "experiment_config-v5-vertical.json",
+            "state": "state-v5-vertical.json",
+            "results": "results/results-v5-vertical.jsonl",
+            "log": "results/run-all-v5-vertical.log",
+            "task_ids": [
+                "112-ticket-priority-sla"
+            ],
+            "tiers": [
+                "haiku55",
+                "sonnet55",
+                "opus55"
+            ],
+            "effort": {
+                "haiku55": "medium",
+                "sonnet55": "high",
+                "opus55": "medium"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 5,
+            "registered": "2026-10-30T16:57:14Z"
         }
     }
 }
