@@ -527,7 +527,8 @@ twelve easy Phase 2 defects embedded in twice the code (derived easy recall
 Haiku 0.61, Opus 0.69, Sonnet 0.81). Neither pre-registered rule change
 fires; the observation that target size, not defect difficulty, separates the
 tiers is recorded in `docs/findings-v5.md` §6, with Sonnet as the single-tier
-default for a target this size. Precision pending the second judge (P8).
+default for a target this size. Precision confirmed by the second judge
+2026-10-31 (P8: `real_unseeded` agreement 90 %, `matches_seeded` 50/50).
 
 ### P3 — Taxonomy ablation on 101 and 103
 
@@ -601,7 +602,8 @@ model "clean up" the hand-written defects.
 The hypothesis is **not supported**: no "Claude-seeded" qualifier is required
 by this data, no ordering flip. Caveats (advisories possibly in training
 data; ports sit in Claude-written code) in `docs/findings-v5.md` §7.
-Precision pending the second judge (P8).
+Precision confirmed by the second judge 2026-10-31 (P8: `real_unseeded`
+agreement 100 %, `matches_seeded` 11/11).
 
 ### P6 — Ensemble as a measured dispatch option (and measured escalation where it is measurable)
 
@@ -728,6 +730,18 @@ whole-file limit on `PLAN.md` (judge sees a window, finding argues from
 another section). **P8 closed** with 101 precision stated as a lower bound;
 prompt v4 (whole file ≤ ~600 lines) is the open follow-up, ~$10 to verify.
 Details: `results/calibration-v5-prompt3/review-second-reader.md`.
+**Second judge on the two new security targets (2026-10-31):** the (b)
+variant was revived for `102-security-audit-hard` and
+`113-security-audit-external`, where no reader may see the ground truth from
+an assistant session. Sonnet 5.5 re-judged all 30 rows under prompt v3
+($10.20; `results/rejudge-v5-judge2-sonnet.jsonl`, `runner/bin/judge-agreement`
+→ `results/calibration-v5-judge2/agreement.md`): `real_unseeded` agreement
+90 % (hard) and 100 % (external), `matches_seeded` 61/61, overall 90 % / 96 %,
+pass/fail changed on 0 rows. Rule met on both; the P2 and P5 precision
+figures stand as lower bounds (the second judge accepted 8/10 of the first
+judge's `hallucination` calls as real, the other 2 as duplicates). Caveat: two
+judges under one prompt share the same window, so this rules out one judge's
+idiosyncrasy, not a shared blind spot.
 
 ### P9 — Regression check of the unmeasured cells on 5.5
 

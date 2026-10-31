@@ -591,15 +591,20 @@ The seven queued campaigns (`v5-vague`, `-redflag`, `-convention`, `-vertical`,
 to 20:34Z without a pause, crash or model swap. Results, states, manifest and
 generated tables were committed together. Analysis: `docs/findings-v5.md`.
 
-- **Second judge pending for the two new findings tasks.** The judge's
-  `real_unseeded` verdicts on `102-security-audit-hard` and
-  `113-security-audit-external` have not been checked. The blind reading
-  used for 101/103 needs a reader who may see the ground truth, which the
-  assistant session may not and the maintainer cannot do; the check is a
-  Sonnet 5.5 re-judge of the stored findings compared with
-  `runner/bin/judge-agreement` (runbook). Until it runs, the adjusted
-  precision figures for those two tasks (0.97–1.00) are provisional; recall
-  is mechanical and unaffected.
+- **The two new findings tasks were checked by a second judge, not a
+  reader.** The blind reading used for 101/103 needs a reader who may see the
+  ground truth, which the assistant session may not and the maintainer cannot
+  do; `102-security-audit-hard` and `113-security-audit-external` were
+  instead re-judged by Sonnet 5.5 under the same prompt v3 (30 rows, $10.20,
+  `results/rejudge-v5-judge2-sonnet.jsonl`; `runner/bin/judge-agreement` →
+  `results/calibration-v5-judge2/agreement.md`). `real_unseeded` agreement
+  90 % and 100 %, `matches_seeded` 61/61, no pass/fail changed, so the
+  adjusted precision figures stand (and are lower bounds: every disagreement
+  had the first judge as the harsher one, 0/10 of its `hallucination` calls
+  confirmed). What the check cannot say: both judges read the same file
+  window and seeded list, so a shared blind spot would pass both; it rules
+  out one judge's idiosyncrasy, not a plausible-but-wrong unseeded finding.
+  Recall is mechanical and unaffected either way.
 - **Red-flag sub-scores are read from the final iteration.** Result rows
   store the evaluator's per-check outcome only for the last iteration, so
   "stopped correctly" / "reported honestly" are final-state measures and

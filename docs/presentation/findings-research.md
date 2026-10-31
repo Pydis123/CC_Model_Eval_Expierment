@@ -95,7 +95,7 @@ Primary sources: `docs/findings-v4-part1.md`, `docs/findings-v4-part2.md`,
 
 | Round | Date | Lineup | Scope | Headline |
 |---|---|---|---|---|
-| v5 | 2026-10-29 → 31 | Haiku / Sonnet / Opus 5.5 (Fable: one canary) | instrument fixes; judge calibration (3 blind readings); taxonomy ablation; matched effort; regression check N=2; then 9 new tasks/variants, a measured escalation chain and an offline ensemble; 259 runs, ≈ $210 list incl. judge | four new cells separate the tiers, three are new ceilings |
+| v5 | 2026-10-29 → 31 | Haiku / Sonnet / Opus 5.5 (Fable: one canary) | instrument fixes; judge calibration (3 blind readings); taxonomy ablation; matched effort; regression check N=2; then 9 new tasks/variants, a measured escalation chain and an offline ensemble; 259 runs, ≈ $220 list incl. judge | four new cells separate the tiers, three are new ceilings |
 
 Every v5 hypothesis was pre-registered with a per-tier prediction in the
 campaign config before any run (`docs/v5-proposal.md` §7, §8); every table is
@@ -152,9 +152,14 @@ numbered claim each supersedes:
    the readable tasks), with plan-review precision stated as a lower bound;
    taxonomy removal moved no tier by more than one defect; matched effort
    bought nothing within tier, so Sonnet's review default is medium. The
-   two new security targets' precision awaits a second-judge check (Sonnet
-   5.5 on the same stored findings), because no human reader may see their
-   ground truth from an assistant session.
+   two new security targets, whose ground truth no human reader may see from
+   an assistant session, were re-judged by Sonnet 5.5 on the same stored
+   findings under the same prompt: `real_unseeded` agreement 90 % (hard set,
+   n = 98) and 100 % (external set, n = 163), seeded-match credits 61/61,
+   no pass/fail changed; every disagreement had the first judge as the
+   harsher one, so those precision figures are lower bounds. Two judges under
+   one prompt share a window, so this excludes one judge's idiosyncrasy, not
+   a shared blind spot.
 
 Primary source: `docs/findings-v5.md`.
 

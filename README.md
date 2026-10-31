@@ -104,7 +104,8 @@ tagged hard; what fell was recall on the easy ones buried in more code. Sonnet
 5.5 led (0.88, 5/5 at recall ≥ 0.8) over Opus 5.5 (0.79) and Haiku 5.5 (0.72).
 Eight defects ported from public open-source advisories were found 0.88–0.93
 by every tier, so "Claude-seeded defects are easier for Claude" is not
-supported here. Precision on these two new targets awaits a second-judge check.
+supported here. Precision on these two new targets (0.97–1.00) was confirmed
+by a Sonnet 5.5 second judge (90 % and 100 % agreement on unseeded findings).
 
 ## What is tested
 
@@ -313,8 +314,12 @@ review default drops to medium), regression check 48/48 on the old banks.
 
 Judge calibration in v5: the Opus 4.8 judge's `real_unseeded` verdicts agreed
 with a reader 80 % (prompt v2) and 100 % on plan review (prompt v3); 101
-precision is a lower bound. The two new security targets await a Sonnet 5.5
-second judge before their precision is quoted.
+precision is a lower bound. The two new security targets, whose ground truth
+no reader may see from an assistant session, were re-judged by Sonnet 5.5
+under the same prompt: `real_unseeded` agreement 90 % (hard set) and 100 %
+(external set), every seeded-match credit confirmed, no pass/fail changed.
+Every disagreement had the Opus 4.8 judge as the harsher one, so the quoted
+precision figures are lower bounds.
 
 ## Deviations (things that did not go to plan)
 

@@ -13,8 +13,9 @@ unless a campaign says otherwise. Fable 5.1 ran one canary (§9). Judge:
 `claude-opus-4-8`, prompt v3 from 2026-10-30 (§8).
 **Spend:** 150 subagent runs in the final queue, $53 list for the subagents
 and $31 for the judge; the earlier v5 campaigns (notax, effort, regression,
-canary: $29 subagent + $38 judge), the two re-judges ($49) and the ensemble
-scoring ($12) add $127. Total v5 ≈ $210 list, of which $115 is judge calls.
+canary: $29 subagent + $38 judge), the two re-judges ($49), the ensemble
+scoring ($12) and the Sonnet 5.5 second judge on the two new security
+targets ($10) add $137. Total v5 ≈ $220 list, of which $125 is judge calls.
 
 ## 1. Headline
 
@@ -61,11 +62,16 @@ scoring ($12) add $127. Total v5 ≈ $210 list, of which $115 is judge calls.
    every run of every tier. The P5 hypothesis (Claude-seeded defects are
    easier for Claude) is not supported on this set; its caveat (advisories
    may be in training data) remains.
-8. **Precision claims for the two new findings tasks are pending a second
-   judge** (§8). The judge's `real_unseeded` verdicts were checked against a
-   reader on 101/103 (80 % agreement under prompt v2, 100 % on 101 under v3);
-   for the 102-family tasks no reader may see the ground truth, so a Sonnet
-   5.5 second judge is the check, and it had not run when this was written.
+8. **The precision figures for the two new findings tasks stand, with a
+   second judge as the check** (§8). The judge's `real_unseeded` verdicts
+   were checked against a reader on 101/103 (80 % agreement under prompt v2,
+   100 % on 101 under v3); for the 102-family tasks no reader may see the
+   ground truth, so a Sonnet 5.5 second judge re-triaged the same 369
+   judge-decided findings under the same prompt: `real_unseeded` agreement
+   90 % on the hard set and 100 % on the external set, `matches_seeded`
+   100 % on both, pass/fail changed on no row. Every disagreement ran the
+   same way: the first judge was the harsher one, so its precision figures
+   are lower bounds (the second judge scored 1.00 on all 30 runs).
 
 ## 2. P7 — Vague prompts (`v5-vague`, 45 runs)
 
@@ -271,7 +277,9 @@ qualifier, and Sonnet is the single-tier default for an audit of this size.
 Precision on this target (0.99–1.00 adjusted, 31–35 `real_unseeded` verdicts
 per 5 runs) is not comparable with 102's: the new code has unseeded latent
 issues by construction (the authoring note names unauthenticated
-`GET /tickets/{id}`), and the second-judge check is pending (§8).
+`GET /tickets/{id}`). The second judge agreed with 88 of the 98
+`real_unseeded` verdicts and called the other ten duplicates, which does not
+move adjusted precision; it confirmed every `matches_seeded` credit (§8).
 
 ## 7. P5 — Defects not conceived by Claude (`v5-external`, 15 runs)
 
@@ -323,10 +331,34 @@ $10 to verify. 101 precision is stated as a lower bound in every table.
 
 For `102-security-audit-hard` and `113-security-audit-external` no reader may
 see the ground truth from an assistant session, so the check is a second judge
-model (Sonnet 5.5) on the same stored finding lists under the same prompt,
+model (Sonnet 5.5) on the same stored finding lists under the same prompt v3,
 scored by `runner/bin/judge-agreement` (runbook, "Second judge without a
-human reader"). **Until that has run, the precision figures in §6 and §7 are
-provisional.** Recall is mechanical and unaffected.
+human reader"). It ran 2026-10-31 on all 30 rows ($10.20;
+`results/rejudge-v5-judge2-sonnet.jsonl`,
+`results/calibration-v5-judge2/agreement.md`):
+
+| task | findings compared | overall | `real_unseeded` | `matches_seeded` | `duplicate` | `hallucination` |
+|---|---|---|---|---|---|---|
+| 102-hard | 163 | 90 % | 88/98 (90 %) | 50/50 | 8/11 | 0/4 |
+| 113-external | 206 | 96 % | 163/163 (100 %) | 11/11 | 23/26 | 0/6 |
+
+**The 70 % rule is met on both tasks, so the precision figures in §6 and §7
+stand.** The disagreements all run in one direction: the ten `real_unseeded`
+verdicts the second judge rejected it called `duplicate` (which leaves adjusted
+precision unchanged), and of the ten findings the first judge called
+`hallucination` the second judge accepted eight as real and two as duplicates.
+Under the second judge every one of the 30 runs scores adjusted precision
+1.00 with zero hallucinations, and no pass/fail changed. That is the same
+pattern the three readings found on 101/103: this judge over-calls
+*hallucination*, never `real_unseeded`, so the first judge's precision is a
+lower bound. Every `matches_seeded` credit (61 of 61) was confirmed, which
+also closes the one judge-dependent part of the recall figures.
+
+What two judges under one prompt cannot show: both read the same file window
+and the same seeded list, so a finding that *sounds* real to a model reading
+that window would pass both. The check rules out one judge's idiosyncrasy,
+not a shared blind spot; a reader with the code remains the stronger check,
+and is the one used on 101/103.
 
 ## 9. The earlier v5 campaigns, for completeness
 
