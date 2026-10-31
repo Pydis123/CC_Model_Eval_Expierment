@@ -438,7 +438,11 @@ wording). `preflight` passed because the fixtures check only verified
 readability when the directory existed.
 
 Kept as `results/results-v5-notax-invalid-2026-10-29-nofixtures.jsonl`,
-excluded from every analysis. `state-v5-notax.json` was restored to its
+excluded from every analysis (the one hand edit this repository's result
+files have had: two subagent reports quoted the maintainer's home directory
+while searching for the missing fixtures, and that path was replaced with
+`$HOME` before the file was published, 2026-10-31). `state-v5-notax.json`
+was restored to its
 committed initial pinned state for a re-run with the same config.
 
 Fix: tasks may declare `fixtures: "<original task id>"` (schema, `run-next`,
