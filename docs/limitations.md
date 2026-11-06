@@ -635,3 +635,43 @@ generated tables were committed together. Analysis: `docs/findings-v5.md`.
   fragment alone when only its timestamp would change, so the pre-v5
   fragments keep their 2026-10-30 generation stamp; their content is
   unchanged.
+
+## 2026-11-06 — v6 instrument: reviewers from other model families (no runs yet)
+
+The runner can now serve a tier with a local Ollama model or with the Kimi
+Code CLI (`docs/v6-proposal.md`, `docs/methodology.md`). Nothing was run;
+this entry records what changed in the instrument and what a v6 number will
+and will not mean.
+
+- **No existing run or row is affected.** A config without `providers`
+  parses to the same object as before; Claude rows keep their schema
+  (tested); `report-campaigns` regenerated every existing fragment with no
+  change. `ClaudeCli` / `ClaudeCliResponse` were renamed `ModelCli` /
+  `ModelResponse`.
+- **A local model is measured together with the runner's own tool loop**
+  (`runner-tool-loop`, version 1). Its preamble, one reminder to write the
+  output file, the dropping of old tool results when the context fills, the
+  step limit and the deadline are harness behaviour the Claude CLI does not
+  share. Each is counted per run so its effect can be separated, but a
+  different loop could give a local model different numbers.
+- **The wall-clock ceiling of the three findings tasks is 1 800 s; the local
+  tiers run under 3 600 s**, set per tier in the campaign config rather than
+  in the frozen task files. A run that reaches the loop's deadline is scored
+  on what it had written, where a Claude run over its ceiling is an error.
+  Compare time across families with that in mind.
+- **Local pins carry a digest, Kimi pins cannot.** Whether the Kimi CLI
+  reports the serving model is unknown, so a reroute there may be
+  undetectable.
+- **The Kimi adapter is unverified against the real CLI.** Its stream parser
+  is built from the documented message sequence, with hand-written fixtures;
+  exit code 75 as "retry later" is carried over from the predecessor CLI. The
+  preflight refuses a Kimi tier until a captured transcript is committed.
+- **The judge is a Claude model**, and so is the second judge used so far.
+  Precision and judge-credited recall of a non-Claude reviewer are a Claude
+  model's verdicts.
+- **Found while preparing, from the stored rows:** on 103-code-review all 15
+  Claude runs of `v5-effort` have judge-credited recall 1.00. The defect
+  that "every run of every tier misses" is missed by the mechanical matcher
+  and credited by the judge in every run. The published sentence is true of
+  mechanical recall only; the wording in `docs/findings-v5.md`, the README
+  and `docs/v5-proposal.md` has not been changed in this session.

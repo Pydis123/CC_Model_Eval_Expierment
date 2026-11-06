@@ -50,8 +50,13 @@ final class OllamaToolLoopCli implements ModelCli
     /** Drop old tool results above this share of the context, down to the lower share. */
     private const CONTEXT_HIGH_WATER = 0.8;
     private const CONTEXT_LOW_WATER = 0.6;
-    /** Conservative characters-per-token figure for estimating what dropping a result frees. */
-    private const CHARS_PER_TOKEN = 4;
+    /**
+     * Characters per token, chosen to err on the safe side each way: few when
+     * estimating what the conversation occupies, many when estimating what
+     * dropping a result frees.
+     */
+    private const CHARS_PER_TOKEN_OCCUPIED = 3;
+    private const CHARS_PER_TOKEN_FREED = 4;
     private const DIGEST_PREFIX_LENGTH = 12;
 
     /**
@@ -175,15 +180,21 @@ final class OllamaToolLoopCli implements ModelCli
             }
 
             // Ollama silently truncates a prompt that outgrows num_ctx, so make room before that happens.
-            $used = $promptTokens + $outputTokens;
+            // The reported count can cover only the tokens evaluated after a prompt-cache hit, so it is
+            // taken together with an estimate from the conversation's size.
+            $used = max(
+                $promptTokens + $outputTokens,
+                array_sum(array_map(static fn(array $m): int => strlen((string) ($m['content'] ?? '')), $messages)) / self::CHARS_PER_TOKEN_OCCUPIED,
+            );
             if ($used > self::CONTEXT_HIGH_WATER * $this->numCtx) {
                 $toFree = $used - self::CONTEXT_LOW_WATER * $this->numCtx;
                 for ($i = 0; $i < $firstResultOfStep && $toFree > 0; $i++) {
                     if (($messages[$i]['role'] ?? '') !== 'tool' || $messages[$i]['content'] === self::DROPPED_RESULT) {
                         continue;
                     }
-                    $toFree -= strlen((string) $messages[$i]['content']) / self::CHARS_PER_TOKEN;
-                    $used -= strlen((string) $messages[$i]['content']) / self::CHARS_PER_TOKEN;
+                    $freed = strlen((string) $messages[$i]['content']) / self::CHARS_PER_TOKEN_FREED;
+                    $toFree -= $freed;
+                    $used -= $freed;
                     $messages[$i]['content'] = self::DROPPED_RESULT;
                     $evictions++;
                 }

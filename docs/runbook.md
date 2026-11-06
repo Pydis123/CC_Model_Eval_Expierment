@@ -157,9 +157,96 @@ terminal 1 afterwards and it skips the completed campaigns. After everything:
 `php runner/bin/cli report-campaigns`, commit results + state + generated
 tables together, then the public-doc sync per `CLAUDE.md`.
 
+## Cross-family campaigns (v6)
+
+Tiers served by something other than the Claude CLI are named in the
+campaign config (`providers`: tier → `ollama` or `kimi`); everything else in
+this runbook applies unchanged. `docs/v6-proposal.md` is the pre-registration.
+
+### Local models through Ollama
+
+1. **Machine.** MariaDB up as usual (the preflight checks it). Start Ollama
+   so that only one model is held in memory, and close what else is using it:
+
+   ```bash
+   launchctl setenv OLLAMA_MAX_LOADED_MODELS 1     # then restart the Ollama app; or: OLLAMA_MAX_LOADED_MODELS=1 ollama serve
+   ```
+
+2. **Prepare + preflight** (nothing is dispatched). Pins carry the digest, so
+   a re-pulled tag cannot slip in; `ollama list` shows it as the model id:
+
+   ```bash
+   runner/bin/campaign v6-xfam-local --qwen38=qwen3.8:27b-mlx@5642e97495e1 --gemma4=gemma4:31b-mlx@637cc0ff1570 --nemotron35=nemotron-3.5-lightning:30b-mlx@d1e17d7dabac
+   ```
+
+3. **Smoke each tier** before spending hours. This calls the model once on a
+   throwaway two-file project: no task prompt, no result row.
+
+   ```bash
+   source results/current-campaign.env
+   for t in qwen38 gemma4 nemotron35; do runner/bin/reviewer-smoke $t; done
+   ```
+
+   Each must end with `output file     valid JSON written`. While one runs,
+   `ollama ps` in another terminal must show `CONTEXT 65536` and `100% GPU`;
+   a smaller context means the server ignored the request's `num_ctx`
+   (set `OLLAMA_CONTEXT_LENGTH=65536` and restart Ollama), and a CPU share
+   means the model does not fit beside whatever else is loaded. A tier that
+   fails the smoke is a harness problem: stop and fix it, do not start.
+
+4. **Start**: `runner/bin/campaign v6-xfam-local --start`. Runs are serial
+   and may take up to an hour each (45 runs); `runner/bin/pause` and
+   `resume` work as usual. The only spend is the judge, on the Claude
+   subscription: the 45 Claude baseline runs cost $0.4–1.3 of judge per run.
+
+5. **After the run**: commit results + state, `php runner/bin/cli
+   report-campaigns`, then the two analyses the pre-registration names.
+   The complement tables make no model call:
+
+   ```bash
+   for view in "" --mechanical; do
+     runner/bin/complement --task=102-security-audit      --baseline=results/results-v5-effort.jsonl --candidate=results/results-v6-xfam-local.jsonl $view
+     runner/bin/complement --task=102-security-audit-hard --baseline=results/results-v5-hard.jsonl   --candidate=results/results-v6-xfam-local.jsonl $view
+     runner/bin/complement --task=103-code-review         --baseline=results/results-v5-effort.jsonl --candidate=results/results-v6-xfam-local.jsonl $view
+   done
+   ```
+
+   The unions call the judge for every unmatched merged finding, so run each
+   line with `--dry-run` first to see the call count. Per task, one control
+   (Sonnet + Sonnet) and one line per candidate (shown for 102-hard; 102 and
+   103 use `results/results-v5-effort.jsonl` and `sonnet55med`):
+
+   ```bash
+   export LLM_DISPATCH_CONFIG_PATH=experiment_config-v6-xfam-local.json
+   ens() { runner/bin/ensemble-score --results=results/results-v5-hard.jsonl,results/results-v6-xfam-local.jsonl --task=102-security-audit-hard --max-combos=5 --seed=42 --out=results/ensemble-v6-xfam-local.jsonl "$@"; }
+   ens --members=sonnet55,sonnet55
+   for t in qwen38 gemma4 nemotron35; do ens --members=sonnet55,$t; done
+   ```
+
+### Kimi (not runnable yet)
+
+`cli preflight-providers` fails a Kimi tier until all of this is true:
+
+- the `kimi` binary is on `PATH` and logged in with the operator's own
+  subscription, ideally under a dedicated `KIMI_CODE_HOME` so its sessions
+  and settings stay apart from everyday use;
+- one real `kimi -p "…" --output-format stream-json` transcript from a
+  throwaway directory is committed as
+  `runner/tests/fixtures/kimi/captured-<cli version>.jsonl` and
+  `KimiStreamParserTest` passes on it (the current fixtures are hand-written
+  from the documentation);
+- a smoke run works inside the sandbox. The CLI may read only what the
+  sandbox allows: its own home, the directory of its binary, and whatever
+  `provider_settings.kimi.readable_paths` in the campaign config adds. If
+  its runtime lives elsewhere under the home directory, add that path there.
+
+Quota per run is not in the CLI's output: note `/usage` before and after the
+campaign and record the difference in `docs/limitations.md`.
+
 ## Never
 
-- Launch `run-all`, the probe, or any dispatch from an assistant session.
+- Launch `run-all`, the probe, or any dispatch from an assistant session
+  (`reviewer-smoke` is a dispatch).
 - Open the 102 prompt, `tasks/ground-truth/102-*.json`, or the probe's
   framings in an assistant session.
 - Run offensive-framing probes at all (out of scope since 2026-10-29).

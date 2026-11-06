@@ -429,6 +429,7 @@ The short list:
 |---|---|---|
 | [`docs/findings-v5.md`](docs/findings-v5.md) | v5: instrument fixes, judge calibration, the nine new tasks/variants, escalation chain, ensemble, hard and external security sets | **current** |
 | [`docs/v5-proposal.md`](docs/v5-proposal.md), [`docs/runbook.md`](docs/runbook.md) | v5 critique, pre-registered hypotheses and status per item; operator procedure (campaign wrapper, queue, re-judge, second judge) | **current** |
+| [`docs/v6-proposal.md`](docs/v6-proposal.md) | v6 pre-registration: reviewers from other model families (local models through a runner tool loop, Kimi CLI), instrument built, no runs yet | **prepared, not run** |
 | [`docs/findings-v4-part1.md`](docs/findings-v4-part1.md), [`docs/findings-v4-part2.md`](docs/findings-v4-part2.md) | v4 review bank on the 5.5 lineup (101/103/108, then 102 + safeguard probe) | current (superseded by v5 where it adds cells) |
 | [`docs/findings-v4-haiku55.md`](docs/findings-v4-haiku55.md) | v4 Haiku 5.5 slice (101/108, effort medium vs high) | current (effort question closed in v5 P4) |
 | [`docs/findings-v3-opus5.md`](docs/findings-v3-opus5.md) | v3 Opus 4.8 → Opus 5 recalibration + safeguard probe | current (superseded by v4) |

@@ -341,6 +341,25 @@ final class OllamaToolLoopCliTest extends TestCase
         );
     }
 
+    public function testOldToolResultsAreDroppedEvenWhenTheServerUnderReportsItsPromptTokens(): void
+    {
+        // A server that reuses its prompt cache may count only the new tokens of a request,
+        // so the loop must not rely on the reported figure alone.
+        // Two files of about 2 500 characters each: one fits a 2 000-token context beside the preamble, two do not.
+        foreach (['First', 'Second'] as $name) {
+            file_put_contents($this->root . "/src/{$name}.php", str_repeat("// 0123456789 0123456789 0123456789 0123456789 0123456789\n", 40));
+        }
+        $read = fn(string $file): array => $this->reply('', [['name' => 'read_file', 'arguments' => ['path' => $file]]], promptTokens: 10);
+        $client = $this->client([$read('src/First.php'), $read('src/Second.php'), $this->writesFindings(), $this->reply('done')]);
+
+        $response = $this->dispatch($this->loop($client, numCtx: 2000));
+
+        $this->assertSame(
+            [OllamaToolLoopCli::DROPPED_RESULT, 1],
+            [$client->payloads[2]['messages'][3]['content'], $response->harness['context_evictions']],
+        );
+    }
+
     public function testRunStopsWhenTheContextIsFullAndNothingCanBeDropped(): void
     {
         $client = $this->client([

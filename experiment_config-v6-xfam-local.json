@@ -1,0 +1,49 @@
+{
+    "schema_version": 1,
+    "experiment_name": "llm-dispatch-v6-xfam-local",
+    "plan_seed": 42,
+    "n_replicates": 5,
+    "max_iterations_per_run": 1,
+    "max_wall_clock_seconds": 1800,
+    "tiers": [
+        "qwen38",
+        "gemma4",
+        "nemotron35"
+    ],
+    "task_ids": [
+        "102-security-audit",
+        "102-security-audit-hard",
+        "103-code-review"
+    ],
+    "judge_model": "claude-opus-4-8",
+    "pinned_models": {
+        "qwen38": null,
+        "gemma4": null,
+        "nemotron35": null
+    },
+    "policy": "retry-only",
+    "db": {
+        "host": "127.0.0.1",
+        "port": 3307,
+        "database": "ticket_system",
+        "user": "ticket_app",
+        "password": "ticket_app_pw"
+    },
+    "providers": {
+        "qwen38": "ollama",
+        "gemma4": "ollama",
+        "nemotron35": "ollama"
+    },
+    "max_wall_clock_seconds_by_tier": {
+        "qwen38": 3600,
+        "gemma4": 3600,
+        "nemotron35": 3600
+    },
+    "provider_settings": {
+        "ollama": {
+            "num_ctx": 65536,
+            "max_steps": 200
+        }
+    },
+    "comment": "v6 cross-family reviewers, local arm (docs/v6-proposal.md, which is the pre-registration and governs if this comment and it differ). Three local models from three non-Claude families through the runner tool loop (runner-tool-loop/1: read-only tools, prompts unchanged) on the three findings tasks whose Claude baseline is already stored (v5-effort for 102 and 103, v5-hard for 102-hard; 15 Claude runs per task). 3 tiers x 3 tasks x 5 = 45 runs, no subagent cost, judge cost only. Pin with digests: --qwen38=qwen3.8:27b-mlx@5642e97495e1 --gemma4=gemma4:31b-mlx@637cc0ff1570 --nemotron35=nemotron-3.5-lightning:30b-mlx@d1e17d7dabac. Wall-clock ceiling 3600 s per run for these tiers (tasks say 1800); the loop stops itself 30 s earlier and the run is scored on what was written. Prediction (written 2026-11-06 before any run, by the session that built the harness, which has seen the Claude baseline's aggregate rows but no local-model output): mechanical recall on 102 / 102-hard / 103: qwen38 ~0.50 / ~0.40 / ~0.55; gemma4 ~0.45 / ~0.35 / ~0.50; nemotron35 ~0.35 / ~0.25 / ~0.40. Adjusted precision 0.5-0.8 for all three: below the Claude baseline on the audit tasks (0.93-1.00 per cell), about level with Sonnet medium on 103 (0.72). Median wall-clock per run: qwen38 and gemma4 15-35 min, nemotron35 5-12 min; at least one dense-model run hits the deadline on 102-hard. Main question: the union Sonnet + candidate gains less than one defect over the union Sonnet + Sonnet on every task, i.e. another family through a local ~30B model does not add to Claude on these banks; on 103 no gain is possible in the judge-credited view because all 15 Claude runs already have judge-credited recall 1.00. Would surprise: any candidate with mean recall >= 0.7 on 102; a candidate finding a Claude-missed defect (missed by >= 2 of 15 baseline runs) in >= 3 of 5 runs; a cross-family union beating the same-family union by >= 1 defect; nemotron35 >= the dense models on recall; a candidate with adjusted precision >= 0.9 on an audit task; more than a third of a model's runs ending with no findings file."
+}

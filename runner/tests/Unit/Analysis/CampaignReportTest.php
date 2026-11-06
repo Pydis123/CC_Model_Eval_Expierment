@@ -191,8 +191,44 @@ final class CampaignReportTest extends TestCase
         $this->assertStringContainsString('"unchanged"', $out);
     }
 
+    /** @return array<string, mixed> */
+    private function localModelRow(): array
+    {
+        $row = $this->row('r1', '103-code-review', 'qwen38', 'passed', ['recall' => 0.75, 'precision_adjusted' => 0.8, 'precision_mechanical' => 0.6, 'missed_defect_ids' => ['d1']]);
+        $row['provider'] = 'ollama';
+        $row['model_id'] = 'qwen3.8:27b-mlx@5642e97495e1';
+        $row['wall_clock_subagent_s'] = 1500;
+        $row['iterations'] = [[
+            'index' => 1, 'model_id_reported' => 'qwen3.8:27b-mlx@5642e97495e1', 'evaluator_outcome' => 'passed', 'cost_usd' => 0.0,
+            'tokens_out' => 9000, 'wall_clock_s' => 1500, 'harness' => ['name' => 'runner-tool-loop', 'version' => 1, 'steps' => 40],
+        ]];
+        return $row;
+    }
+
+    public function testLocalModelRowIsScoredLikeAnyOtherRow(): void
+    {
+        $this->writeResults('results/a.jsonl', [$this->localModelRow()]);
+        $this->writeManifest(['c1' => ['kind' => 'capacity', 'results' => 'results/a.jsonl']]);
+
+        $report = new CampaignReport($this->root);
+        $cell = $report->cells($report->rows($report->campaigns()['c1']))['103-code-review']['qwen38'];
+
+        $this->assertSame([1, 1, 0.75], [$cell->nScored, $cell->nPassed, $cell->meanRecall]);
+    }
+
+    public function testWriterRendersALocalModelCellWithZeroCostAndItsWallClock(): void
+    {
+        $this->writeResults('results/a.jsonl', [$this->localModelRow()]);
+        $this->writeManifest(['c1' => ['kind' => 'capacity', 'results' => 'results/a.jsonl']]);
+
+        $report = new CampaignReport($this->root);
+        $md = (new \LlmDispatch\Runner\Report\CampaignReportWriter())->render('c1', $report->campaigns()['c1'], $report->cells($report->rows($report->campaigns()['c1'])), '2026-11-06T00:00:00Z');
+
+        $this->assertMatchesRegularExpression('/^\| 103-code-review \| qwen38 \| 1 \|.*\| \$0\.00 \|.*\| 1500 \|$/m', $md);
+    }
+
     /**
-     * @param array<string, mixed>|null $metrics
+     * @param ?array<string, mixed> $metrics
      * @return array<string, mixed>
      */
     private function row(string $runId, string $task, string $tier, string $outcome, ?array $metrics, string $disposition = 'completed'): array

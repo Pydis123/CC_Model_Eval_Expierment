@@ -72,6 +72,28 @@ Campaigns are launched by the operator from their own terminal
 (`runner/bin/campaign`, `docs/runbook.md`), never from an assistant session.
 An assistant session prepares configs and reads aggregate rows.
 
+### Tiers served by another model family (v6, prepared 2026-11)
+
+A campaign config may name an adapter per tier (`providers`). Tiers without
+one go through the Claude CLI exactly as before. Two adapters exist:
+
+- **`ollama`**: a local model has no agent CLI, so the runner is its
+  harness. `OllamaToolLoopCli` sends the task prompt unchanged, offers
+  read-only project tools (`list_files`, `read_file`, `search`, `git_diff`)
+  and `write_file` for `findings.json` only, and loops until the model
+  answers without a tool call. A run measures the model together with this
+  loop; the loop's name and version are in every row.
+- **`kimi`**: the official Kimi Code CLI in print mode under the operator's
+  login, always inside the macOS sandbox because print mode approves its own
+  tool calls.
+
+Their rows add `provider` and a per-iteration `harness` object (steps, tool
+calls, context settings, stop cause, `deadline_hit`); `cost_usd` is 0. A
+local tier is pinned as `<tag>@<digest>` and may carry its own wall-clock
+ceiling (`max_wall_clock_seconds_by_tier`); the loop stops itself just before
+it, and such a run is scored on what it had written. The design, its
+hypotheses and its limits are in `docs/v6-proposal.md`.
+
 ## Metrics
 
 Per run, one JSONL row (append-only, one file per campaign, listed in

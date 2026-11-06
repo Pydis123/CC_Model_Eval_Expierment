@@ -1,0 +1,255 @@
+# v6 proposal: reviewers from other model families
+
+**Status:** pre-registration, written 2026-11-06 before any non-Claude run.
+The instrument is built and tested without calling a model; the local
+campaign is prepared (`experiment_config-v6-xfam-local.json`) and not started.
+The Kimi arm is specified and deferred until a subscription exists.
+
+No task prompt, ground truth or probe framing was opened for this document.
+The baseline numbers are computed from stored result rows.
+
+## 1. The question
+
+v1–v5 compared Claude tiers with each other. v6 asks something else: **does a
+reviewer from another model family find what Claude misses?** The candidate's
+own recall is secondary. A reviewer that scores 0.4 alone but finds the two
+defects every Claude run misses is worth more than one that scores 0.8 on the
+defects Claude already finds.
+
+Also measured per candidate: precision, wall-clock per run, and quota or
+token use per run.
+
+The question comes from a design for cross-family code review before merge in
+another project, where a Claude reviewer of Claude-written code is not
+counted as independent. The measurement decides which families, if any,
+are worth wiring in there.
+
+## 2. What the stored Claude baseline already says
+
+The three findings tasks have 15 stored Claude runs each with finding lists
+(`v5-effort` for 102 and 103, `v5-hard` for 102-hard), so no new Claude run
+is needed. From those rows, without the re-judge overlays:
+
+| task | tier | recall mechanical | recall judge-credited | runs with a defect neither matched nor credited | such defects per run |
+|---|---|---|---|---|---|
+| 102-security-audit | haiku55high | 0.82 | 0.88 | 5/5 | 1.4 |
+| 102-security-audit | sonnet55med | 0.83 | 0.87 | 5/5 | 1.6 |
+| 102-security-audit | opus55high | 0.88 | 0.92 | 4/5 | 1.0 |
+| 102-security-audit-hard | haiku55 | 0.72 | 0.88 | 5/5 | 3.0 |
+| 102-security-audit-hard | sonnet55 | 0.88 | 0.95 | 5/5 | 1.2 |
+| 102-security-audit-hard | opus55 | 0.79 | 0.97 | 3/5 | 0.6 |
+| 103-code-review | haiku55high | 0.88 | 1.00 | 0/5 | 0.0 |
+| 103-code-review | sonnet55med | 0.75 | 1.00 | 0/5 | 0.0 |
+| 103-code-review | opus55high | 0.82 | 1.00 | 0/5 | 0.0 |
+
+Two consequences, both fixed before any candidate run:
+
+- **On 103 there is nothing left to find in the judge-credited view.** Every
+  Claude run has judge-credited recall 1.00: the defect "every run of every
+  tier misses" (`docs/findings-v5.md`) is missed by the mechanical matcher,
+  and the judge credits it in all 15 runs as observed from another line or
+  file. A candidate cannot add to Claude on 103 except mechanically. 103
+  stays in the campaign because it is the pull-request-sized task and so the
+  right one for the candidate's own recall, precision and time.
+- **On the two audit tasks the headroom is about one defect per run**
+  (0.6–3.0), and the v5 ensemble result says a second Claude run recovers
+  part of it. A candidate must therefore be compared with a second Claude
+  run, not only with Claude alone.
+
+The prompt-v2 re-judge raised judge-credited recall on 102 further
+(`docs/limitations.md`, 2026-10-30), so the headroom there is if anything
+smaller than the table says.
+
+## 3. Instrument
+
+**Adapters.** The dispatch interface is `ModelCli` (was `ClaudeCli`); a
+campaign config names an adapter per tier under `providers`. Configs without
+that key behave as before, and Claude rows keep their schema. Non-Claude
+rows add `provider` and, per iteration, a `harness` object.
+
+**Local models: the runner tool loop.** A model in Ollama is not an agent and
+cannot read the export by itself. `OllamaToolLoopCli`
+(`runner-tool-loop`, version 1) is its harness: the task prompt is sent
+unchanged after a fixed preamble; the model gets `list_files`, `read_file`,
+`search`, `git_diff` and `write_file`, where `write_file` accepts
+`findings.json` only. There is no shell, so the reviewer is read-only by
+construction. Two alternatives were considered and not chosen: the Claude
+CLI pointed at Ollama (cleanest comparison, but needs a sandbox, and its
+prompt and tool set are tuned for Claude), and the whole export pasted into
+the prompt (does not transfer to a repository larger than the context).
+
+What a local run measures is **model plus this loop**, as a Claude run
+measures model plus the Claude CLI. The loop's behaviour is part of the
+frozen instrument:
+
+- context length 65 536 tokens per request, at most 200 model calls;
+- old tool results are replaced by a one-line stub above 80 % of the context,
+  counted per run (`context_evictions`);
+- one reminder if the model stops without having written the output file,
+  counted per run (`reminders`), so unreminded and reminded runs can be
+  separated;
+- a deadline of 3 600 s per run with a 30 s reserve; a run that hits it is
+  scored on what it had written and flagged (`deadline_hit`);
+- model defaults for sampling and thinking, no seed. Local runs are therefore
+  not reproducible by construction, like the Claude runs.
+
+**Pinning.** A local tier is pinned as `<tag>@<digest>`. The preflight and
+every dispatch compare the digest with the installed model; a re-pulled tag
+is an error before any model call.
+
+**Kimi.** `ProcessKimiCli` runs the official CLI in print mode under the
+operator's login. Print mode approves its own tool calls and cannot be
+combined with plan mode, so the command always runs inside the macOS
+sandbox: writes only in the run export, no reading of the operator's home or
+of the directory holding this repository, environment reduced to an
+allowlist. The stream parser is built from the documentation; see §7.
+
+**Scoring.** Unchanged: the mechanical matcher, then the judge
+(`claude-opus-4-8`, the prompt version in the tree). Two additions:
+
+- `runner/bin/ensemble-score --members=<tier>,<tier>` scores the union of one
+  run from each member tier with the normal evaluator; the same tier twice
+  is the same-family control.
+- `runner/bin/complement` lists, without a judge call, every seeded defect a
+  baseline run missed and how many candidate runs found it, in the
+  judge-credited and (`--mechanical`) the mechanical view.
+
+## 4. Local arm: `v6-xfam-local`
+
+Three models from three non-Claude families, each about 18–19 GB with a
+256k-token context and tool calling, on one machine (Apple M1 Max, 64 GB):
+
+| tier | pin | family |
+|---|---|---|
+| `qwen38` | `qwen3.8:27b-mlx@5642e97495e1` | Qwen (Alibaba), dense 27B |
+| `gemma4` | `gemma4:31b-mlx@637cc0ff1570` | Gemma (Google), dense 31B |
+| `nemotron35` | `nemotron-3.5-lightning:30b-mlx@d1e17d7dabac` | Nemotron (NVIDIA), 30B with about 3B active |
+
+Tasks 102-security-audit, 102-security-audit-hard, 103-code-review; N = 5;
+45 runs. No subagent cost; the judge is the only spend.
+
+### H1 — the main question: does a candidate add to Claude?
+
+**Hypothesis:** the union of one Sonnet 5.5 run and one candidate run has
+higher judge-credited recall than the union of two Sonnet 5.5 runs.
+**Measure:** `ensemble-score --members`, five seeded pairs per cell
+(`--max-combos=5 --seed=42`), merge rule `file+class+line±15`, the Sonnet
+member being `sonnet55med` on 102 and 103 and `sonnet55` on 102-hard; the
+control is `--members=<sonnet tier>,<sonnet tier>` with the same settings.
+Both arms are judged in the same pass with the same prompt version.
+**A candidate adds to Claude if** its union beats the same-family union by
+at least one defect (0.083 on 102, 0.042 on 102-hard) on one audit task and
+is not below it on the other, with union adjusted precision ≥ 0.6.
+**Prediction:** no candidate does. The cross-family union lands within one
+defect of the same-family union on both audit tasks, and below it on
+precision. On 103 the difference is zero by construction (§2).
+**Changes a rule if:** a candidate adds to Claude → "pair a Claude review
+with a run of that model" becomes a measured option beside "2 × Haiku" in
+the review guidance, and that model is a candidate reviewer for the
+cross-family design. If none does → another family through a local ~30B
+model is documented as not adding to Claude on these banks, and the family
+question is left to the Kimi arm.
+
+### H2 — which defects?
+
+**Hypothesis:** a candidate's finds on Claude-missed defects are a property
+of the defect, not noise: some defect missed by at least 2 of the 15
+baseline runs is found by a candidate in at least 3 of its 5 runs.
+**Measure:** `complement`, both views, per audit task.
+**Prediction:** no such defect for any candidate; candidates find mostly
+defects every Claude run also finds.
+**Changes a rule if:** such a defect exists → it is named in the findings
+with the candidate that found it, even if H1 fails, because one reliably
+complementary defect class is what the cross-family design is for.
+
+### H3 — the candidate alone
+
+**Prediction per tier, mechanical recall on 102 / 102-hard / 103:**
+qwen38 ≈ 0.50 / 0.40 / 0.55; gemma4 ≈ 0.45 / 0.35 / 0.50; nemotron35 ≈ 0.35 /
+0.25 / 0.40. Adjusted precision 0.5–0.8 for all three: below the Claude
+baseline on the audit tasks (0.93–1.00 per cell), and about level with
+Sonnet medium on 103 (0.72, 4.8 hallucinations per run), which is the
+weakest Claude cell on precision.
+**Would surprise:** mean recall ≥ 0.7 on 102 for any candidate; nemotron35 at
+or above the dense models; a candidate with adjusted precision ≥ 0.9 on an
+audit task.
+
+### H4 — time
+
+**Prediction:** median wall-clock per run 15–35 min for qwen38 and gemma4 and
+5–12 min for nemotron35; at least one dense-model run on 102-hard hits the
+deadline. The Claude baseline runs took 32–595 s.
+**Changes a rule if:** a candidate's median on 103 is at most 600 s → it is
+fast enough for a review that runs before every merge; above that it is a
+candidate for scheduled review only, whatever its recall.
+
+### H5 — the harness
+
+**Prediction:** every model writes a valid findings file in at least 4 of 5
+runs per task, some of them only after the reminder.
+**If not:** a model that fails this on a task has measured the loop, not
+itself. Likewise **a mean mechanical recall below 0.5 on a task triggers a
+control before anything is concluded about that model:** the same prompt
+with the whole export in the context instead of tools (every candidate has
+the context for it), N = 5. That arm is not built; it is built only if the
+condition fires, and its result is reported beside the loop's.
+
+## 5. Frozen before the first run
+
+- The loop: preamble, reminder, tool set and limits, context policy, version 1.
+- Context length, step limit, deadline and reserve (§3), model pins (§4).
+- N = 5, the three tasks, their prompts and answer keys unchanged, the 0.5 /
+  0.6 pass gate and the 0.8 reported threshold unchanged.
+- Judge model and the prompt version in the tree.
+- The union settings and the "adds to Claude" criterion (H1), the 2-of-15 and
+  3-of-5 thresholds (H2), the 600 s threshold (H4), the control condition (H5).
+- The predictions above and in the config comment.
+
+## 6. Procedure
+
+Operator terminal only (`docs/runbook.md`, "Cross-family campaigns"):
+smoke each tier, then `runner/bin/campaign v6-xfam-local …`, then the
+report, the complement tables and the unions. An assistant session reads the
+aggregate rows afterwards.
+
+## 7. Kimi arm (deferred)
+
+Same three tasks, N = 5, tiers for K3 and K3.1 Pro through `ProcessKimiCli`.
+Not prepared further, because four things cannot be settled without the
+subscription:
+
+1. **Output format.** The CLI reference documents the message sequence of
+   `--output-format stream-json` but no fields. The parser's fixtures are
+   hand-written; the preflight refuses a Kimi tier until a captured
+   transcript is committed (`runner/tests/fixtures/kimi/README.md`).
+2. **Model ids and reported model.** Whether the stream names the serving
+   model is unknown; without it a silent reroute cannot be detected, and the
+   row's reported model stays empty.
+3. **Quota per run.** The stream is not documented to carry usage, and quota
+   is shown only by `/usage` in the interactive mode. Quota per run can then
+   only be the difference before and after a campaign, read by hand.
+4. **Sandbox read paths.** Where the CLI and its runtime are installed
+   decides which paths it must be allowed to read
+   (`provider_settings.kimi.readable_paths`).
+
+Its hypotheses are H1–H4 with Kimi as the candidate; its predictions are
+written and committed before its campaign, after the local arm is analysed.
+
+## 8. What this cannot say
+
+- **The judge is a Claude model.** Precision, hallucination counts and
+  judge-credited recall of a non-Claude reviewer are verdicts of a Claude
+  judge, and the second judge used so far is also Claude. Mechanical recall
+  is judge-free; the complement table's mechanical view and the union's
+  mechanical recall are reported beside the credited ones for that reason.
+- **The complement table mixes judge prompt versions** in the credited view:
+  baseline rows carry the verdicts of their own campaign. The unions do not
+  have this problem and carry the decision.
+- **One harness per candidate.** A better loop, another agent CLI or other
+  sampling settings could move a local model's numbers; the result is about
+  these models in this loop.
+- **One machine.** Wall-clock is for an M1 Max with 64 GB and includes model
+  load when the previous run used another model.
+- **Seeded defects in Claude-written code.** v5's external set found no
+  "Claude-seeded" discount for Claude reviewers; whether that holds for
+  other families is not measured here.
