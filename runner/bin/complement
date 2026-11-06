@@ -1,0 +1,86 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Does a candidate find what the baseline misses? (cross-family reviewers)
+ *
+ *   runner/bin/complement --task=<task id> --baseline=<results.jsonl>[,<file>] --candidate=<results.jsonl>[,<file>]
+ *                         [--baseline-tiers=<tier>,<tier>] [--mechanical] [--out=<file.md>]
+ *
+ * For every seeded defect that at least one baseline run of the task missed,
+ * prints how many baseline runs missed it and how many runs of each candidate
+ * tier found it. Baseline tiers default to every tier in the baseline files.
+ * A defect the judge credited to a run (observed from another line or file)
+ * counts as found; --mechanical counts it as missed, as the detection
+ * matrices do.
+ * Reads aggregate rows only (`missed_defect_ids`, `judge_credited_defect_ids`);
+ * makes no model call and never opens task prompts or ground truth.
+ */
+
+require __DIR__ . '/../vendor/autoload.php';
+
+use LlmDispatch\Runner\Analysis\ComplementTable;
+use LlmDispatch\Runner\Support\RepoPath;
+
+$opts = getopt('', ['task:', 'baseline:', 'candidate:', 'baseline-tiers::', 'mechanical', 'out::']);
+if (!isset($opts['task'], $opts['baseline'], $opts['candidate'])) {
+    fwrite(STDERR, "usage: complement --task=<id> --baseline=<results.jsonl>[,<file>] --candidate=<results.jsonl>[,<file>] [--baseline-tiers=<tier>,<tier>] [--mechanical] [--out=<file.md>]\n");
+    exit(2);
+}
+$repoRoot = dirname(__DIR__, 2);
+$taskId = (string) $opts['task'];
+
+/** @return list<array<string, mixed>> completed, scored rows of the task */
+$readRows = static function (string $spec) use ($repoRoot, $taskId): array {
+    $rows = [];
+    foreach (explode(',', $spec) as $file) {
+        foreach (file(RepoPath::resolve($repoRoot, $file), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+            $row = json_decode($line, true);
+            if (is_array($row)
+                && ($row['task_id'] ?? '') === $taskId
+                && ($row['dispatch_disposition'] ?? 'completed') === 'completed'
+                && is_array($row['metrics']['missed_defect_ids'] ?? null)
+            ) {
+                $rows[] = $row;
+            }
+        }
+    }
+    return $rows;
+};
+
+$baselineTiers = isset($opts['baseline-tiers']) ? explode(',', (string) $opts['baseline-tiers']) : null;
+$baseline = array_values(array_filter(
+    $readRows((string) $opts['baseline']),
+    static fn(array $row): bool => $baselineTiers === null || in_array($row['model_tier'], $baselineTiers, true),
+));
+$candidates = [];
+foreach ($readRows((string) $opts['candidate']) as $row) {
+    $candidates[(string) $row['model_tier']][] = $row;
+}
+if ($baseline === [] || $candidates === []) {
+    fwrite(STDERR, sprintf("no scored rows of %s: baseline %d, candidate tiers %d\n", $taskId, count($baseline), count($candidates)));
+    exit(1);
+}
+
+$tiers = array_keys($candidates);
+$mechanical = isset($opts['mechanical']);
+$md = sprintf("### %s: defects a baseline run missed (%s)\n\n", $taskId, $mechanical ? 'mechanical match only' : 'judge-credited finds count as found')
+    . sprintf("Baseline: %d runs (%s).\n\n", count($baseline), implode(', ', array_unique(array_column($baseline, 'model_tier'))))
+    . '| Defect | Baseline missed | ' . implode(' | ', array_map(static fn(string $t): string => $t . ' found', $tiers)) . " |\n"
+    . '|---|---|' . str_repeat('---|', count($tiers)) . "\n";
+foreach (ComplementTable::build($baseline, $candidates, !$mechanical) as $line) {
+    $md .= sprintf(
+        "| %s | %d / %d | %s |\n",
+        $line['defect'],
+        $line['baseline_missed'],
+        $line['baseline_runs'],
+        implode(' | ', array_map(static fn(array $c): string => $c['found'] . ' / ' . $c['runs'], $line['candidates'])),
+    );
+}
+
+if (isset($opts['out'])) {
+    file_put_contents(RepoPath::resolve($repoRoot, (string) $opts['out']), $md);
+}
+echo $md;

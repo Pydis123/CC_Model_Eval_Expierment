@@ -1,0 +1,72 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * One short dispatch through a non-Claude tier's adapter, on a throwaway
+ * two-file project, to see that the harness works before a campaign spends
+ * hours on it: does the model call tools, does the output file get written,
+ * how fast does it generate.
+ *
+ *   LLM_DISPATCH_CONFIG_PATH=experiment_config-<name>.json LLM_DISPATCH_STATE_PATH=state-<name>.json \
+ *     runner/bin/reviewer-smoke <tier>
+ *
+ * Operator-run: this calls the model. It uses no task prompt, no fixture and
+ * no export, and writes no result row. Exit code 0 when a valid output file
+ * was written.
+ */
+
+require __DIR__ . '/../vendor/autoload.php';
+
+use LlmDispatch\Runner\Config;
+use LlmDispatch\Runner\Dispatch\AdapterFactory;
+use LlmDispatch\Runner\State\StateManager;
+use LlmDispatch\Runner\Support\ProcessExecutor;
+use LlmDispatch\Runner\Support\RepoPath;
+
+$tier = $argv[1] ?? '';
+$repoRoot = dirname(__DIR__, 2);
+$config = Config::fromFile(RepoPath::resolve($repoRoot, (string) getenv('LLM_DISPATCH_CONFIG_PATH')) ?: $repoRoot . '/experiment_config.json');
+$provider = $config->providerFor($tier);
+$modelId = (new StateManager(RepoPath::resolve($repoRoot, (string) getenv('LLM_DISPATCH_STATE_PATH')) ?: $repoRoot . '/state.json'))
+    ->load()->pinnedModels[$tier] ?? null;
+if ($provider === Config::PROVIDER_CLAUDE || $modelId === null) {
+    fwrite(STDERR, "usage: reviewer-smoke <tier>  (a pinned tier of the campaign config with a non-Claude provider)\n");
+    exit(2);
+}
+
+$executor = new ProcessExecutor();
+$adapters = (new AdapterFactory(
+    $executor,
+    $repoRoot,
+    static fn(): float => hrtime(true) / 1e9,
+    static fn(string $name): ?string => trim((string) shell_exec('command -v ' . escapeshellarg($name) . ' 2>/dev/null')) ?: null,
+))->forConfig($config);
+
+// Same shape as a run export: <run>/mock-project inside its own git repository.
+$run = sys_get_temp_dir() . '/reviewer-smoke-' . bin2hex(random_bytes(4));
+mkdir($run . '/mock-project/src', 0777, true);
+file_put_contents($run . '/mock-project/src/hello.php', "<?php\n\nfunction hello(string \$name): string\n{\n    return 'Hello ' . \$name;\n}\n");
+file_put_contents($run . '/mock-project/README.md', "# Smoke project\n");
+$executor->exec($run, ['git', 'init', '-q']);
+
+$response = $adapters[$provider]->dispatch(
+    "List the files of this project and read src/hello.php. Then write a file named findings.json in your working directory containing exactly:\n"
+    . '{"findings": []}',
+    (string) $modelId,
+    $run . '/mock-project',
+    [],
+);
+
+$output = @file_get_contents($run . '/mock-project/findings.json');
+$valid = is_string($output) && is_array(json_decode($output, true));
+$seconds = max($response->durationSeconds(), 0.001);
+printf("tier            %s (%s, %s)\n", $tier, $provider, $response->modelIdReported !== '' ? $response->modelIdReported : $modelId);
+printf("result          %s, stop reason %s\n", $response->isError ? 'ERROR: ' . $response->resultText : 'completed', $response->stopReason);
+printf("output file     %s\n", $valid ? 'valid JSON written' : ($output === false ? 'NOT written' : 'written but not valid JSON'));
+printf("time            %.1f s, %d tokens in, %d out (%.1f output tokens/s over the whole run)\n", $seconds, $response->inputTokens, $response->outputTokens, $response->outputTokens / $seconds);
+printf("harness         %s\n", json_encode($response->harness, JSON_UNESCAPED_SLASHES));
+
+$executor->exec(sys_get_temp_dir(), ['rm', '-rf', $run]);
+exit($valid && !$response->isError ? 0 : 1);
