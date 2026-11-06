@@ -215,11 +215,13 @@ this runbook applies unchanged. `docs/v6-proposal.md` is the pre-registration.
    Apply the rule to `experiment_config-v6-xfam-local.json`, record the
    pilot's numbers and the resulting limits in `docs/limitations.md`, commit,
    then run step 2 again (without `--start`) so `pause` / `resume` point at
-   the campaign and not at the pilot.
+   the campaign and not at the pilot. (Done on 2026-11-06: 1 800 s per run,
+   step limit 200.)
 
 4. **Start**: `runner/bin/campaign v6-xfam-local --start`. Runs are serial
-   and may take up to 40 minutes each (45 runs; the pilot's nine took 3–22
-   minutes each, 1 h 48 min together); `runner/bin/pause` and
+   and may take up to 30 minutes each (45 runs; the two pilots' eighteen
+   took 3–22 minutes each, about 1 h 50 min per pilot of nine);
+   `runner/bin/pause` and
    `resume` work as usual. The only spend is the judge, on the Claude
    subscription: the 45 Claude baseline runs cost $0.4–1.3 of judge per run.
 
@@ -229,8 +231,13 @@ this runbook applies unchanged. `docs/v6-proposal.md` is the pre-registration.
 
    ```bash
    jq -r '[.model_tier, .task_id, (.iterations[0].harness.stop // .error_category // "-")] | @tsv' results/results-v6-xfam-local.jsonl | sort | uniq -c
-   jq -r '[.model_tier, .task_id, .wall_clock_subagent_s, (.iterations[0].harness.steps // "-"), (.iterations[0].harness.stop // "-"), .outcome] | @tsv' results/results-v6-xfam-local.jsonl
+   jq -r '[.model_tier, .task_id, .wall_clock_subagent_s, (.iterations[0].harness.steps // "-"), (.iterations[0].harness.stop // "-"), (.iterations[0].harness.output_valid_json | tostring), (.iterations[0].harness.replies_cut_by_length // "-"), .outcome] | @tsv' results/results-v6-xfam-local.jsonl
    ```
+
+   The two columns before the outcome say whether the output file parses
+   and how many model replies the server cut for length. The export of a
+   failed run, with its output file, is kept untracked in
+   `worktrees/failed/<run id>` (`-2`, `-3` when the id already has one).
 
    The ceiling (`max_wall_clock_seconds_by_tier`) and the step limit are
    frozen for the campaign. If the first rows show they are wrong, pause,

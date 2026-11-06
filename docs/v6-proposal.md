@@ -91,8 +91,9 @@ frozen instrument:
 - one reminder if the model stops without having written the output file,
   counted per run (`reminders`), so unreminded and reminded runs can be
   separated;
-- a deadline of 2 400 s per run (3 600 s as first written; reset once, before
-  the first campaign run, by the pilot rule in §4a) with a 30 s reserve; a
+- a deadline of 1 800 s per run (3 600 s as first written; reset before the
+  first campaign run by the pilot rule in §4a, to 2 400 s after the first
+  pilot and to 1 800 s after the second) with a 30 s reserve; a
   run that hits it is
   scored on what it had written and flagged (`deadline_hit`); every row also
   records why the loop stopped (`stop`: end of turn, deadline, step limit or
@@ -277,7 +278,9 @@ no usable findings in it. Looking for the cause turned up a defect in
 instead of a string holding one, version 1 cast it to a string and wrote
 the word `Array`. Whether that is what happened in this run cannot be
 shown, because the export is deleted after a run and the row did not record
-it; the defect itself is reproduced by a test.
+it; the defect itself is reproduced by a test. (Written before the second
+pilot and wrong on one point: the export of a failed run is kept. See the
+correction below.)
 
 Loop version 2 writes such content as JSON and counts it per run
 (`structured_writes`), and every row now says whether the output file the
@@ -287,6 +290,63 @@ changed. By the rule above a changed loop means the pilot is repeated:
 `v6-xfam-pilot2`, same nine cells, same 7 200 s ceiling, loop version 2. Its
 rows, not the first pilot's, set the campaign's limits, and the campaign
 starts only after it.
+
+**Second pilot (`v6-xfam-pilot2`, loop version 2, 2026-11-06, 9 of 9 runs,
+1 h 51 min in all).** Every run ended with `end_turn` and wrote its output
+file; none reached the step limit, the deadline or the end of the context.
+No run passed its output as a JSON document (`structured_writes` is 0 in all
+nine), so the path version 2 corrected was not exercised.
+
+| tier | task | wall-clock s | steps | old tool results dropped | output file parses |
+|---|---|---|---|---|---|
+| `qwen38` | 102-security-audit | 837 | 20 | 0 | yes |
+| `qwen38` | 102-security-audit-hard | 883 | 17 | 0 | yes |
+| `qwen38` | 103-code-review | 351 | 6 | 0 | **no** |
+| `gemma4` | 102-security-audit | 781 | 29 | 0 | yes |
+| `gemma4` | 102-security-audit-hard | 1 134 | 30 | 0 | yes |
+| `gemma4` | 103-code-review | 777 | 9 | 0 | yes |
+| `nemotron35` | 102-security-audit | 185 | 48 | 0 | yes |
+| `nemotron35` | 102-security-audit-hard | 236 | 34 | 0 | yes |
+| `nemotron35` | 103-code-review | 207 | 14 | 0 | yes |
+
+**Limits by the rule, final:** longest run 1 134 s × 1.5 = 1 701 s, which is
+below the rule's floor, so the ceiling is **1 800 s** for all three tiers
+(2 400 s after the first pilot, 3 600 s as first written; no run was made
+under either). The step limit stays at 200 (most steps used: 48).
+`experiment_config-v6-xfam-local.json` was changed accordingly before its
+first run. The longest run of either pilot (1 340 s, first pilot) also ends
+before the 1 770 s at which the loop stops itself, with 430 s to spare. With
+the ceiling at 1 800 s a campaign run cannot show that it "needs more than
+3 600 s", so the campaign can no longer confirm that clause of H4; the
+pilots speak against it (no run needed more than 1 340 s under a 7 200 s
+ceiling).
+
+**What the two pilots showed that the rule does not touch.**
+
+- *Correction to "cannot be shown" above.* The export of a failed run is
+  not deleted; it is kept, untracked, under `worktrees/failed/<run id>`. The
+  first pilot's unscored output file is there: 5 930 bytes of JSON on one
+  line that stops before the document is closed. The `write_file` defect
+  was real and is fixed, but it did not cause that unscored run, and the
+  first pilot's unscored cell is not an artefact of that defect.
+- *Output files that do not parse: 2 of 18 pilot runs.* The one above, and
+  `qwen38` on 103-code-review in the second pilot, whose file has a line
+  break inside a string value (the model did not escape it). Both runs
+  ended normally and are unscored. This is the outcome H5 names; the loop
+  is not changed for it (it does not validate, repair or send back an
+  output file), and the 4-of-5 criterion of H5 is applied per task in the
+  campaign as written.
+- *Two things recorded from now on, neither visible to the model.* Run ids
+  repeat between a pilot and the campaign (same plan seed), and keeping a
+  failed export failed when one with the same id was already kept; later
+  ones are now kept as `<run id>-2`, `-3`. Every row also counts the model
+  replies the server ended for length (`replies_cut_by_length`), so a
+  document that stops midway can be told from one the model closed wrongly.
+  The eighteen pilot rows do not have that field.
+- *`qwen38` and the context mark.* In the second pilot it made 59 and 60
+  file reads on the audit tasks and no tool result was dropped (peak prompt
+  about 46 500 tokens); in the first it dropped 37 and 31. Whether a
+  `qwen38` audit run reaches the 80 % mark varies from run to run.
 
 ## 5. Frozen before the first run
 

@@ -655,11 +655,13 @@ and will not mean.
   step limit and the deadline are harness behaviour the Claude CLI does not
   share. Each is counted per run so its effect can be separated, but a
   different loop could give a local model different numbers.
-- **The wall-clock ceiling of the three findings tasks is 1 800 s; the local
-  tiers run under 2 400 s** (3 600 s until the pilot, see below), set per tier in the campaign config rather than
-  in the frozen task files. A run that reaches the loop's deadline is scored
-  on what it had written, where a Claude run over its ceiling is an error.
-  Compare time across families with that in mind.
+- **The wall-clock ceiling of the three findings tasks is 1 800 s, and the
+  local tiers run under the same 1 800 s** (3 600 s as first written,
+  2 400 s after the first pilot, 1 800 s after the second, see below), set
+  per tier in the campaign config rather than in the frozen task files. A
+  run that reaches the loop's deadline is scored on what it had written,
+  where a Claude run over its ceiling is an error. Compare time across
+  families with that in mind.
 - **A pilot sets the ceiling and the step limit before the campaign**
   (`v6-xfam-pilot`, 9 runs, N = 1, 7 200 s ceiling; added the same day,
   before any run, after the smoke runs showed 5.6–10.7 output tokens per
@@ -681,7 +683,8 @@ and will not mean.
   ended normally after three `write_file` calls and was not scored
   (`artifact_missing`: the file was absent, not JSON, or had no `findings`
   list). The export is deleted after a run and transcripts are kept only
-  for contaminated runs, so the file cannot be inspected. The search for a
+  for contaminated runs, so the file cannot be inspected (wrong for failed
+  runs; corrected two entries below). The search for a
   cause found that `write_file` cast non-string content to a string: a
   model passing the findings as a JSON document got the word `Array`
   written, with a normal-looking "wrote … bytes" answer. Version 2 writes
@@ -691,12 +694,58 @@ and will not mean.
   and its unscored cell may be a harness artefact; the pilot is repeated as
   `v6-xfam-pilot2` on version 2 and that one sets the limits; no campaign
   row was produced on version 1.
-- **`qwen38` works at the context limit on the audit tasks.** In the pilot
-  it made about 70 file reads per audit and the loop dropped 31 and 37 earlier
-  tool results to stay under 80 % of the 65 536-token context; `gemma4` and
-  `nemotron35` dropped none. The context length was not raised (not a pilot
-  parameter). `qwen38`'s audit recall is therefore recall with part of what
-  it read no longer in view, and may understate the model.
+- **Second pilot 2026-11-06 (`v6-xfam-pilot2`, loop version 2), and the
+  final limits.** 9 of 9 runs ended with `end_turn`, 185–1 134 s each, 6–48
+  steps, 1 h 51 min in all, judge cost $3.20. By the rule the ceiling of
+  `v6-xfam-local` is **1 800 s** for all three tiers (1 134 s × 1.5 =
+  1 701 s, raised to the rule's floor); it was 2 400 s after the first
+  pilot and 3 600 s as first written, and no run was made under either. The
+  step limit stays 200. The margin is smaller than it looks from the second
+  pilot alone: the longest run of the first pilot took 1 340 s, and the loop
+  stops itself at 1 770 s. A campaign run that needs longer ends with
+  `stop: deadline` and usually without an output file, because the models
+  write the file last.
+- **Correction: the first pilot's unscored run was not caused by the
+  `write_file` defect.** The entry above says the export is deleted and the
+  file cannot be inspected. That is wrong for failed runs: their export is
+  kept, untracked, in `worktrees/failed/<run id>`. The file of run
+  `13e47aa330fa` is 5 930 bytes of JSON on one line that stops before the
+  document is closed. In the second pilot no run passed its output as a
+  JSON document (`structured_writes` 0 in all nine), so the corrected path
+  has still not been exercised by a real model.
+- **Output files that do not parse: 2 of 18 pilot runs, both unscored.**
+  Besides the one above: `qwen38` on 103-code-review in the second pilot
+  (`output_valid_json` false), whose file has a line break inside a string
+  value. The loop writes what the model passes and does not validate,
+  repair or send back an output file, so such a run counts against H5's
+  4-of-5 criterion and gives the union analyses nothing. A scored run may
+  thus say less about a model's review than about its JSON; the failed
+  export keeps the file, so a repaired-file reading is possible afterwards
+  as a separate, labelled analysis, not in place of the campaign's rows.
+- **Run ids repeat between the pilots and the campaign** (same plan seed,
+  so the pilots' nine ids are the campaign's N = 1 ids). Result files are
+  per campaign, so no row is affected. Keeping a failed export under an id
+  that already had one failed with a PHP warning in the second pilot and
+  left two exports in the temp directory; they were moved to
+  `worktrees/failed/<run id>-2` by hand, and from the campaign on a
+  repeated id is kept as `-2`, `-3`.
+- **`replies_cut_by_length` is in campaign rows only.** Added after the
+  second pilot: the number of model replies the server ended for length.
+  It is a recorded field; the loop version stays 2 because nothing the
+  model is shown and nothing the loop decides depends on it. It is 0 also
+  if the server gives no reason.
+- **Two short connectivity gaps in the second pilot** (the offline gate
+  held the next dispatch for about 20 s each time). The gate acts between
+  runs, so no run was in progress and no row is affected; a local model
+  needs no network, the judge does.
+- **`qwen38` works at the context limit on the audit tasks, in some runs.**
+  In the first pilot it made about 70 file reads per audit and the loop
+  dropped 31 and 37 earlier tool results to stay under 80 % of the
+  65 536-token context; in the second it made 59 and 60 and dropped none
+  (peak prompt about 46 500 tokens). `gemma4` and `nemotron35` dropped none
+  in either. The context length was not raised (not a pilot parameter). A
+  `qwen38` audit run with `context_evictions` above 0 is recall with part
+  of what it read no longer in view, and may understate the model.
 - **Local pins carry a digest, Kimi pins cannot.** Whether the Kimi CLI
   reports the serving model is unknown, so a reroute there may be
   undetectable.
