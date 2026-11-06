@@ -32,6 +32,7 @@ final class ReviewToolbox
 
     private readonly string $root;
     private bool $wroteOutput = false;
+    private int $structuredWrites = 0;
 
     /**
      * @param list<string> $writablePaths file names (relative to the root) write_file may create or replace
@@ -47,6 +48,12 @@ final class ReviewToolbox
     public function hasWrittenOutput(): bool
     {
         return $this->wroteOutput;
+    }
+
+    /** Writes whose content arrived as a JSON document instead of a string holding one. */
+    public function structuredWrites(): int
+    {
+        return $this->structuredWrites;
     }
 
     /**
@@ -99,7 +106,7 @@ final class ReviewToolbox
             'read_file' => $this->readFile((string) ($args['path'] ?? ''), (int) ($args['start_line'] ?? 1), (int) ($args['max_lines'] ?? self::MAX_LINES_PER_READ)),
             'search' => $this->search((string) ($args['pattern'] ?? ''), (string) ($args['path'] ?? '.')),
             'git_diff' => $this->gitDiff((string) ($args['range'] ?? ''), isset($args['path']) ? (string) $args['path'] : null),
-            'write_file' => $this->writeFile((string) ($args['path'] ?? ''), (string) ($args['content'] ?? '')),
+            'write_file' => $this->writeFile((string) ($args['path'] ?? ''), $args['content'] ?? ''),
             default => 'ERROR: unknown tool: ' . $name,
         };
 
@@ -204,7 +211,12 @@ final class ReviewToolbox
         return $result->stdout === '' ? "[no differences]\n" : $result->stdout;
     }
 
-    private function writeFile(string $path, string $content): string
+    /**
+     * A model asked for a JSON file often passes the document itself as the
+     * argument instead of a string holding it; that is written as JSON and
+     * counted, not cast to a string.
+     */
+    private function writeFile(string $path, mixed $content): string
     {
         if (!in_array($path, $this->writablePaths, true)) {
             return 'ERROR: only these files can be written: ' . implode(', ', $this->writablePaths);
@@ -214,6 +226,11 @@ final class ReviewToolbox
             return 'ERROR: refusing to write through a symlink: ' . $path;
         }
 
+        if (is_array($content)) {
+            $content = json_encode($content, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n";
+            $this->structuredWrites++;
+        }
+        $content = is_scalar($content) ? (string) $content : '';
         file_put_contents($target, $content);
         $this->wroteOutput = true;
         return sprintf('wrote %s (%d bytes)', $path, strlen($content));

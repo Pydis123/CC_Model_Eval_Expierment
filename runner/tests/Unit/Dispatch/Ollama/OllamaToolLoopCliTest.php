@@ -417,7 +417,7 @@ final class OllamaToolLoopCliTest extends TestCase
         $this->assertSame(
             [
                 'name' => 'runner-tool-loop',
-                'version' => 1,
+                'version' => 2,
                 'steps' => 3,
                 'tool_calls' => ['read_file' => 2, 'write_file' => 1],
                 'tool_errors' => 1,
@@ -426,6 +426,8 @@ final class OllamaToolLoopCliTest extends TestCase
                 'context_evictions' => 0,
                 'reminders' => 0,
                 'wrote_output' => true,
+                'structured_writes' => 0,
+                'output_valid_json' => true,
                 'stop' => 'end_turn',
                 'deadline_hit' => false,
                 'project_instructions' => null,
@@ -433,6 +435,38 @@ final class OllamaToolLoopCliTest extends TestCase
             ],
             $harness,
         );
+    }
+
+    public function testOutputPassedAsAJsonDocumentReachesTheFileAndIsCounted(): void
+    {
+        $client = $this->client([
+            $this->reply('', [['name' => 'write_file', 'arguments' => ['path' => 'findings.json', 'content' => ['findings' => []]]]]),
+            $this->reply('done'),
+        ]);
+
+        $harness = $this->dispatch($this->loop($client))->harness;
+
+        $this->assertSame(
+            [['findings' => []], 1, true],
+            [json_decode((string) file_get_contents($this->root . '/findings.json'), true), $harness['structured_writes'], $harness['output_valid_json']],
+        );
+    }
+
+    public function testOutputThatIsNotJsonIsFlaggedForTheResultRow(): void
+    {
+        $client = $this->client([
+            $this->reply('', [['name' => 'write_file', 'arguments' => ['path' => 'findings.json', 'content' => '{"findings": [']]]),
+            $this->reply('done'),
+        ]);
+
+        $this->assertFalse($this->dispatch($this->loop($client))->harness['output_valid_json']);
+    }
+
+    public function testOutputValidityIsUnknownWhenNothingWasWritten(): void
+    {
+        $client = $this->client([$this->reply('I am done.'), $this->reply('As I said.')]);
+
+        $this->assertNull($this->dispatch($this->loop($client))->harness['output_valid_json']);
     }
 
     public function testTranscriptRecordsToolCallsForLaterScanning(): void

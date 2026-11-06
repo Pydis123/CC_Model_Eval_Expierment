@@ -155,6 +155,29 @@ final class ReviewToolboxTest extends TestCase
         $this->assertSame('{"findings": []}', file_get_contents($this->root . '/findings.json'));
     }
 
+    /**
+     * A model asked for a JSON file often passes the document itself as the
+     * argument instead of a string holding it. The intent is unambiguous.
+     */
+    public function testWriteFileWritesStructuredContentAsJson(): void
+    {
+        $this->toolbox()->call('write_file', ['path' => 'findings.json', 'content' => ['findings' => [['file' => 'src/a.php', 'line' => 3]]]]);
+
+        $this->assertSame(
+            ['findings' => [['file' => 'src/a.php', 'line' => 3]]],
+            json_decode((string) file_get_contents($this->root . '/findings.json'), true),
+        );
+    }
+
+    public function testToolboxCountsWritesWhoseContentWasNotAString(): void
+    {
+        $toolbox = $this->toolbox();
+        $toolbox->call('write_file', ['path' => 'findings.json', 'content' => '{"findings": []}']);
+        $toolbox->call('write_file', ['path' => 'findings.json', 'content' => ['findings' => []]]);
+
+        $this->assertSame(1, $toolbox->structuredWrites());
+    }
+
     public function testWriteFileRefusesAnyOtherPath(): void
     {
         $out = $this->toolbox()->call('write_file', ['path' => 'src/Kernel.php', 'content' => 'pwned']);

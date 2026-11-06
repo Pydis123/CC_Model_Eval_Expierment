@@ -28,7 +28,11 @@ use RuntimeException;
 final class OllamaToolLoopCli implements ModelCli
 {
     public const NAME = 'runner-tool-loop';
-    public const VERSION = 1;
+    /**
+     * 2 (2026-11-06, after the pilot): write_file stores content passed as a
+     * JSON document as JSON; version 1 cast it to a string and wrote "Array".
+     */
+    public const VERSION = 2;
 
     public const PREAMBLE = <<<'TEXT'
         You are a software engineer working in a project directory. You cannot run shell commands; you work only through these tools:
@@ -225,11 +229,30 @@ final class OllamaToolLoopCli implements ModelCli
             'context_evictions' => $evictions,
             'reminders' => $reminders,
             'wrote_output' => $toolbox->hasWrittenOutput(),
+            'structured_writes' => $toolbox->structuredWrites(),
+            'output_valid_json' => $this->outputIsValidJson($cwd),
             'stop' => $stop,
             'deadline_hit' => $stop === 'deadline',
             'project_instructions' => $instructions === false ? null : self::PROJECT_INSTRUCTION_FILE,
             'digest' => $digest,
         ]);
+    }
+
+    /**
+     * Whether every JSON output file the run left behind parses; null when it
+     * left none. An evaluator that finds the file unusable cannot say why, and
+     * the export is gone by then, so the row keeps this much.
+     */
+    private function outputIsValidJson(string $cwd): ?bool
+    {
+        $valid = null;
+        foreach ($this->writablePaths as $path) {
+            $content = str_ends_with($path, '.json') ? @file_get_contents($cwd . '/' . $path) : false;
+            if ($content !== false) {
+                $valid = ($valid ?? true) && json_validate($content);
+            }
+        }
+        return $valid;
     }
 
     /**
