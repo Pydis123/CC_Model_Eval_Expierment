@@ -1,0 +1,4 @@
+{"role":"assistant","model":"k3","content":[{"type":"text","text":"Reading "},{"type":"text","text":"the diff."}],"tool_calls":[{"id":"call_1","type":"function","function":{"name":"Bash","arguments":"{\"command\":\"git diff baseline..review-target\"}"}}],"usage":{"prompt_tokens":1200,"completion_tokens":40}}
+{"role":"tool","tool_call_id":"call_1","content":"diff --git a/src/A.php b/src/A.php\n"}
+not json: a progress line that leaked to stdout
+{"role":"assistant","model":"k3","content":[{"type":"text","text":"Done: "},{"type":"text","text":"two findings."}],"usage":{"input_tokens":1500,"output_tokens":60}}
