@@ -225,6 +225,7 @@ final class OllamaToolLoopCli implements ModelCli
             'context_evictions' => $evictions,
             'reminders' => $reminders,
             'wrote_output' => $toolbox->hasWrittenOutput(),
+            'stop' => $stop,
             'deadline_hit' => $stop === 'deadline',
             'project_instructions' => $instructions === false ? null : self::PROJECT_INSTRUCTION_FILE,
             'digest' => $digest,

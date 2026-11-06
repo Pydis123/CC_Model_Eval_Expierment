@@ -284,6 +284,15 @@ final class OllamaToolLoopCliTest extends TestCase
         $this->assertSame([false, 'max_steps'], [$response->isError, $response->stopReason]);
     }
 
+    public function testCauseOfAnEarlyStopIsRecordedForTheResultRow(): void
+    {
+        $list = $this->reply('', [['name' => 'list_files', 'arguments' => ['path' => '.']]]);
+
+        $response = $this->dispatch($this->loop($this->client([$list, $list]), maxSteps: 2));
+
+        $this->assertSame('max_steps', $response->harness['stop']);
+    }
+
     public function testDeadlineStopsTheRunBeforeAnotherModelCall(): void
     {
         $list = $this->reply('', [['name' => 'list_files', 'arguments' => ['path' => '.']]]);
@@ -417,6 +426,7 @@ final class OllamaToolLoopCliTest extends TestCase
                 'context_evictions' => 0,
                 'reminders' => 0,
                 'wrote_output' => true,
+                'stop' => 'end_turn',
                 'deadline_hit' => false,
                 'project_instructions' => null,
                 'digest' => self::DIGEST,

@@ -171,6 +171,7 @@ final class ProcessKimiCliTest extends TestCase
                 'tool_calls' => 1,
                 'unparsed_lines' => 1,
                 'exit_code' => 0,
+                'stop' => 'end_turn',
                 'deadline_hit' => false,
             ],
             $harness,

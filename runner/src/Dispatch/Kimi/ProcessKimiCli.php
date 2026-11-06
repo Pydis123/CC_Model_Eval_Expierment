@@ -83,6 +83,7 @@ final class ProcessKimiCli implements ModelCli
 
         $summary = $this->parser->parse($result->stdout);
         $isError = !$result->timedOut && ($result->exitCode !== 0 || $summary->assistantMessages === 0);
+        $stop = $result->timedOut ? 'deadline' : ($isError ? 'error' : 'end_turn');
 
         return new ModelResponse(
             isError: $isError,
@@ -93,7 +94,7 @@ final class ProcessKimiCli implements ModelCli
             inputTokens: $summary->tokensIn,
             outputTokens: $summary->tokensOut,
             durationMs: $durationMs,
-            stopReason: $result->timedOut ? 'deadline' : ($isError ? 'error' : 'end_turn'),
+            stopReason: $stop,
             costUsd: 0.0,
             rateLimit: new RateLimitInfo($result->exitCode === self::RETRYABLE_EXIT_CODE ? 'rejected' : 'allowed', null),
             rawStdout: $result->stdout,
@@ -106,6 +107,7 @@ final class ProcessKimiCli implements ModelCli
                 'tool_calls' => $summary->toolCalls,
                 'unparsed_lines' => $summary->unparsedLines,
                 'exit_code' => $result->exitCode,
+                'stop' => $stop,
                 'deadline_hit' => $result->timedOut,
             ],
         );

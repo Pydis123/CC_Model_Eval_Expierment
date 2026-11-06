@@ -199,6 +199,21 @@ this runbook applies unchanged. `docs/v6-proposal.md` is the pre-registration.
    `resume` work as usual. The only spend is the judge, on the Claude
    subscription: the 45 Claude baseline runs cost $0.4–1.3 of judge per run.
 
+   **Watching the ceiling.** Every local row records why the loop stopped
+   (`harness.stop`: `end_turn`, `deadline`, `max_steps`, `context_exhausted`)
+   beside its wall-clock and step count. While the campaign runs, or after:
+
+   ```bash
+   jq -r '[.model_tier, .task_id, (.iterations[0].harness.stop // .error_category // "-")] | @tsv' results/results-v6-xfam-local.jsonl | sort | uniq -c
+   jq -r '[.model_tier, .task_id, .wall_clock_subagent_s, (.iterations[0].harness.steps // "-"), (.iterations[0].harness.stop // "-"), .outcome] | @tsv' results/results-v6-xfam-local.jsonl
+   ```
+
+   The ceiling (`max_wall_clock_seconds_by_tier`) and the step limit are
+   frozen for the campaign. If the first rows show they are wrong, pause,
+   change the config, and write the change and the affected run ids into
+   `docs/limitations.md` before resuming: rows on either side of the change
+   were measured under different limits and are reported apart.
+
 5. **After the run**: commit results + state, `php runner/bin/cli
    report-campaigns`, then the two analyses the pre-registration names.
    The complement tables make no model call:

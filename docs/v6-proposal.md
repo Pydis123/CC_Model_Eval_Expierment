@@ -92,7 +92,9 @@ frozen instrument:
   counted per run (`reminders`), so unreminded and reminded runs can be
   separated;
 - a deadline of 3 600 s per run with a 30 s reserve; a run that hits it is
-  scored on what it had written and flagged (`deadline_hit`);
+  scored on what it had written and flagged (`deadline_hit`); every row also
+  records why the loop stopped (`stop`: end of turn, deadline, step limit or
+  context exhausted);
 - model defaults for sampling and thinking, no seed. Local runs are therefore
   not reproducible by construction, like the Claude runs.
 
