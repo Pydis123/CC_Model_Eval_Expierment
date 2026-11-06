@@ -21,6 +21,16 @@ declare(strict_types=1);
  *   passed, metrics (full findings_score metrics), cost_usd_runs (sum of the k
  *   runs' subagent cost), judge_model, judge_prompt_version, scored_at
  *
+ * Union across tiers: give --members=<tier>[@<results file>],<tier>[@<results file>]
+ * instead of --tier and --k. Each subset then takes one run from each member,
+ * e.g. one Claude run and one run of another model family, and the row's
+ * model_tier is the members joined with "+" (member_tiers lists them). Naming
+ * the same tier twice is the same-family control at the same k. A member
+ * without a file is looked up in every --results file.
+ *
+ *   runner/bin/ensemble-score --results=results/results-v5-hard.jsonl,results/results-xfam-local.jsonl \
+ *                             --task=102-security-audit-hard --members=sonnet55,qwen38 --out=results/ensemble-xfam-local.jsonl
+ *
  * Operator-run: every unmatched merged finding is one judge call. Reads
  * aggregate rows only; never opens prompts or ground truth.
  */
@@ -31,6 +41,7 @@ use LlmDispatch\Runner\Config;
 use LlmDispatch\Runner\Dispatch\ClaudeCliResponseParser;
 use LlmDispatch\Runner\Dispatch\ProcessClaudeCli;
 use LlmDispatch\Runner\Evaluator\Check\FindingsScoreCheck;
+use LlmDispatch\Runner\Evaluator\Findings\EnsembleMembers;
 use LlmDispatch\Runner\Evaluator\Findings\Finding;
 use LlmDispatch\Runner\Evaluator\Findings\FindingsMatcher;
 use LlmDispatch\Runner\Evaluator\Findings\FindingsMerger;
@@ -40,9 +51,10 @@ use LlmDispatch\Runner\Support\ProcessExecutor;
 use LlmDispatch\Runner\Support\RepoPath;
 use LlmDispatch\Runner\Worktree\ExportWorktreeManager;
 
-$opts = getopt('', ['results:', 'task:', 'tier:', 'k:', 'out:', 'max-combos::', 'seed::', 'window::', 'merge-any-class', 'dry-run', 'keep']);
-if (!isset($opts['results'], $opts['task'], $opts['tier'], $opts['k'], $opts['out'])) {
-    fwrite(STDERR, "usage: ensemble-score --results=<file>[,<file>] --task=<id> --tier=<tier> --k=N --out=<file.jsonl> [--max-combos=3] [--seed=42] [--window=15] [--merge-any-class] [--dry-run] [--keep]\n");
+$opts = getopt('', ['results:', 'task:', 'tier:', 'k:', 'members:', 'out:', 'max-combos::', 'seed::', 'window::', 'merge-any-class', 'dry-run', 'keep']);
+$members = isset($opts['members']) ? EnsembleMembers::parse((string) $opts['members']) : null;
+if (!isset($opts['results'], $opts['task'], $opts['out']) || ($members === null && !isset($opts['tier'], $opts['k']))) {
+    fwrite(STDERR, "usage: ensemble-score --results=<file>[,<file>] --task=<id> (--tier=<tier> --k=N | --members=<tier>[@<file>],<tier>[@<file>]) --out=<file.jsonl> [--max-combos=3] [--seed=42] [--window=15] [--merge-any-class] [--dry-run] [--keep]\n");
     exit(2);
 }
 // Default merge rule is file + class + ±window; --merge-any-class is the first pass's
@@ -50,12 +62,12 @@ if (!isset($opts['results'], $opts['task'], $opts['tier'], $opts['k'], $opts['ou
 $mergeAnyClass = isset($opts['merge-any-class']);
 $dryRun = isset($opts['dry-run']);
 $keep = isset($opts['keep']);
-$k = (int) $opts['k'];
+$k = $members === null ? (int) $opts['k'] : count($members);
 $maxCombos = (int) ($opts['max-combos'] ?? 3);
 $seed = (int) ($opts['seed'] ?? 42);
 $window = (int) ($opts['window'] ?? 15);
 $taskId = (string) $opts['task'];
-$tier = (string) $opts['tier'];
+$tier = $members === null ? (string) $opts['tier'] : implode('+', array_column($members, 'tier'));
 
 $repoRoot = dirname(__DIR__, 2);
 $configPath = RepoPath::resolve($repoRoot, (string) getenv('LLM_DISPATCH_CONFIG_PATH')) ?: $repoRoot . '/experiment_config.json';
@@ -77,34 +89,58 @@ if ($criterion === null || !isset($task['export_ref'])) {
     exit(2);
 }
 
-// Collect the tier's runs with stored finding lists.
-$runs = [];
-foreach (explode(',', (string) $opts['results']) as $sourceFile) {
-    foreach (file(RepoPath::resolve($repoRoot, $sourceFile), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
-        $row = json_decode($line, true);
-        if (!is_array($row) || ($row['task_id'] ?? '') !== $taskId || ($row['model_tier'] ?? '') !== $tier) {
-            continue;
+// Collect a tier's runs with stored finding lists.
+$collect = static function (array $sourceFiles, string $tier) use ($repoRoot, $taskId): array {
+    $runs = [];
+    foreach ($sourceFiles as $sourceFile) {
+        foreach (file(RepoPath::resolve($repoRoot, $sourceFile), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+            $row = json_decode($line, true);
+            if (!is_array($row) || ($row['task_id'] ?? '') !== $taskId || ($row['model_tier'] ?? '') !== $tier) {
+                continue;
+            }
+            if (($row['dispatch_disposition'] ?? 'completed') !== 'completed' || !is_array($row['metrics']['findings'] ?? null)) {
+                continue;
+            }
+            $cost = 0.0;
+            foreach ($row['iterations'] ?? [] as $it) {
+                $cost += (float) ($it['cost_usd'] ?? 0);
+            }
+            $runs[] = [
+                'run_id' => (string) $row['run_id'],
+                'cost' => $cost,
+                'wall_clock_s' => (int) ($row['wall_clock_subagent_s'] ?? 0),
+                'findings' => array_map(static fn(array $f): array => [
+                    'file' => $f['file'], 'line' => $f['line'], 'defect_class' => $f['defect_class'],
+                    'explanation' => (string) ($f['explanation'] ?? ''),
+                ], $row['metrics']['findings']),
+            ];
         }
-        if (($row['dispatch_disposition'] ?? 'completed') !== 'completed' || !is_array($row['metrics']['findings'] ?? null)) {
-            continue;
-        }
-        $cost = 0.0;
-        foreach ($row['iterations'] ?? [] as $it) {
-            $cost += (float) ($it['cost_usd'] ?? 0);
-        }
-        $runs[] = [
-            'run_id' => (string) $row['run_id'],
-            'cost' => $cost,
-            'findings' => array_map(static fn(array $f): array => [
-                'file' => $f['file'], 'line' => $f['line'], 'defect_class' => $f['defect_class'],
-                'explanation' => (string) ($f['explanation'] ?? ''),
-            ], $row['metrics']['findings']),
-        ];
     }
-}
-if (count($runs) < $k) {
-    fwrite(STDERR, sprintf("only %d scored runs of %s on %s; need at least k=%d\n", count($runs), $taskId, $tier, $k));
-    exit(1);
+    return $runs;
+};
+
+$resultFiles = explode(',', (string) $opts['results']);
+if ($members === null) {
+    $runs = $collect($resultFiles, $tier);
+    if (count($runs) < $k) {
+        fwrite(STDERR, sprintf("only %d scored runs of %s on %s; need at least k=%d\n", count($runs), $taskId, $tier, $k));
+        exit(1);
+    }
+} else {
+    // One run list per member, laid end to end; $offsets maps a member's run index to the shared list.
+    $runs = [];
+    $offsets = [];
+    $sizes = [];
+    foreach ($members as $member) {
+        $found = $collect($member['file'] !== null ? [$member['file']] : $resultFiles, $member['tier']);
+        if ($found === []) {
+            fwrite(STDERR, sprintf("no scored runs of %s on %s\n", $taskId, $member['tier']));
+            exit(1);
+        }
+        $offsets[] = count($runs);
+        $sizes[] = ['tier' => $member['tier'], 'runs' => count($found)];
+        array_push($runs, ...$found);
+    }
 }
 
 /** @return list<list<int>> */
@@ -123,7 +159,12 @@ function combinations(array $items, int $k): array
     return $out;
 }
 
-$combos = combinations(range(0, count($runs) - 1), $k);
+$combos = $members === null
+    ? combinations(range(0, count($runs) - 1), $k)
+    : array_map(
+        static fn(array $combo): array => array_map(static fn(int $i, int $position): int => $offsets[$position] + $i, $combo, array_keys($combo)),
+        EnsembleMembers::combinations($sizes),
+    );
 mt_srand($seed);
 for ($i = count($combos) - 1; $i > 0; $i--) {
     $j = mt_rand(0, $i);
@@ -214,9 +255,13 @@ foreach ($combos as $combo) {
         'task_id' => $taskId, 'model_tier' => $tier, 'k' => $k, 'run_ids' => $runIds,
         'merged_findings' => count($merged), 'findings_per_run' => $perRun, 'line_window' => $window, 'merge_rule' => $mergeRule,
         'passed' => $result->passed, 'metrics' => $metrics, 'cost_usd_runs' => $runCost,
+        'wall_clock_s_runs' => array_sum(array_map(static fn(int $i): int => $runs[$i]['wall_clock_s'], $combo)),
         'judge_model' => $config->judgeModel, 'judge_prompt_version' => FindingsScoreCheck::PROMPT_VERSION,
         'scored_at' => gmdate('Y-m-d\TH:i:s\Z'),
     ];
+    if ($members !== null) {
+        $row['member_tiers'] = array_column($members, 'tier');
+    }
     if (isset($result->details['judge_errors'])) {
         $row['judge_errors'] = $result->details['judge_errors'];
     }
