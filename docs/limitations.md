@@ -649,13 +649,14 @@ and will not mean.
   change. `ClaudeCli` / `ClaudeCliResponse` were renamed `ModelCli` /
   `ModelResponse`.
 - **A local model is measured together with the runner's own tool loop**
-  (`runner-tool-loop`, version 1). Its preamble, one reminder to write the
+  (`runner-tool-loop`, version 2 from the campaign on; version 1 ran the
+  first pilot only). Its preamble, one reminder to write the
   output file, the dropping of old tool results when the context fills, the
   step limit and the deadline are harness behaviour the Claude CLI does not
   share. Each is counted per run so its effect can be separated, but a
   different loop could give a local model different numbers.
 - **The wall-clock ceiling of the three findings tasks is 1 800 s; the local
-  tiers run under 3 600 s**, set per tier in the campaign config rather than
+  tiers run under 2 400 s** (3 600 s until the pilot, see below), set per tier in the campaign config rather than
   in the frozen task files. A run that reaches the loop's deadline is scored
   on what it had written, where a Claude run over its ceiling is an error.
   Compare time across families with that in mind.
@@ -668,6 +669,34 @@ and will not mean.
   runs and none executed; if the rule changes its config, the change and
   the pilot numbers are recorded here before its first run. Pilot rows are
   not pooled with the campaign.
+- **Pilot run 2026-11-06, and the config change it caused.** 9 of 9 runs
+  ended with `end_turn`, 210–1 340 s each, 8–29 steps, 1 h 48 min in all,
+  judge cost $2.99. By the rule the ceiling of `v6-xfam-local` went from
+  3 600 s to **2 400 s** for all three tiers (1 340 s × 1.5, rounded up to a
+  multiple of 600 s); the step limit stays 200. The config was changed
+  before any of its 45 runs; no row was measured under the old ceiling.
+  The pilot rows were measured under 7 200 s and none came near it.
+- **Loop defect found by the first pilot; loop version 2; pilot repeated.**
+  One pilot run (`nemotron35`, 102-security-audit-hard, run `13e47aa330fa`)
+  ended normally after three `write_file` calls and was not scored
+  (`artifact_missing`: the file was absent, not JSON, or had no `findings`
+  list). The export is deleted after a run and transcripts are kept only
+  for contaminated runs, so the file cannot be inspected. The search for a
+  cause found that `write_file` cast non-string content to a string: a
+  model passing the findings as a JSON document got the word `Array`
+  written, with a normal-looking "wrote … bytes" answer. Version 2 writes
+  such content as JSON and counts it (`structured_writes`); rows also carry
+  `output_valid_json`. It is not shown that this defect caused the unscored
+  run. Consequences: the first pilot's nine rows are loop-version-1 rows
+  and its unscored cell may be a harness artefact; the pilot is repeated as
+  `v6-xfam-pilot2` on version 2 and that one sets the limits; no campaign
+  row was produced on version 1.
+- **`qwen38` works at the context limit on the audit tasks.** In the pilot
+  it made about 70 file reads per audit and the loop dropped 31 and 37 earlier
+  tool results to stay under 80 % of the 65 536-token context; `gemma4` and
+  `nemotron35` dropped none. The context length was not raised (not a pilot
+  parameter). `qwen38`'s audit recall is therefore recall with part of what
+  it read no longer in view, and may understate the model.
 - **Local pins carry a digest, Kimi pins cannot.** Whether the Kimi CLI
   reports the serving model is unknown, so a reroute there may be
   undetectable.

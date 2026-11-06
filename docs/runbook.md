@@ -197,15 +197,19 @@ this runbook applies unchanged. `docs/v6-proposal.md` is the pre-registration.
    **Pilot before the campaign.** Nine runs (N = 1) under a 7 200 s ceiling,
    to set the campaign's ceiling and step limit from measured runs
    (`docs/v6-proposal.md` §4a holds the rule). Its rows are not campaign data.
+   `v6-xfam-pilot` was the first pilot, on loop version 1; `v6-xfam-pilot2`
+   repeats it on version 2 and is the one that sets the limits.
 
    ```bash
-   runner/bin/campaign v6-xfam-pilot --qwen38=qwen3.8:27b-mlx@5642e97495e1 --gemma4=gemma4:31b-mlx@637cc0ff1570 --nemotron35=nemotron-3.5-lightning:30b-mlx@d1e17d7dabac --start
+   runner/bin/campaign v6-xfam-pilot2 --qwen38=qwen3.8:27b-mlx@5642e97495e1 --gemma4=gemma4:31b-mlx@637cc0ff1570 --nemotron35=nemotron-3.5-lightning:30b-mlx@d1e17d7dabac --start
    ```
 
-   When it has finished, the rule needs three fields per row:
+   When it has finished, the rule needs three fields per row (the last two
+   columns show whether the harness had to convert the output and whether
+   the output file parses):
 
    ```bash
-   jq -r '[.model_tier, .task_id, .wall_clock_subagent_s, (.iterations[0].harness.steps // "-"), (.iterations[0].harness.stop // .error_category // "-")] | @tsv' results/results-v6-xfam-pilot.jsonl | sort
+   jq -r '[.model_tier, .task_id, .wall_clock_subagent_s, (.iterations[0].harness.steps // "-"), (.iterations[0].harness.stop // .error_category // "-"), (.iterations[0].harness.structured_writes // "-"), (.iterations[0].harness.output_valid_json | tostring)] | @tsv' results/results-v6-xfam-pilot2.jsonl | sort
    ```
 
    Apply the rule to `experiment_config-v6-xfam-local.json`, record the
@@ -214,7 +218,8 @@ this runbook applies unchanged. `docs/v6-proposal.md` is the pre-registration.
    the campaign and not at the pilot.
 
 4. **Start**: `runner/bin/campaign v6-xfam-local --start`. Runs are serial
-   and may take up to an hour each (45 runs); `runner/bin/pause` and
+   and may take up to 40 minutes each (45 runs; the pilot's nine took 3–22
+   minutes each, 1 h 48 min together); `runner/bin/pause` and
    `resume` work as usual. The only spend is the judge, on the Claude
    subscription: the 45 Claude baseline runs cost $0.4–1.3 of judge per run.
 

@@ -332,6 +332,46 @@
             "judge_model": "claude-opus-4-8",
             "n_replicates": 5,
             "registered": "2026-10-30T16:57:14Z"
+        },
+        "v6-xfam-local": {
+            "config": "experiment_config-v6-xfam-local.json",
+            "state": "state-v6-xfam-local.json",
+            "results": "results/results-v6-xfam-local.jsonl",
+            "log": "results/run-all-v6-xfam-local.log",
+            "task_ids": [
+                "102-security-audit",
+                "102-security-audit-hard",
+                "103-code-review"
+            ],
+            "tiers": [
+                "qwen38",
+                "gemma4",
+                "nemotron35"
+            ],
+            "effort": null,
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 5,
+            "registered": "2026-11-06T14:21:10Z"
+        },
+        "v6-xfam-pilot": {
+            "config": "experiment_config-v6-xfam-pilot.json",
+            "state": "state-v6-xfam-pilot.json",
+            "results": "results/results-v6-xfam-pilot.jsonl",
+            "log": "results/run-all-v6-xfam-pilot.log",
+            "task_ids": [
+                "102-security-audit",
+                "102-security-audit-hard",
+                "103-code-review"
+            ],
+            "tiers": [
+                "qwen38",
+                "gemma4",
+                "nemotron35"
+            ],
+            "effort": null,
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 1,
+            "registered": "2026-11-06T14:31:31Z"
         }
     }
 }

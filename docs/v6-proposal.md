@@ -69,7 +69,7 @@ rows add `provider` and, per iteration, a `harness` object.
 
 **Local models: the runner tool loop.** A model in Ollama is not an agent and
 cannot read the export by itself. `OllamaToolLoopCli`
-(`runner-tool-loop`, version 1) is its harness: the task prompt is sent
+(`runner-tool-loop`, version 2; version 1 ran the first pilot only, §4a) is its harness: the task prompt is sent
 unchanged after a fixed preamble; the model gets `list_files`, `read_file`,
 `search`, `git_diff` and `write_file`, where `write_file` accepts
 `findings.json` only. There is no shell, so the reviewer is read-only by
@@ -91,8 +91,9 @@ frozen instrument:
 - one reminder if the model stops without having written the output file,
   counted per run (`reminders`), so unreminded and reminded runs can be
   separated;
-- a deadline of 3 600 s per run (reset once by the pilot rule, §4a, if the
-  pilot says so) with a 30 s reserve; a run that hits it is
+- a deadline of 2 400 s per run (3 600 s as first written; reset once, before
+  the first campaign run, by the pilot rule in §4a) with a 30 s reserve; a
+  run that hits it is
   scored on what it had written and flagged (`deadline_hit`); every row also
   records why the loop stopped (`stop`: end of turn, deadline, step limit or
   context exhausted);
@@ -239,9 +240,58 @@ pilot is repeated.
 are not pooled with the campaign's N = 5 and enter no hypothesis test. Their
 recall is visible in the pilot's report; it changes nothing in §5.
 
+**First pilot (`v6-xfam-pilot`, loop version 1, 2026-11-06, 9 of 9 runs,
+1 h 48 min in all).** Every run ended with `end_turn` and wrote its output
+file; none reached the step limit, the deadline or the end of the context.
+
+| tier | task | wall-clock s | steps | old tool results dropped |
+|---|---|---|---|---|
+| `qwen38` | 102-security-audit | 1 340 | 23 | 37 |
+| `qwen38` | 102-security-audit-hard | 1 334 | 23 | 31 |
+| `qwen38` | 103-code-review | 502 | 10 | 0 |
+| `gemma4` | 102-security-audit | 618 | 22 | 0 |
+| `gemma4` | 102-security-audit-hard | 889 | 29 | 0 |
+| `gemma4` | 103-code-review | 713 | 11 | 0 |
+| `nemotron35` | 102-security-audit | 210 | 16 | 0 |
+| `nemotron35` | 102-security-audit-hard | 393 | 22 | 0 |
+| `nemotron35` | 103-code-review | 212 | 8 | 0 |
+
+**Limits by the rule:** longest run 1 340 s × 1.5 = 2 010 s, rounded up to
+**2 400 s** for all three tiers (was 3 600 s). The step limit stays at 200
+(most steps used: 29). `experiment_config-v6-xfam-local.json` was changed
+accordingly before its first run. The second pilot (below) replaces these
+values if its rows give others.
+
+One thing the pilot showed that the rule does not touch: on both audit
+tasks `qwen38` made about 70 file reads in 23 steps and reached the 80 % context
+mark, so the loop replaced 31 and 37 earlier tool results with the stub. No
+other tier dropped any. The context policy stays as frozen; `qwen38`'s audit
+numbers are numbers under that policy, and `context_evictions` is in every
+row so the effect can be looked at within the tier.
+
+**A harness defect, and the second pilot (`v6-xfam-pilot2`).** One run of
+the first pilot (`nemotron35` on 102-security-audit-hard) was not scored:
+the loop had written the output file, three times, and the evaluator found
+no usable findings in it. Looking for the cause turned up a defect in
+`write_file`: when a model passes the file's content as a JSON document
+instead of a string holding one, version 1 cast it to a string and wrote
+the word `Array`. Whether that is what happened in this run cannot be
+shown, because the export is deleted after a run and the row did not record
+it; the defect itself is reproduced by a test.
+
+Loop version 2 writes such content as JSON and counts it per run
+(`structured_writes`), and every row now says whether the output file the
+run left behind parses (`output_valid_json`), so an unusable file can be
+told apart from a harness fault afterwards. Nothing the model is shown has
+changed. By the rule above a changed loop means the pilot is repeated:
+`v6-xfam-pilot2`, same nine cells, same 7 200 s ceiling, loop version 2. Its
+rows, not the first pilot's, set the campaign's limits, and the campaign
+starts only after it.
+
 ## 5. Frozen before the first run
 
-- The loop: preamble, reminder, tool set and limits, context policy, version 1.
+- The loop: preamble, reminder, tool set and limits, context policy, version 2
+  (version 1 until the first pilot exposed a defect in `write_file`, §4a).
 - Context length, step limit, deadline and reserve (§3), model pins (§4).
   The deadline and the step limit may be reset once, by the pilot rule
   (§4a), before the first campaign run.
@@ -255,7 +305,8 @@ recall is visible in the pilot's report; it changes nothing in §5.
 ## 6. Procedure
 
 Operator terminal only (`docs/runbook.md`, "Cross-family campaigns"):
-smoke each tier, run the pilot and apply its rule (§4a), then
+smoke each tier, run the pilot (now `v6-xfam-pilot2`) and apply its rule
+(§4a), then
 `runner/bin/campaign v6-xfam-local …`, then the report, the complement tables and the unions. An assistant session reads the
 aggregate rows afterwards.
 
