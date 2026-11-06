@@ -659,6 +659,15 @@ and will not mean.
   in the frozen task files. A run that reaches the loop's deadline is scored
   on what it had written, where a Claude run over its ceiling is an error.
   Compare time across families with that in mind.
+- **A pilot sets the ceiling and the step limit before the campaign**
+  (`v6-xfam-pilot`, 9 runs, N = 1, 7 200 s ceiling; added the same day,
+  before any run, after the smoke runs showed 5.6–10.7 output tokens per
+  second). The rule that turns pilot wall-clock and stop causes into the
+  campaign's two limits is in `docs/v6-proposal.md` §4a and was committed
+  before the pilot. `v6-xfam-local` was already registered with 45 queued
+  runs and none executed; if the rule changes its config, the change and
+  the pilot numbers are recorded here before its first run. Pilot rows are
+  not pooled with the campaign.
 - **Local pins carry a digest, Kimi pins cannot.** Whether the Kimi CLI
   reports the serving model is unknown, so a reroute there may be
   undetectable.

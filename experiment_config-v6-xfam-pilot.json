@@ -1,0 +1,49 @@
+{
+    "schema_version": 1,
+    "experiment_name": "llm-dispatch-v6-xfam-pilot",
+    "plan_seed": 42,
+    "n_replicates": 1,
+    "max_iterations_per_run": 1,
+    "max_wall_clock_seconds": 1800,
+    "tiers": [
+        "qwen38",
+        "gemma4",
+        "nemotron35"
+    ],
+    "task_ids": [
+        "102-security-audit",
+        "102-security-audit-hard",
+        "103-code-review"
+    ],
+    "judge_model": "claude-opus-4-8",
+    "pinned_models": {
+        "qwen38": null,
+        "gemma4": null,
+        "nemotron35": null
+    },
+    "policy": "retry-only",
+    "db": {
+        "host": "127.0.0.1",
+        "port": 3307,
+        "database": "ticket_system",
+        "user": "ticket_app",
+        "password": "ticket_app_pw"
+    },
+    "providers": {
+        "qwen38": "ollama",
+        "gemma4": "ollama",
+        "nemotron35": "ollama"
+    },
+    "max_wall_clock_seconds_by_tier": {
+        "qwen38": 7200,
+        "gemma4": 7200,
+        "nemotron35": 7200
+    },
+    "provider_settings": {
+        "ollama": {
+            "num_ctx": 65536,
+            "max_steps": 200
+        }
+    },
+    "comment": "Pilot for v6-xfam-local (docs/v6-proposal.md section 4a, which governs). Same tiers, pins, tasks, loop (runner-tool-loop/1), context length and step limit as the campaign; N = 1, so 3 tiers x 3 tasks = 9 runs. Its only purpose is to set two limits of the campaign from measured wall-clock and stop causes: the per-run ceiling and the step limit, by the rule written in section 4a before any pilot run. The ceiling here is 7200 s instead of 3600 s so that a run needing more than an hour shows how long it needs. Pilot rows are kept in their own results file, are not pooled with the campaign and enter no hypothesis test; the predictions were committed before the pilot and are not revised after it. Pin with the same digests as the campaign: --qwen38=qwen3.8:27b-mlx@5642e97495e1 --gemma4=gemma4:31b-mlx@637cc0ff1570 --nemotron35=nemotron-3.5-lightning:30b-mlx@d1e17d7dabac."
+}

@@ -91,7 +91,8 @@ frozen instrument:
 - one reminder if the model stops without having written the output file,
   counted per run (`reminders`), so unreminded and reminded runs can be
   separated;
-- a deadline of 3 600 s per run with a 30 s reserve; a run that hits it is
+- a deadline of 3 600 s per run (reset once by the pilot rule, §4a, if the
+  pilot says so) with a 30 s reserve; a run that hits it is
   scored on what it had written and flagged (`deadline_hit`); every row also
   records why the loop stopped (`stop`: end of turn, deadline, step limit or
   context exhausted);
@@ -199,10 +200,51 @@ with the whole export in the context instead of tools (every candidate has
 the context for it), N = 5. That arm is not built; it is built only if the
 condition fires, and its result is reported beside the loop's.
 
+## 4a. Pilot: `v6-xfam-pilot` (added 2026-11-06, before any run)
+
+The 3 600 s ceiling and the 200-step limit were chosen without a single
+measured run. The smoke runs gave 5.6–10.7 output tokens per second over a
+whole run, which is 20 000–38 000 output tokens in an hour; the stored Claude
+runs on these tasks wrote 4 000–13 000 (Sonnet, Opus) and 22 000–54 000
+(Haiku). The ceiling may therefore bind, and whether it does is a property
+of the limit, not of the models.
+
+**The pilot:** the campaign's tiers, pins, tasks, loop, context length and
+step limit, with N = 1 (9 runs) and a ceiling of 7 200 s, so that a run
+needing more than an hour shows how long it needs.
+
+**It may change two things in the campaign, by this rule, written before
+any pilot run.** The rule reads three fields of the pilot rows: wall-clock,
+step count and `stop`.
+
+- **Ceiling.** Take the longest pilot run that ended with `end_turn`. The
+  campaign ceiling, one value for all three tiers, is that time × 1.5,
+  rounded up to a multiple of 600 s, not below 1 800 s (the tasks' own
+  ceiling) and not above 7 200 s. If a pilot run was stopped by the 7 200 s
+  deadline, the ceiling is 7 200 s and that cell is expected to truncate.
+- **Step limit.** 200, unless a pilot run stopped with `max_steps`; then 400.
+- If no pilot run ends with `end_turn`, the campaign does not start: that is
+  a harness problem (H5), not a limit to tune.
+
+**It changes nothing else.** Prompts, preamble, tools, context length, N,
+thresholds and every prediction stay as committed before the pilot.
+`context_exhausted` stops are reported, not tuned: the context length is
+bounded by the machine's memory. H4's "hits the deadline" is read as "needs
+more than 3 600 s", whatever the campaign ceiling becomes. A harness defect
+the pilot exposes is fixed and recorded in `docs/limitations.md` before the
+campaign starts; a change to the loop's behaviour is loop version 2 and the
+pilot is repeated.
+
+**Pilot rows are not campaign data.** They stay in their own results file,
+are not pooled with the campaign's N = 5 and enter no hypothesis test. Their
+recall is visible in the pilot's report; it changes nothing in §5.
+
 ## 5. Frozen before the first run
 
 - The loop: preamble, reminder, tool set and limits, context policy, version 1.
 - Context length, step limit, deadline and reserve (§3), model pins (§4).
+  The deadline and the step limit may be reset once, by the pilot rule
+  (§4a), before the first campaign run.
 - N = 5, the three tasks, their prompts and answer keys unchanged, the 0.5 /
   0.6 pass gate and the 0.8 reported threshold unchanged.
 - Judge model and the prompt version in the tree.
@@ -213,8 +255,8 @@ condition fires, and its result is reported beside the loop's.
 ## 6. Procedure
 
 Operator terminal only (`docs/runbook.md`, "Cross-family campaigns"):
-smoke each tier, then `runner/bin/campaign v6-xfam-local …`, then the
-report, the complement tables and the unions. An assistant session reads the
+smoke each tier, run the pilot and apply its rule (§4a), then
+`runner/bin/campaign v6-xfam-local …`, then the report, the complement tables and the unions. An assistant session reads the
 aggregate rows afterwards.
 
 ## 7. Kimi arm (deferred)

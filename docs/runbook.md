@@ -194,6 +194,25 @@ this runbook applies unchanged. `docs/v6-proposal.md` is the pre-registration.
    means the model does not fit beside whatever else is loaded. A tier that
    fails the smoke is a harness problem: stop and fix it, do not start.
 
+   **Pilot before the campaign.** Nine runs (N = 1) under a 7 200 s ceiling,
+   to set the campaign's ceiling and step limit from measured runs
+   (`docs/v6-proposal.md` §4a holds the rule). Its rows are not campaign data.
+
+   ```bash
+   runner/bin/campaign v6-xfam-pilot --qwen38=qwen3.8:27b-mlx@5642e97495e1 --gemma4=gemma4:31b-mlx@637cc0ff1570 --nemotron35=nemotron-3.5-lightning:30b-mlx@d1e17d7dabac --start
+   ```
+
+   When it has finished, the rule needs three fields per row:
+
+   ```bash
+   jq -r '[.model_tier, .task_id, .wall_clock_subagent_s, (.iterations[0].harness.steps // "-"), (.iterations[0].harness.stop // .error_category // "-")] | @tsv' results/results-v6-xfam-pilot.jsonl | sort
+   ```
+
+   Apply the rule to `experiment_config-v6-xfam-local.json`, record the
+   pilot's numbers and the resulting limits in `docs/limitations.md`, commit,
+   then run step 2 again (without `--start`) so `pause` / `resume` point at
+   the campaign and not at the pilot.
+
 4. **Start**: `runner/bin/campaign v6-xfam-local --start`. Runs are serial
    and may take up to an hour each (45 runs); `runner/bin/pause` and
    `resume` work as usual. The only spend is the judge, on the Claude
