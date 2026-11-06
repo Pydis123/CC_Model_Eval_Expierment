@@ -121,6 +121,7 @@ final class OllamaToolLoopCli implements ModelCli
         $toolCalls = [];
         $toolErrors = 0;
         $peakPromptTokens = 0;
+        $repliesCutByLength = 0;
         $evictions = 0;
         $reminders = 0;
         $steps = 0;
@@ -158,6 +159,7 @@ final class OllamaToolLoopCli implements ModelCli
             $tokensIn += $promptTokens;
             $tokensOut += $outputTokens;
             $peakPromptTokens = max($peakPromptTokens, $promptTokens);
+            $repliesCutByLength += ($reply['done_reason'] ?? '') === 'length' ? 1 : 0;
 
             /** @var array<string, mixed> $message */
             $message = (array) ($reply['message'] ?? []);
@@ -231,6 +233,8 @@ final class OllamaToolLoopCli implements ModelCli
             'wrote_output' => $toolbox->hasWrittenOutput(),
             'structured_writes' => $toolbox->structuredWrites(),
             'output_valid_json' => $this->outputIsValidJson($cwd),
+            // Recorded since 2026-11-06 (after the second pilot); nothing the model sees depends on it.
+            'replies_cut_by_length' => $repliesCutByLength,
             'stop' => $stop,
             'deadline_hit' => $stop === 'deadline',
             'project_instructions' => $instructions === false ? null : self::PROJECT_INSTRUCTION_FILE,

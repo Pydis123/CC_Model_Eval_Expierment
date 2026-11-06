@@ -428,6 +428,7 @@ final class OllamaToolLoopCliTest extends TestCase
                 'wrote_output' => true,
                 'structured_writes' => 0,
                 'output_valid_json' => true,
+                'replies_cut_by_length' => 0,
                 'stop' => 'end_turn',
                 'deadline_hit' => false,
                 'project_instructions' => null,
@@ -467,6 +468,22 @@ final class OllamaToolLoopCliTest extends TestCase
         $client = $this->client([$this->reply('I am done.'), $this->reply('As I said.')]);
 
         $this->assertNull($this->dispatch($this->loop($client))->harness['output_valid_json']);
+    }
+
+    /**
+     * The server ends a reply with done_reason "length" when it ran out of
+     * room for output. An output file that stops mid-document is then the
+     * server's cut, not the model's.
+     */
+    public function testRepliesTheServerCutForLengthAreCounted(): void
+    {
+        $client = $this->client([
+            $this->reply('', [['name' => 'read_file', 'arguments' => ['path' => 'src/A.php']]]) + ['done_reason' => 'stop'],
+            $this->writesFindings() + ['done_reason' => 'length'],
+            $this->reply('done') + ['done_reason' => 'stop'],
+        ]);
+
+        $this->assertSame(1, $this->dispatch($this->loop($client))->harness['replies_cut_by_length']);
     }
 
     public function testTranscriptRecordsToolCallsForLaterScanning(): void
