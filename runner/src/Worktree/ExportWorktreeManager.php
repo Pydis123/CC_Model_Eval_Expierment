@@ -98,7 +98,11 @@ class ExportWorktreeManager extends WorktreeManager
             mkdir($this->failedDir, 0777, true);
         }
 
+        // Run ids repeat across campaigns with the same plan seed; keep every failed export.
         $dest = $this->failedDir . '/' . $runId;
+        for ($copy = 2; file_exists($dest); $copy++) {
+            $dest = $this->failedDir . '/' . $runId . '-' . $copy;
+        }
         if (is_dir($worktreePath)) {
             rename($worktreePath, $dest);
         } else {

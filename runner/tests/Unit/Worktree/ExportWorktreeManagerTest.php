@@ -141,6 +141,41 @@ final class ExportWorktreeManagerTest extends TestCase
     }
 
     /**
+     * Run ids repeat across campaigns that share a plan seed (a pilot and
+     * the campaign it precedes), so a failed export can find one already kept.
+     */
+    public function testCleanupOnFailureKeepsAnEarlierFailedExportOfTheSameRunId(): void
+    {
+        $tmpFs = $this->createTempDirs();
+        $executor = $this->recordingExecutor($commands);
+        $manager = new ExportWorktreeManager(
+            executor: $executor,
+            repoRoot: $tmpFs['repoRoot'],
+            worktreeBaseDir: $tmpFs['worktreeBaseDir'],
+            failedDir: $tmpFs['failedDir'],
+            fixturesDir: $tmpFs['fixturesDir'],
+        );
+        $path = $manager->resolveWorktreePath('r1');
+        foreach (['first', 'second', 'third'] as $content) {
+            mkdir($path, 0777, true);
+            file_put_contents($path . '/marker.txt', $content);
+            $manager->cleanup('r1', $path, false);
+        }
+
+        $kept = [];
+        foreach (['r1', 'r1-2', 'r1-3'] as $name) {
+            $kept[$name] = @file_get_contents($tmpFs['failedDir'] . '/' . $name . '/marker.txt');
+        }
+        $leftBehind = is_dir($path);
+        $this->tearDownTempFs($tmpFs);
+
+        $this->assertSame(
+            [['r1' => 'first', 'r1-2' => 'second', 'r1-3' => 'third'], false],
+            [$kept, $leftBehind],
+        );
+    }
+
+    /**
      * @param-out list<array{0: string, 1: list<string>}> $commands
      */
     private function recordingExecutor(?array &$commands): ProcessExecutor
