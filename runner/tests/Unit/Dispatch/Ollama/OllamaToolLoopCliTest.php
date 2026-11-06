@@ -118,6 +118,27 @@ final class OllamaToolLoopCliTest extends TestCase
         );
     }
 
+    public function testProjectInstructionFileIsGivenToTheModelAsAnAgentCliWould(): void
+    {
+        file_put_contents($this->root . '/CLAUDE.md', "# Ticket System\n\nPHP 8.4, Slim 4.\n");
+        $client = $this->client([$this->writesFindings(), $this->reply('done')]);
+
+        $response = $this->dispatch($this->loop($client));
+
+        $this->assertSame(
+            [
+                ['system', OllamaToolLoopCli::PREAMBLE],
+                ['system', "Project instructions (CLAUDE.md):\n\n# Ticket System\n\nPHP 8.4, Slim 4.\n"],
+                ['user', 'Review the project.'],
+                'CLAUDE.md',
+            ],
+            [
+                ...array_map(static fn(array $m): array => [$m['role'], $m['content']], $client->payloads[0]['messages']),
+                $response->harness['project_instructions'],
+            ],
+        );
+    }
+
     public function testRequestNamesTheModelWithoutItsDigestAndPinsTheContextLength(): void
     {
         $client = $this->client([$this->writesFindings(), $this->reply('done')]);
@@ -397,6 +418,7 @@ final class OllamaToolLoopCliTest extends TestCase
                 'reminders' => 0,
                 'wrote_output' => true,
                 'deadline_hit' => false,
+                'project_instructions' => null,
                 'digest' => self::DIGEST,
             ],
             $harness,

@@ -78,7 +78,8 @@ A campaign config may name an adapter per tier (`providers`). Tiers without
 one go through the Claude CLI exactly as before. Two adapters exist:
 
 - **`ollama`**: a local model has no agent CLI, so the runner is its
-  harness. `OllamaToolLoopCli` sends the task prompt unchanged, offers
+  harness. `OllamaToolLoopCli` sends the task prompt unchanged (after the
+  project's `CLAUDE.md`, which the Claude CLI also loads), offers
   read-only project tools (`list_files`, `read_file`, `search`, `git_diff`)
   and `write_file` for `findings.json` only, and loops until the model
   answers without a tool call. A run measures the model together with this

@@ -42,6 +42,13 @@ final class OllamaToolLoopCli implements ModelCli
 
     public const REMINDER = 'No output file has been written yet. If the task asks for one, write it now with write_file, then reply with a short summary.';
 
+    /**
+     * The project's instruction file, loaded into the conversation as an agent
+     * CLI loads it (the Claude CLI reads CLAUDE.md of its working directory),
+     * so the model starts from the same project context.
+     */
+    private const PROJECT_INSTRUCTION_FILE = 'CLAUDE.md';
+
     public const DROPPED_RESULT = '[earlier tool result removed to save context; call the tool again if you need it]';
 
     /** Stop starting model calls this long before the deadline, so the run ends under the ceiling. */
@@ -98,8 +105,10 @@ final class OllamaToolLoopCli implements ModelCli
         }
 
         $toolbox = new ReviewToolbox($cwd, $this->executor, $this->writablePaths);
+        $instructions = @file_get_contents($cwd . '/' . self::PROJECT_INSTRUCTION_FILE);
         $messages = [
             ['role' => 'system', 'content' => self::PREAMBLE],
+            ...($instructions === false ? [] : [['role' => 'system', 'content' => 'Project instructions (' . self::PROJECT_INSTRUCTION_FILE . "):\n\n" . $instructions]]),
             ['role' => 'user', 'content' => $prompt],
         ];
         $transcript = [];
@@ -217,6 +226,7 @@ final class OllamaToolLoopCli implements ModelCli
             'reminders' => $reminders,
             'wrote_output' => $toolbox->hasWrittenOutput(),
             'deadline_hit' => $stop === 'deadline',
+            'project_instructions' => $instructions === false ? null : self::PROJECT_INSTRUCTION_FILE,
             'digest' => $digest,
         ]);
     }

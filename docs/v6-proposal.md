@@ -82,6 +82,9 @@ What a local run measures is **model plus this loop**, as a Claude run
 measures model plus the Claude CLI. The loop's behaviour is part of the
 frozen instrument:
 
+- the project's `CLAUDE.md` is put into the conversation before the task
+  prompt, because the Claude CLI loads it for a Claude run; without it the
+  local model would start with less project context;
 - context length 65 536 tokens per request, at most 200 model calls;
 - old tool results are replaced by a one-line stub above 80 % of the context,
   counted per run (`context_evictions`);
@@ -215,7 +218,7 @@ aggregate rows afterwards.
 ## 7. Kimi arm (deferred)
 
 Same three tasks, N = 5, tiers for K3 and K3.1 Pro through `ProcessKimiCli`.
-Not prepared further, because four things cannot be settled without the
+Not prepared further, because five things cannot be settled without the
 subscription:
 
 1. **Output format.** The CLI reference documents the message sequence of
@@ -231,6 +234,10 @@ subscription:
 4. **Sandbox read paths.** Where the CLI and its runtime are installed
    decides which paths it must be allowed to read
    (`provider_settings.kimi.readable_paths`).
+5. **Project instructions.** The Kimi CLI is documented to load `AGENTS.md`,
+   not `CLAUDE.md`, and the export has only the latter. Whether the export
+   gets a copy under the other name for Kimi runs is decided with the Kimi
+   pre-registration; the adapter does not do it.
 
 Its hypotheses are H1–H4 with Kimi as the candidate; its predictions are
 written and committed before its campaign, after the local arm is analysed.
