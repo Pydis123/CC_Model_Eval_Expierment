@@ -43,7 +43,9 @@ PIN_STATUS=$(php -r '
   if ($tiers === []) { echo "no-tiers-in-config"; exit; }
   foreach ($tiers as $tier) {
     $id = $s["pinned_models"][$tier] ?? "";
-    if (!preg_match("/^claude-[a-z0-9.-]+$/", $id)) { echo "bad:$tier"; exit; }
+    // Tiers served by another adapter (config "providers") are checked by preflight-providers below.
+    $pattern = ($c["providers"][$tier] ?? "claude") === "claude" ? "/^claude-[a-z0-9.-]+$/" : "/\S/";
+    if (!preg_match($pattern, $id)) { echo "bad:$tier"; exit; }
   }
   echo "ok";')
 if [ "$PIN_STATUS" = "ok" ]; then
@@ -51,6 +53,10 @@ if [ "$PIN_STATUS" = "ok" ]; then
 else
   fail "pinned_models invalid ($PIN_STATUS) — run state pin-models"
 fi
+
+# 3b. Non-Claude tiers: pinned Ollama digests installed, Kimi binary and captured transcript present.
+#     Lists installed models only; no model is called.
+php runner/bin/cli preflight-providers || FAIL=1
 
 # 4. Task answer keys and rubrics must be well-formed before spending tokens
 if php runner/bin/cli validate-tasks >/dev/null 2>&1; then

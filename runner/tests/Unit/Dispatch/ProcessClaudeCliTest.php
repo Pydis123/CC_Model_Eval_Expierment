@@ -40,7 +40,7 @@ final class ProcessClaudeCliTest extends TestCase
                     'usage' => ['input_tokens' => 1, 'output_tokens' => 1],
                     'modelUsage' => ['claude-haiku-4-5-20251001' => []],
                     'total_cost_usd' => 0.0,
-                ]) . "\n", '', 0);
+                ]) . "\n", '');
             }
         };
 
@@ -95,7 +95,7 @@ final class ProcessClaudeCliTest extends TestCase
                     'result' => 'ok', 'stop_reason' => 'end_turn', 'duration_ms' => 10,
                     'usage' => ['input_tokens' => 1, 'output_tokens' => 1],
                     'modelUsage' => ['claude-haiku-5-5' => []], 'total_cost_usd' => 0.0,
-                ]) . "\n", '', 0);
+                ]) . "\n", '');
             }
         };
 
@@ -125,7 +125,7 @@ final class ProcessClaudeCliTest extends TestCase
                     'usage' => ['input_tokens' => 42, 'output_tokens' => 17],
                     'modelUsage' => ['claude-sonnet-4-6' => []],
                     'total_cost_usd' => 0.05,
-                ]) . "\n", '', 0);
+                ]) . "\n", '');
             }
         };
 
@@ -168,7 +168,7 @@ final class ProcessClaudeCliTest extends TestCase
                     'usage' => ['input_tokens' => 1, 'output_tokens' => 1],
                     'modelUsage' => ['claude-haiku-4-5-20251001' => []],
                     'total_cost_usd' => 0.0,
-                ]) . "\n", '', 0);
+                ]) . "\n", '');
             }
         };
 
@@ -215,7 +215,7 @@ final class ProcessClaudeCliTest extends TestCase
                     'usage' => ['input_tokens' => 1, 'output_tokens' => 1],
                     'modelUsage' => ['claude-haiku-4-5-20251001' => []],
                     'total_cost_usd' => 0.0,
-                ]) . "\n", '', 0);
+                ]) . "\n", '');
             }
         };
 

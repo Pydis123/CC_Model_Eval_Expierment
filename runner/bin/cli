@@ -11,6 +11,7 @@ use LlmDispatch\Runner\Analysis\ContaminationDetector;
 use LlmDispatch\Runner\Cli\Application;
 use LlmDispatch\Runner\Cli\Command\EvaluateCommand;
 use LlmDispatch\Runner\Cli\Command\PinCheckPingCommand;
+use LlmDispatch\Runner\Cli\Command\PreflightProvidersCommand;
 use LlmDispatch\Runner\Cli\Command\PinCheckVerifyCommand;
 use LlmDispatch\Runner\Cli\Command\ProbeQueryCountCommand;
 use LlmDispatch\Runner\Cli\Command\ReportCampaignsCommand;
@@ -28,9 +29,11 @@ use LlmDispatch\Runner\Config;
 use LlmDispatch\Runner\Analysis\CampaignReport;
 use LlmDispatch\Runner\Report\CampaignReportWriter;
 use LlmDispatch\Runner\Report\FindingsWriter;
+use LlmDispatch\Runner\Dispatch\AdapterFactory;
 use LlmDispatch\Runner\Dispatch\ClaudeCliResponseParser;
 use LlmDispatch\Runner\Dispatch\DispatchEnvelopeBuilder;
 use LlmDispatch\Runner\Dispatch\FailedChecksSummarizer;
+use LlmDispatch\Runner\Dispatch\Ollama\HttpOllamaClient;
 use LlmDispatch\Runner\Dispatch\ProcessClaudeCli;
 use LlmDispatch\Runner\Dispatch\RateLimitWaiter;
 use LlmDispatch\Runner\Dispatch\RunCoordinator;
@@ -149,6 +152,14 @@ $claudeCli = new ProcessClaudeCli(
     $claudeBinary,
 );
 
+$resolveBinary = static fn(string $name): ?string => trim((string) shell_exec('command -v ' . escapeshellarg($name) . ' 2>/dev/null')) ?: null;
+
+// Non-Claude adapters are built only for the commands that dispatch, so preparing or
+// reporting a campaign does not need the candidate's CLI or server to be present.
+$clisByProvider = in_array($argv[1] ?? '', ['run-next', 'run-all'], true)
+    ? (new AdapterFactory($processExecutor, $repoRoot, static fn(): float => hrtime(true) / 1e9, $resolveBinary))->forConfig($config)
+    : [];
+
 $runCoordinator = new RunCoordinator(
     cli: $claudeCli,
     evaluator: $evaluator,
@@ -160,6 +171,7 @@ $runCoordinator = new RunCoordinator(
         sleep($s);
     },
     now: 'time',
+    clisByProvider: $clisByProvider,
 );
 
 $worktreeManager = new WorktreeManager(
@@ -204,6 +216,8 @@ $runNextCommand = new RunNextCommand(
     contaminatedDir: $repoRoot . '/results/contaminated',
     effortByTier: $config->effort,
     escalationChains: $config->escalationChains,
+    providerByTier: array_filter($config->providers, static fn(string $provider): bool => $provider !== Config::PROVIDER_CLAUDE),
+    wallClockByTier: $config->maxWallClockByTier,
 );
 
 $environment = [
@@ -263,6 +277,13 @@ $registry = [
         writer: new CampaignReportWriter(),
         repoRoot: $repoRoot,
         defaultOutDir: 'docs/generated',
+    ),
+    'preflight-providers' => new PreflightProvidersCommand(
+        config: $config,
+        stateManager: $stateManager,
+        ollama: new HttpOllamaClient((string) ($config->providerSettings[Config::PROVIDER_OLLAMA]['base_url'] ?? AdapterFactory::DEFAULT_OLLAMA_URL)),
+        binaryResolver: $resolveBinary,
+        kimiFixtureDir: $repoRoot . '/runner/tests/fixtures/kimi',
     ),
     'validate-tasks' => new ValidateTasksCommand(tasksDir: $repoRoot . '/tasks', repoRoot: $repoRoot),
     'report-delta' => new ReportDeltaCommand(
