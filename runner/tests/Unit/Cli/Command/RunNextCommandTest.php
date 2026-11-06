@@ -446,6 +446,121 @@ final class RunNextCommandTest extends TestCase
         $this->assertSame('high', $row['effort']);
     }
 
+    /**
+     * A command whose only tier (`haiku` in the seeded state) is declared an
+     * Ollama tier; the default Claude adapter fails the test if it is called.
+     *
+     * @param array<string, int> $wallClockByTier
+     */
+    private function makeProviderCommand(StateManager $state, int $durationMs = 10_000, array $wallClockByTier = []): RunNextCommand
+    {
+        $stubPath = $this->worktreeBase . '/llm-disp-run-1';
+        if (!is_dir($stubPath . '/mock-project')) {
+            mkdir($stubPath . '/mock-project', 0777, true);
+        }
+        $local = $this->stubCli(new ModelResponse(
+            isError: false,
+            resultText: 'ok',
+            modelIdReported: 'claude-haiku-4-5-20251001',
+            inputTokens: 100,
+            outputTokens: 50,
+            durationMs: $durationMs,
+            stopReason: 'end_turn',
+            costUsd: 0.0,
+            rateLimit: new RateLimitInfo('allowed', null),
+            rawStdout: '',
+            rawStderr: '',
+            exitCode: 0,
+            harness: ['name' => 'runner-tool-loop/1', 'steps' => 4],
+        ));
+        $claude = new class implements ModelCli {
+            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ModelResponse
+            {
+                throw new \LogicException('the Claude adapter must not serve a non-Claude tier');
+            }
+        };
+
+        return new RunNextCommand(
+            stateManager: $state,
+            resultsLogger: new ResultsLogger($this->resultsPath),
+            taskPromptLoader: new TaskPromptLoader($this->tasksDir),
+            worktreeManager: new WorktreeManager(
+                $this->stubExecutor(),
+                '/fake/repo',
+                $this->worktreeBase,
+                $this->worktreeBase . '/failed',
+                'scaffold_complete',
+            ),
+            coordinator: new RunCoordinator(
+                cli: $claude,
+                evaluator: $this->passingEvaluator(),
+                envelopeBuilder: new DispatchEnvelopeBuilder(),
+                failedChecksSummarizer: new FailedChecksSummarizer(),
+                rateLimitWaiter: new RateLimitWaiter(0),
+                sleeper: fn(int $s) => null,
+                now: fn() => 3_000_000_000,
+                clisByProvider: ['ollama' => $local],
+            ),
+            allowedTools: ['Bash', 'Edit', 'Read', 'Write', 'Glob', 'Grep'],
+            now: fn() => '2026-04-23T14:00:00Z',
+            providerByTier: ['haiku' => 'ollama'],
+            wallClockByTier: $wallClockByTier,
+        );
+    }
+
+    /** @return array<string, mixed> */
+    private function runAndReadRow(RunNextCommand $command): array
+    {
+        ob_start();
+        $command->run([]);
+        ob_end_clean();
+
+        return json_decode(trim((string) file_get_contents($this->resultsPath)), true);
+    }
+
+    public function testNonClaudeTierRowNamesItsProvider(): void
+    {
+        $row = $this->runAndReadRow($this->makeProviderCommand($this->seedState()));
+
+        $this->assertSame('ollama', $row['provider']);
+    }
+
+    public function testNonClaudeTierRowCarriesTheHarnessDetailsPerIteration(): void
+    {
+        $row = $this->runAndReadRow($this->makeProviderCommand($this->seedState()));
+
+        $this->assertSame(['name' => 'runner-tool-loop/1', 'steps' => 4], $row['iterations'][0]['harness']);
+    }
+
+    public function testClaudeTierRowKeepsItsSchema(): void
+    {
+        $row = $this->runAndReadRow($this->makeCommand($this->seedState()));
+
+        $this->assertSame(
+            [false, false],
+            [array_key_exists('provider', $row), array_key_exists('harness', $row['iterations'][0])],
+        );
+    }
+
+    public function testTaskWallClockCeilingStopsARunThatOverrunsIt(): void
+    {
+        // task-a allows 900 s; the run took 1 200 s.
+        $row = $this->runAndReadRow($this->makeProviderCommand($this->seedState(), durationMs: 1_200_000));
+
+        $this->assertSame('wall_clock_exceeded', $row['error_category']);
+    }
+
+    public function testPerTierWallClockCeilingReplacesTheTaskCeiling(): void
+    {
+        $row = $this->runAndReadRow($this->makeProviderCommand(
+            $this->seedState(),
+            durationMs: 1_200_000,
+            wallClockByTier: ['haiku' => 3600],
+        ));
+
+        $this->assertSame('passed', $row['outcome']);
+    }
+
     public function testExitOneWhenQueueEmpty(): void
     {
         $manager = new StateManager($this->statePath);

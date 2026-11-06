@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LlmDispatch\Runner\Dispatch;
 
 use LlmDispatch\Runner\Evaluator\EvaluatorInterface;
+use RuntimeException;
 
 final class RunCoordinator
 {
@@ -13,6 +14,8 @@ final class RunCoordinator
     /**
      * @param callable(int): void $sleeper
      * @param callable(): int     $now
+     * @param array<string, ModelCli> $clisByProvider adapters for non-Claude tiers, keyed by Config provider name;
+     *        $cli serves every run that names no provider
      */
     public function __construct(
         private readonly ModelCli $cli,
@@ -22,6 +25,7 @@ final class RunCoordinator
         private readonly RateLimitWaiter $rateLimitWaiter,
         private $sleeper,
         private $now,
+        private readonly array $clisByProvider = [],
     ) {}
 
     /**
@@ -30,6 +34,7 @@ final class RunCoordinator
      * @param ?list<array{model_id: string, effort: ?string}> $chain escalation chain: iteration i runs on
      *        chain[i-1] instead of $modelId/$effort, and the iteration count is the chain length
      *        (cheapest-first escalation on evaluator failure, v5 P6)
+     * @param ?string $provider adapter to dispatch through; null is the Claude CLI
      */
     public function execute(
         string $rawPrompt,
@@ -41,7 +46,11 @@ final class RunCoordinator
         int $maxWallClockS,
         ?string $effort = null,
         ?array $chain = null,
+        ?string $provider = null,
     ): RunOutcome {
+        $cli = $provider === null
+            ? $this->cli
+            : $this->clisByProvider[$provider] ?? throw new RuntimeException(sprintf('No adapter wired for provider "%s"', $provider));
         $iterations = [];
         $priorFailed = null;
         $elapsedS = 0;
@@ -56,7 +65,7 @@ final class RunCoordinator
             $iterationModelId = $chain[$i - 1]['model_id'] ?? $modelId;
             $iterationEffort = $chain === null ? $effort : ($chain[$i - 1]['effort'] ?? null);
 
-            [$response, $rateLimitIterations] = $this->dispatchWithRateLimitRetries($prompt, $iterationModelId, $subagentCwd, $allowedTools, $iterationEffort);
+            [$response, $rateLimitIterations] = $this->dispatchWithRateLimitRetries($cli, $prompt, $iterationModelId, $subagentCwd, $allowedTools, $iterationEffort);
 
             if ($response === null) {
                 $iterations[] = new IterationOutcome(
@@ -86,6 +95,7 @@ final class RunCoordinator
                     errorCategory: 'claude_cli_is_error',
                     resultText: $response->resultText,
                     transcript: $response->rawStdout,
+                    harness: $response->harness,
                 );
                 return new RunOutcome($iterations, 'error', 'claude_cli_is_error');
             }
@@ -105,6 +115,7 @@ final class RunCoordinator
                     errorCategory: 'wall_clock_exceeded',
                     resultText: $response->resultText,
                     transcript: $response->rawStdout,
+                    harness: $response->harness,
                 );
                 return new RunOutcome($iterations, 'error', 'wall_clock_exceeded');
             }
@@ -123,6 +134,7 @@ final class RunCoordinator
                 errorCategory: null,
                 resultText: $response->resultText,
                 transcript: $response->rawStdout,
+                harness: $response->harness,
             );
 
             if ($evaluation->outcome === 'passed') {
@@ -140,6 +152,7 @@ final class RunCoordinator
      * @return array{0: ?ModelResponse, 1: int}
      */
     private function dispatchWithRateLimitRetries(
+        ModelCli $cli,
         string $prompt,
         string $modelId,
         string $worktreePath,
@@ -147,7 +160,7 @@ final class RunCoordinator
         ?string $effort,
     ): array {
         for ($attempt = 0; $attempt <= self::MAX_RATE_LIMIT_RETRIES_PER_ITERATION; $attempt++) {
-            $response = $this->cli->dispatch($prompt, $modelId, $worktreePath, $allowedTools, $effort);
+            $response = $cli->dispatch($prompt, $modelId, $worktreePath, $allowedTools, $effort);
 
             if (!$response->rateLimit->isBlocked()) {
                 return [$response, $attempt];

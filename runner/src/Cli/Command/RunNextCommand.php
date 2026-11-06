@@ -27,6 +27,8 @@ final class RunNextCommand implements CommandInterface
      * @param list<string>          $allowedTools
      * @param callable(): string     $now          returns ISO8601 UTC
      * @param array<string, string>  $effortByTier tier => --effort level; unset tiers use the CLI default
+     * @param array<string, string>  $providerByTier tier => non-Claude adapter (Config::$providers)
+     * @param array<string, int>     $wallClockByTier tier => ceiling replacing the task's max_wall_clock_s
      */
     public function __construct(
         private readonly StateManager $stateManager,
@@ -44,6 +46,8 @@ final class RunNextCommand implements CommandInterface
         private readonly array $effortByTier = [],
         /** @var array<string, list<string>> chain tier => member tiers (Config::$escalationChains) */
         private readonly array $escalationChains = [],
+        private readonly array $providerByTier = [],
+        private readonly array $wallClockByTier = [],
     ) {}
 
     public function run(array $args): int
@@ -104,9 +108,10 @@ final class RunNextCommand implements CommandInterface
             modelId: $modelId,
             allowedTools: $this->allowedTools,
             maxIterations: $task->maxIterations,
-            maxWallClockS: $task->maxWallClockS,
+            maxWallClockS: $this->wallClockByTier[$claimed->modelTier] ?? $task->maxWallClockS,
             effort: $chain === null ? $effort : null,
             chain: $chain,
+            provider: $this->providerByTier[$claimed->modelTier] ?? null,
         );
 
         $runEndIso = (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d\TH:i:s\Z');
@@ -118,6 +123,9 @@ final class RunNextCommand implements CommandInterface
         $row = $this->buildRow($claimed, $outcome, $modelId, $effort, $runStartIso, $runEndIso, $contamination, $disposition);
         if ($chainTiers !== null) {
             $row['escalation_chain'] = $chainTiers;
+        }
+        if (isset($this->providerByTier[$claimed->modelTier])) {
+            $row['provider'] = $this->providerByTier[$claimed->modelTier];
         }
         $this->resultsLogger->append($row);
 
@@ -170,7 +178,7 @@ final class RunNextCommand implements CommandInterface
     ): array {
         $iterations = [];
         foreach ($outcome->iterations as $it) {
-            $iterations[] = [
+            $iterations[] = ($it->harness === [] ? [] : ['harness' => $it->harness]) + [
                 'index' => $it->index,
                 'tokens_in' => $it->tokensIn,
                 'tokens_out' => $it->tokensOut,

@@ -413,4 +413,77 @@ final class RunCoordinatorTest extends TestCase
         // Regression: double-append must not occur.
         $this->assertNotSame($outerPath . '/mock-project/mock-project', $capturedEvalPath, 'Double /mock-project append must not reach Evaluator');
     }
+
+    private function providerCoordinator(ModelCli $providerCli): RunCoordinator
+    {
+        $claude = new class implements ModelCli {
+            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ModelResponse
+            {
+                throw new \LogicException('the Claude adapter must not serve a non-Claude tier');
+            }
+        };
+
+        return new RunCoordinator(
+            cli: $claude,
+            evaluator: $this->makeEvaluator($this->passingEval()),
+            envelopeBuilder: new DispatchEnvelopeBuilder(),
+            failedChecksSummarizer: new FailedChecksSummarizer(),
+            rateLimitWaiter: new RateLimitWaiter(bufferSeconds: 0),
+            sleeper: fn(int $s) => null,
+            now: fn() => 3_000_000_000,
+            clisByProvider: ['ollama' => $providerCli],
+        );
+    }
+
+    private function executeOn(RunCoordinator $coordinator, string $provider): \LlmDispatch\Runner\Dispatch\RunOutcome
+    {
+        return $coordinator->execute(
+            rawPrompt: 'do it',
+            taskDef: ['success_criteria' => []],
+            worktreePath: '/tmp/wt',
+            modelId: 'qwen:1b',
+            allowedTools: [],
+            maxIterations: 1,
+            maxWallClockS: 1800,
+            provider: $provider,
+        );
+    }
+
+    public function testNamedProviderIsServedByItsOwnAdapter(): void
+    {
+        $coordinator = $this->providerCoordinator($this->makeClaudeCli([$this->stubResponse(model: 'qwen:1b')]));
+
+        $this->assertSame('qwen:1b', $this->executeOn($coordinator, 'ollama')->iterations[0]->modelIdReported);
+    }
+
+    public function testProviderWithoutAnAdapterIsRefusedRatherThanSentToClaude(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessageMatches('/no adapter wired for provider "kimi"/i');
+
+        $this->executeOn($this->providerCoordinator($this->makeClaudeCli([$this->stubResponse()])), 'kimi');
+    }
+
+    public function testIterationKeepsTheHarnessDetailsTheAdapterReported(): void
+    {
+        $response = new ModelResponse(
+            isError: false,
+            resultText: 'ok',
+            modelIdReported: 'qwen:1b',
+            inputTokens: 1,
+            outputTokens: 1,
+            durationMs: 1000,
+            stopReason: 'end_turn',
+            costUsd: 0.0,
+            rateLimit: new RateLimitInfo('allowed', null),
+            rawStdout: '',
+            rawStderr: '',
+            exitCode: 0,
+            harness: ['name' => 'runner-tool-loop/1', 'steps' => 7],
+        );
+
+        $outcome = $this->executeOn($this->providerCoordinator($this->makeClaudeCli([$response])), 'ollama');
+
+        $this->assertSame(['name' => 'runner-tool-loop/1', 'steps' => 7], $outcome->iterations[0]->harness);
+    }
 }

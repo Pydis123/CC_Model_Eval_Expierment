@@ -78,6 +78,64 @@ final class ConfigTest extends TestCase
         $this->assertSame([], Config::fromFile($path)->effort);
     }
 
+    public function testProviderDefaultsToClaudeForEveryTier(): void
+    {
+        $this->assertSame('claude', Config::fromFile($this->writeTempConfig([]))->providerFor('haiku'));
+    }
+
+    public function testReadsProviderPerTier(): void
+    {
+        $path = $this->writeTempConfig(['tiers' => ['haiku', 'qwen'], 'providers' => ['qwen' => 'ollama']]);
+        $config = Config::fromFile($path);
+
+        $this->assertSame(['claude', 'ollama'], [$config->providerFor('haiku'), $config->providerFor('qwen')]);
+    }
+
+    public function testRejectsUnknownProvider(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessageMatches('/unknown provider "openrouter" for tier "haiku"/i');
+
+        Config::fromFile($this->writeTempConfig(['providers' => ['haiku' => 'openrouter']]));
+    }
+
+    public function testWallClockCeilingFallsBackToTheTaskValue(): void
+    {
+        $this->assertSame(1800, Config::fromFile($this->writeTempConfig([]))->wallClockCeilingFor('haiku', 1800));
+    }
+
+    public function testWallClockCeilingCanBeRaisedPerTier(): void
+    {
+        $path = $this->writeTempConfig(['max_wall_clock_seconds_by_tier' => ['haiku' => 3600]]);
+
+        $this->assertSame(3600, Config::fromFile($path)->wallClockCeilingFor('haiku', 1800));
+    }
+
+    public function testProviderDeadlineIsTheSmallestCeilingAmongItsTiers(): void
+    {
+        $path = $this->writeTempConfig([
+            'tiers' => ['haiku', 'qwen', 'gemma'],
+            'providers' => ['qwen' => 'ollama', 'gemma' => 'ollama'],
+            'max_wall_clock_seconds_by_tier' => ['qwen' => 3600, 'gemma' => 2400, 'haiku' => 900],
+        ]);
+
+        $this->assertSame(2400, Config::fromFile($path)->providerDeadlineSeconds('ollama'));
+    }
+
+    public function testProviderDeadlineIsNullWithoutACeiling(): void
+    {
+        $path = $this->writeTempConfig(['tiers' => ['qwen'], 'providers' => ['qwen' => 'ollama']]);
+
+        $this->assertNull(Config::fromFile($path)->providerDeadlineSeconds('ollama'));
+    }
+
+    public function testReadsProviderSettings(): void
+    {
+        $path = $this->writeTempConfig(['provider_settings' => ['ollama' => ['num_ctx' => 65536]]]);
+
+        $this->assertSame(['num_ctx' => 65536], Config::fromFile($path)->providerSettings['ollama']);
+    }
+
     /** @param array<string, mixed> $overrides */
     private function writeTempConfig(array $overrides): string
     {
