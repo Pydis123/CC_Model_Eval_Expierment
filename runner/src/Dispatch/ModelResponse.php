@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace LlmDispatch\Runner\Dispatch;
 
-final class ClaudeCliResponse
+final class ModelResponse
 {
     public function __construct(
         public readonly bool $isError,

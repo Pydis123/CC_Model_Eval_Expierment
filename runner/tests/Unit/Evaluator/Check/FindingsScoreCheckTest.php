@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace LlmDispatch\Runner\Tests\Unit\Evaluator\Check;
 
-use LlmDispatch\Runner\Dispatch\ClaudeCli;
-use LlmDispatch\Runner\Dispatch\ClaudeCliResponse;
+use LlmDispatch\Runner\Dispatch\ModelCli;
+use LlmDispatch\Runner\Dispatch\ModelResponse;
 use LlmDispatch\Runner\Dispatch\RateLimitInfo;
 use LlmDispatch\Runner\Evaluator\Check\FindingsScoreCheck;
 use LlmDispatch\Runner\Judge\JudgeClient;
@@ -491,9 +491,9 @@ final class FindingsScoreCheckTest extends TestCase
         $this->assertSame(1000, mb_strlen($f[0]['explanation']), 'Explanations are stored truncated (long enough to re-judge from)');
     }
 
-    private function fakeCli(array $texts, float $costPerCall = 0.0): ClaudeCli
+    private function fakeCli(array $texts, float $costPerCall = 0.0): ModelCli
     {
-        return new class($texts, $costPerCall) implements ClaudeCli {
+        return new class($texts, $costPerCall) implements ModelCli {
             public int $calls = 0;
             /** @var list<string> */
             public array $prompts = [];
@@ -501,13 +501,13 @@ final class FindingsScoreCheckTest extends TestCase
             /** @param list<string> $texts */
             public function __construct(private array $texts, private float $costPerCall) {}
 
-            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ClaudeCliResponse
+            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ModelResponse
             {
                 $this->prompts[] = $prompt;
                 // Replies cycle so a warm-up call does not consume a scripted verdict
                 $text = $this->texts[$this->calls % max(1, count($this->texts))] ?? '';
                 $this->calls++;
-                return new ClaudeCliResponse(
+                return new ModelResponse(
                     isError: false, resultText: $text, modelIdReported: $modelId,
                     inputTokens: 1, outputTokens: 1, durationMs: 1, stopReason: 'end_turn',
                     costUsd: $this->costPerCall, rateLimit: new RateLimitInfo('ok', null),

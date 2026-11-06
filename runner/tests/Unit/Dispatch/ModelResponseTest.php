@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace LlmDispatch\Runner\Tests\Unit\Dispatch;
 
-use LlmDispatch\Runner\Dispatch\ClaudeCliResponse;
+use LlmDispatch\Runner\Dispatch\ModelResponse;
 use LlmDispatch\Runner\Dispatch\RateLimitInfo;
 use PHPUnit\Framework\TestCase;
 
-final class ClaudeCliResponseTest extends TestCase
+final class ModelResponseTest extends TestCase
 {
     public function testStoresAllFields(): void
     {
         $rateLimit = new RateLimitInfo(status: 'allowed', resetsAt: 1_800_000_000);
 
-        $response = new ClaudeCliResponse(
+        $response = new ModelResponse(
             isError: false,
             resultText: 'done',
             modelIdReported: 'claude-haiku-4-5-20251001',

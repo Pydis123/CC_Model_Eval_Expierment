@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace LlmDispatch\Runner\Tests\Unit\Dispatch;
 
-use LlmDispatch\Runner\Dispatch\ClaudeCli;
-use LlmDispatch\Runner\Dispatch\ClaudeCliResponse;
+use LlmDispatch\Runner\Dispatch\ModelCli;
+use LlmDispatch\Runner\Dispatch\ModelResponse;
 use LlmDispatch\Runner\Dispatch\DispatchEnvelopeBuilder;
 use LlmDispatch\Runner\Dispatch\FailedChecksSummarizer;
 use LlmDispatch\Runner\Dispatch\RateLimitInfo;
@@ -19,9 +19,9 @@ use PHPUnit\Framework\TestCase;
 
 final class RunCoordinatorTest extends TestCase
 {
-    private function stubResponse(bool $isError = false, string $model = 'claude-haiku-4-5-20251001'): ClaudeCliResponse
+    private function stubResponse(bool $isError = false, string $model = 'claude-haiku-4-5-20251001'): ModelResponse
     {
-        return new ClaudeCliResponse(
+        return new ModelResponse(
             isError: $isError,
             resultText: 'ok',
             modelIdReported: $model,
@@ -37,9 +37,9 @@ final class RunCoordinatorTest extends TestCase
         );
     }
 
-    private function blockedResponse(): ClaudeCliResponse
+    private function blockedResponse(): ModelResponse
     {
-        return new ClaudeCliResponse(
+        return new ModelResponse(
             isError: true,
             resultText: 'rate limited',
             modelIdReported: '',
@@ -81,15 +81,15 @@ final class RunCoordinatorTest extends TestCase
     }
 
     /**
-     * @param list<ClaudeCliResponse> $responses
+     * @param list<ModelResponse> $responses
      */
-    private function makeClaudeCli(array $responses): ClaudeCli
+    private function makeClaudeCli(array $responses): ModelCli
     {
-        return new class($responses) implements ClaudeCli {
+        return new class($responses) implements ModelCli {
             private int $index = 0;
-            /** @param list<ClaudeCliResponse> $responses */
+            /** @param list<ModelResponse> $responses */
             public function __construct(private readonly array $responses) {}
-            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ClaudeCliResponse
+            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ModelResponse
             {
                 $r = $this->responses[$this->index] ?? end($this->responses);
                 $this->index++;
@@ -99,17 +99,17 @@ final class RunCoordinatorTest extends TestCase
     }
 
     /**
-     * A ClaudeCli stub that records every cwd it receives.
+     * A ModelCli stub that records every cwd it receives.
      *
-     * @param list<ClaudeCliResponse> $responses
+     * @param list<ModelResponse> $responses
      */
-    private function makeCapturingClaudeCli(array $responses, ?string &$capturedCwd): ClaudeCli
+    private function makeCapturingClaudeCli(array $responses, ?string &$capturedCwd): ModelCli
     {
-        return new class($responses, $capturedCwd) implements ClaudeCli {
+        return new class($responses, $capturedCwd) implements ModelCli {
             private int $index = 0;
-            /** @param list<ClaudeCliResponse> $responses */
+            /** @param list<ModelResponse> $responses */
             public function __construct(private readonly array $responses, private ?string &$capturedCwd) {}
-            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ClaudeCliResponse
+            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ModelResponse
             {
                 $this->capturedCwd ??= $cwd;
                 $r = $this->responses[$this->index] ?? end($this->responses);
@@ -140,7 +140,7 @@ final class RunCoordinatorTest extends TestCase
         };
     }
 
-    private function makeCoordinator(ClaudeCli $cli, EvaluatorInterface $evaluator): RunCoordinator
+    private function makeCoordinator(ModelCli $cli, EvaluatorInterface $evaluator): RunCoordinator
     {
         return new RunCoordinator(
             cli: $cli,
@@ -195,13 +195,13 @@ final class RunCoordinatorTest extends TestCase
     public function testEscalationChainDispatchesEachIterationToTheNextModel(): void
     {
         $dispatched = [];
-        $cli = new class($dispatched) implements ClaudeCli {
+        $cli = new class($dispatched) implements ModelCli {
             /** @param list<array{string, ?string}> $dispatched */
             public function __construct(private array &$dispatched) {}
-            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ClaudeCliResponse
+            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ModelResponse
             {
                 $this->dispatched[] = [$modelId, $effort];
-                return new ClaudeCliResponse(
+                return new ModelResponse(
                     isError: false, resultText: 'ok', modelIdReported: $modelId, inputTokens: 1, outputTokens: 1,
                     durationMs: 1_000, stopReason: 'end_turn', costUsd: 0.01, rateLimit: new RateLimitInfo('allowed', null),
                     rawStdout: '', rawStderr: '', exitCode: 0,
@@ -254,7 +254,7 @@ final class RunCoordinatorTest extends TestCase
 
     public function testIsErrorAfterRateLimitRetriesReturnsError(): void
     {
-        $isError = new ClaudeCliResponse(
+        $isError = new ModelResponse(
             isError: true,
             resultText: 'something broke',
             modelIdReported: '',
@@ -302,7 +302,7 @@ final class RunCoordinatorTest extends TestCase
 
     public function testWallClockExceededMidIterationReturnsError(): void
     {
-        $longRun = new ClaudeCliResponse(
+        $longRun = new ModelResponse(
             isError: false,
             resultText: 'ok',
             modelIdReported: 'm',
@@ -353,17 +353,17 @@ final class RunCoordinatorTest extends TestCase
     }
 
     /**
-     * Regression: ClaudeCli must receive the INNER path (outer + /mock-project),
+     * Regression: ModelCli must receive the INNER path (outer + /mock-project),
      * while Evaluator must receive the OUTER worktree path.
      * Previously RunNextCommand passed the inner path to execute(), causing Evaluator
      * checks to double-append /mock-project and crash.
      */
     public function testForwardsEffortToCli(): void
     {
-        $cli = new class($this->stubResponse()) implements ClaudeCli {
+        $cli = new class($this->stubResponse()) implements ModelCli {
             public ?string $capturedEffort = null;
-            public function __construct(private readonly ClaudeCliResponse $r) {}
-            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ClaudeCliResponse
+            public function __construct(private readonly ModelResponse $r) {}
+            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ModelResponse
             {
                 $this->capturedEffort = $effort;
                 return $this->r;
@@ -404,8 +404,8 @@ final class RunCoordinatorTest extends TestCase
             maxWallClockS: 1800,
         );
 
-        // ClaudeCli gets the subagent's working directory (inner path).
-        $this->assertSame($outerPath . '/mock-project', $capturedCliCwd, 'ClaudeCli must receive outer/mock-project as cwd');
+        // ModelCli gets the subagent's working directory (inner path).
+        $this->assertSame($outerPath . '/mock-project', $capturedCliCwd, 'ModelCli must receive outer/mock-project as cwd');
 
         // Evaluator gets the outer worktree root (Checks append /mock-project themselves).
         $this->assertSame($outerPath, $capturedEvalPath, 'Evaluator must receive the outer worktree path, not inner');

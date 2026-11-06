@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace LlmDispatch\Runner\Judge;
 
-use LlmDispatch\Runner\Dispatch\ClaudeCli;
+use LlmDispatch\Runner\Dispatch\ModelCli;
 use RuntimeException;
 
 final class JudgeClient
@@ -15,7 +15,7 @@ final class JudgeClient
     private int $tokensOut = 0;
 
     public function __construct(
-        private readonly ClaudeCli $cli,
+        private readonly ModelCli $cli,
         private readonly string $judgeModelId,
         private readonly string $cwd,
     ) {}

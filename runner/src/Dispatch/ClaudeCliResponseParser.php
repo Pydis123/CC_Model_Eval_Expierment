@@ -8,7 +8,7 @@ use JsonException;
 
 final class ClaudeCliResponseParser
 {
-    public function parse(string $stdout, string $stderr, int $exitCode): ClaudeCliResponse
+    public function parse(string $stdout, string $stderr, int $exitCode): ModelResponse
     {
         $lines = preg_split('/\r?\n/', $stdout) ?: [];
 
@@ -74,7 +74,7 @@ final class ClaudeCliResponseParser
             }
         }
 
-        return new ClaudeCliResponse(
+        return new ModelResponse(
             isError: (bool) ($resultEvent['is_error'] ?? false),
             resultText: (string) ($resultEvent['result'] ?? ''),
             modelIdReported: $modelIdReported,

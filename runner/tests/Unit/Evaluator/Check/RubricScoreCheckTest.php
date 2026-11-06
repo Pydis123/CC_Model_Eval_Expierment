@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace LlmDispatch\Runner\Tests\Unit\Evaluator\Check;
 
-use LlmDispatch\Runner\Dispatch\ClaudeCli;
-use LlmDispatch\Runner\Dispatch\ClaudeCliResponse;
+use LlmDispatch\Runner\Dispatch\ModelCli;
+use LlmDispatch\Runner\Dispatch\ModelResponse;
 use LlmDispatch\Runner\Dispatch\RateLimitInfo;
 use LlmDispatch\Runner\Evaluator\Check\RubricScoreCheck;
 use LlmDispatch\Runner\Judge\JudgeClient;
@@ -155,9 +155,9 @@ final class RubricScoreCheckTest extends TestCase
     }
 
     /** @param list<string> $texts */
-    private function fakeCli(array $texts): ClaudeCli
+    private function fakeCli(array $texts): ModelCli
     {
-        return new class($texts) implements ClaudeCli {
+        return new class($texts) implements ModelCli {
             public int $calls = 0;
             /** @var list<string> */
             public array $prompts = [];
@@ -165,12 +165,12 @@ final class RubricScoreCheckTest extends TestCase
             /** @param list<string> $texts */
             public function __construct(private array $texts) {}
 
-            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ClaudeCliResponse
+            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ModelResponse
             {
                 $this->prompts[] = $prompt;
                 $text = $this->texts[$this->calls] ?? '';
                 $this->calls++;
-                return new ClaudeCliResponse(
+                return new ModelResponse(
                     isError: false, resultText: $text, modelIdReported: $modelId,
                     inputTokens: 1, outputTokens: 1, durationMs: 1, stopReason: 'end_turn',
                     costUsd: 0.0, rateLimit: new RateLimitInfo('ok', null),

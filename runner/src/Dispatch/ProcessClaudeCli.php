@@ -6,7 +6,7 @@ namespace LlmDispatch\Runner\Dispatch;
 
 use LlmDispatch\Runner\Support\ProcessExecutor;
 
-final class ProcessClaudeCli implements ClaudeCli
+final class ProcessClaudeCli implements ModelCli
 {
     public function __construct(
         private readonly ProcessExecutor $executor,
@@ -20,7 +20,7 @@ final class ProcessClaudeCli implements ClaudeCli
         string $cwd,
         array $allowedTools,
         ?string $effort = null,
-    ): ClaudeCliResponse {
+    ): ModelResponse {
         $command = [
             $this->claudeBinary,
             '-p', $prompt,

@@ -15,7 +15,7 @@ final class RunCoordinator
      * @param callable(): int     $now
      */
     public function __construct(
-        private readonly ClaudeCli $cli,
+        private readonly ModelCli $cli,
         private readonly EvaluatorInterface $evaluator,
         private readonly DispatchEnvelopeBuilder $envelopeBuilder,
         private readonly FailedChecksSummarizer $failedChecksSummarizer,
@@ -137,7 +137,7 @@ final class RunCoordinator
 
     /**
      * @param list<string> $allowedTools
-     * @return array{0: ?ClaudeCliResponse, 1: int}
+     * @return array{0: ?ModelResponse, 1: int}
      */
     private function dispatchWithRateLimitRetries(
         string $prompt,

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace LlmDispatch\Runner\Tests\Unit\Judge;
 
-use LlmDispatch\Runner\Dispatch\ClaudeCli;
-use LlmDispatch\Runner\Dispatch\ClaudeCliResponse;
+use LlmDispatch\Runner\Dispatch\ModelCli;
+use LlmDispatch\Runner\Dispatch\ModelResponse;
 use LlmDispatch\Runner\Dispatch\RateLimitInfo;
 use LlmDispatch\Runner\Judge\JudgeClient;
 use PHPUnit\Framework\TestCase;
@@ -36,18 +36,18 @@ final class JudgeClientUsageTest extends TestCase
     }
 
     /** @param list<string> $texts */
-    private function cli(array $texts, float $cost, int $in, int $out): ClaudeCli
+    private function cli(array $texts, float $cost, int $in, int $out): ModelCli
     {
-        return new class($texts, $cost, $in, $out) implements ClaudeCli {
+        return new class($texts, $cost, $in, $out) implements ModelCli {
             private int $i = 0;
 
             /** @param list<string> $texts */
             public function __construct(private array $texts, private float $cost, private int $in, private int $out) {}
 
-            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ClaudeCliResponse
+            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ModelResponse
             {
                 $text = $this->texts[$this->i++] ?? '';
-                return new ClaudeCliResponse(
+                return new ModelResponse(
                     isError: false, resultText: $text, modelIdReported: $modelId,
                     inputTokens: $this->in, outputTokens: $this->out, durationMs: 1, stopReason: 'end_turn',
                     costUsd: $this->cost, rateLimit: new RateLimitInfo('ok', null),

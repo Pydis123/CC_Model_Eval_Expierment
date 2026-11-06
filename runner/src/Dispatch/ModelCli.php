@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace LlmDispatch\Runner\Dispatch;
 
-interface ClaudeCli
+interface ModelCli
 {
     /**
      * @param list<string> $allowedTools
@@ -15,5 +15,5 @@ interface ClaudeCli
         string $cwd,
         array $allowedTools,
         ?string $effort = null,
-    ): ClaudeCliResponse;
+    ): ModelResponse;
 }

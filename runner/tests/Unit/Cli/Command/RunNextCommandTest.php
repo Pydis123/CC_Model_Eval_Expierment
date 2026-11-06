@@ -6,8 +6,8 @@ namespace LlmDispatch\Runner\Tests\Unit\Cli\Command;
 
 use LlmDispatch\Runner\Analysis\ContaminationDetector;
 use LlmDispatch\Runner\Cli\Command\RunNextCommand;
-use LlmDispatch\Runner\Dispatch\ClaudeCli;
-use LlmDispatch\Runner\Dispatch\ClaudeCliResponse;
+use LlmDispatch\Runner\Dispatch\ModelCli;
+use LlmDispatch\Runner\Dispatch\ModelResponse;
 use LlmDispatch\Runner\Dispatch\DispatchEnvelopeBuilder;
 use LlmDispatch\Runner\Dispatch\FailedChecksSummarizer;
 use LlmDispatch\Runner\Dispatch\RateLimitInfo;
@@ -149,19 +149,19 @@ final class RunNextCommandTest extends TestCase
     }
 
     /** @param list<string> $texts */
-    private function judgeFakeCli(array $texts): ClaudeCli
+    private function judgeFakeCli(array $texts): ModelCli
     {
-        return new class($texts) implements ClaudeCli {
+        return new class($texts) implements ModelCli {
             public int $calls = 0;
 
             /** @param list<string> $texts */
             public function __construct(private array $texts) {}
 
-            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ClaudeCliResponse
+            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ModelResponse
             {
                 $text = $this->texts[$this->calls] ?? '';
                 $this->calls++;
-                return new ClaudeCliResponse(
+                return new ModelResponse(
                     isError: false, resultText: $text, modelIdReported: $modelId,
                     inputTokens: 1, outputTokens: 1, durationMs: 1, stopReason: 'end_turn',
                     costUsd: 0.0, rateLimit: new RateLimitInfo('ok', null),
@@ -171,9 +171,9 @@ final class RunNextCommandTest extends TestCase
         };
     }
 
-    private function passingResponse(): ClaudeCliResponse
+    private function passingResponse(): ModelResponse
     {
-        return new ClaudeCliResponse(
+        return new ModelResponse(
             isError: false,
             resultText: 'ok',
             modelIdReported: 'claude-haiku-4-5-20251001',
@@ -184,9 +184,9 @@ final class RunNextCommandTest extends TestCase
         );
     }
 
-    private function passingResponseWithTranscript(string $rawStdout): ClaudeCliResponse
+    private function passingResponseWithTranscript(string $rawStdout): ModelResponse
     {
-        return new ClaudeCliResponse(
+        return new ModelResponse(
             isError: false,
             resultText: 'ok',
             modelIdReported: 'claude-haiku-4-5-20251001',
@@ -197,7 +197,7 @@ final class RunNextCommandTest extends TestCase
         );
     }
 
-    private function makeCommandWithContaminationDetector(StateManager $state, ClaudeCliResponse $response): RunNextCommand
+    private function makeCommandWithContaminationDetector(StateManager $state, ModelResponse $response): RunNextCommand
     {
         $executor = $this->stubExecutor();
 
@@ -246,11 +246,11 @@ final class RunNextCommandTest extends TestCase
         };
     }
 
-    private function stubCli(ClaudeCliResponse $r): ClaudeCli
+    private function stubCli(ModelResponse $r): ModelCli
     {
-        return new class($r) implements ClaudeCli {
-            public function __construct(private readonly ClaudeCliResponse $r) {}
-            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ClaudeCliResponse
+        return new class($r) implements ModelCli {
+            public function __construct(private readonly ModelResponse $r) {}
+            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ModelResponse
             { return $this->r; }
         };
     }
@@ -665,7 +665,7 @@ final class RunNextCommandTest extends TestCase
 
     private function makeCommandWithContaminationDetectorAndDir(
         StateManager $state,
-        ClaudeCliResponse $response,
+        ModelResponse $response,
         string $contaminatedDir,
     ): RunNextCommand {
         $executor = $this->stubExecutor();
