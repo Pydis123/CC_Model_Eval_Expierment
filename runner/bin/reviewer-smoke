@@ -51,6 +51,7 @@ file_put_contents($run . '/mock-project/src/hello.php', "<?php\n\nfunction hello
 file_put_contents($run . '/mock-project/README.md', "# Smoke project\n");
 $executor->exec($run, ['git', 'init', '-q']);
 
+fwrite(STDERR, sprintf("calling %s (%s): nothing is printed until the run ends; loading the model can take a minute\n", $tier, $modelId));
 $response = $adapters[$provider]->dispatch(
     "List the files of this project and read src/hello.php. Then write a file named findings.json in your working directory containing exactly:\n"
     . '{"findings": []}',
