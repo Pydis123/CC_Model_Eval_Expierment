@@ -10,5 +10,6 @@ final class ProcessResult
         public readonly int $exitCode,
         public readonly string $stdout,
         public readonly string $stderr,
+        public readonly bool $timedOut = false,
     ) {}
 }
