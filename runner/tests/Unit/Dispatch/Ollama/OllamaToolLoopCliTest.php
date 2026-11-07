@@ -417,7 +417,7 @@ final class OllamaToolLoopCliTest extends TestCase
         $this->assertSame(
             [
                 'name' => 'runner-tool-loop',
-                'version' => 2,
+                'version' => 3,
                 'steps' => 3,
                 'tool_calls' => ['read_file' => 2, 'write_file' => 1],
                 'tool_errors' => 1,
@@ -427,6 +427,7 @@ final class OllamaToolLoopCliTest extends TestCase
                 'reminders' => 0,
                 'wrote_output' => true,
                 'structured_writes' => 0,
+                'rejected_writes' => 0,
                 'output_valid_json' => true,
                 'replies_cut_by_length' => 0,
                 'stop' => 'end_turn',
@@ -453,16 +454,6 @@ final class OllamaToolLoopCliTest extends TestCase
         );
     }
 
-    public function testOutputThatIsNotJsonIsFlaggedForTheResultRow(): void
-    {
-        $client = $this->client([
-            $this->reply('', [['name' => 'write_file', 'arguments' => ['path' => 'findings.json', 'content' => '{"findings": [']]]),
-            $this->reply('done'),
-        ]);
-
-        $this->assertFalse($this->dispatch($this->loop($client))->harness['output_valid_json']);
-    }
-
     public function testOutputValidityIsUnknownWhenNothingWasWritten(): void
     {
         $client = $this->client([$this->reply('I am done.'), $this->reply('As I said.')]);
@@ -484,6 +475,38 @@ final class OllamaToolLoopCliTest extends TestCase
         ]);
 
         $this->assertSame(1, $this->dispatch($this->loop($client))->harness['replies_cut_by_length']);
+    }
+
+    public function testRefusedOutputWriteIsCountedAndTheModelMayWriteAgain(): void
+    {
+        $client = $this->client([
+            $this->reply('', [['name' => 'write_file', 'arguments' => ['path' => 'findings.json', 'content' => '{"findings": [']]]),
+            $this->writesFindings(),
+            $this->reply('done'),
+        ]);
+
+        $harness = $this->dispatch($this->loop($client))->harness;
+
+        $this->assertSame(
+            [1, 1, true, true, 'end_turn'],
+            [$harness['rejected_writes'], $harness['tool_errors'], $harness['wrote_output'], $harness['output_valid_json'], $harness['stop']],
+        );
+    }
+
+    public function testRunWhoseOnlyWriteWasRefusedIsRemindedAndLeavesNoFile(): void
+    {
+        $client = $this->client([
+            $this->reply('', [['name' => 'write_file', 'arguments' => ['path' => 'findings.json', 'content' => '{"findings": [']]]),
+            $this->reply('I am done.'),
+            $this->reply('Still done.'),
+        ]);
+
+        $harness = $this->dispatch($this->loop($client))->harness;
+
+        $this->assertSame(
+            [1, false, null, 1],
+            [$harness['rejected_writes'], $harness['wrote_output'], $harness['output_valid_json'], $harness['reminders']],
+        );
     }
 
     public function testTranscriptRecordsToolCallsForLaterScanning(): void

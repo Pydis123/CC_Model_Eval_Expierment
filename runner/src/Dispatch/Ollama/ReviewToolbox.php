@@ -33,6 +33,7 @@ final class ReviewToolbox
     private readonly string $root;
     private bool $wroteOutput = false;
     private int $structuredWrites = 0;
+    private int $rejectedWrites = 0;
 
     /**
      * @param list<string> $writablePaths file names (relative to the root) write_file may create or replace
@@ -51,6 +52,12 @@ final class ReviewToolbox
     }
 
     /** Writes whose content arrived as a JSON document instead of a string holding one. */
+    /** Writes of a .json output file refused because the content did not parse. */
+    public function rejectedWrites(): int
+    {
+        return $this->rejectedWrites;
+    }
+
     public function structuredWrites(): int
     {
         return $this->structuredWrites;
@@ -91,7 +98,7 @@ final class ReviewToolbox
             ], ['range']),
             $tool('write_file', 'Create or replace an output file. Only these names are accepted: ' . implode(', ', $this->writablePaths) . '.', [
                 'path' => $path('File name.'),
-                'content' => ['type' => 'string', 'description' => 'Complete file content.'],
+                'content' => ['type' => 'string', 'description' => 'Complete file content. For a .json file, the document itself may be passed here instead of a string holding it.'],
             ], ['path', 'content']),
         ];
     }
@@ -231,6 +238,15 @@ final class ReviewToolbox
             $this->structuredWrites++;
         }
         $content = is_scalar($content) ? (string) $content : '';
+        if (str_ends_with($path, '.json') && !json_validate($content)) {
+            json_decode($content);
+            $this->rejectedWrites++;
+            return sprintf(
+                'ERROR: %s was not written: its content is not valid JSON (%s). Inside a string value write a line break as \n and a double quote as \", or pass content as a JSON object instead of a string. Then call write_file again.',
+                $path,
+                json_last_error_msg(),
+            );
+        }
         file_put_contents($target, $content);
         $this->wroteOutput = true;
         return sprintf('wrote %s (%d bytes)', $path, strlen($content));

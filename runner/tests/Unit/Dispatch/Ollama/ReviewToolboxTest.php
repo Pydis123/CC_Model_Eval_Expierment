@@ -178,6 +178,58 @@ final class ReviewToolboxTest extends TestCase
         $this->assertSame(1, $toolbox->structuredWrites());
     }
 
+    /**
+     * A model that writes JSON inside a JSON string under-escapes it now and
+     * then and cannot check the file itself (it has no shell). The parser's
+     * verdict is the one signal the loop can give; the file is not written,
+     * so what the evaluator finds is always something the model got accepted.
+     */
+    public function testWriteFileRefusesAJsonOutputFileThatDoesNotParse(): void
+    {
+        $toolbox = $this->toolbox();
+
+        $out = $toolbox->call('write_file', ['path' => 'findings.json', 'content' => "{\"findings\": [{\"explanation\": \"line one\nline two\"}]}"]);
+
+        $this->assertSame(
+            [
+                'ERROR: findings.json was not written: its content is not valid JSON (Control character error, possibly incorrectly encoded). Inside a string value write a line break as \n and a double quote as \", or pass content as a JSON object instead of a string. Then call write_file again.',
+                false,
+                false,
+                1,
+            ],
+            [$out, file_exists($this->root . '/findings.json'), $toolbox->hasWrittenOutput(), $toolbox->rejectedWrites()],
+        );
+    }
+
+    public function testWriteFileRefusesAJsonOutputFileThatStopsMidDocument(): void
+    {
+        $out = $this->toolbox()->call('write_file', ['path' => 'findings.json', 'content' => '{"findings": [{"file": "src/a.php"']);
+
+        $this->assertStringStartsWith('ERROR: findings.json was not written: its content is not valid JSON (Syntax error).', $out);
+    }
+
+    public function testWriteFileDoesNotParseAnOutputFileThatIsNotJson(): void
+    {
+        $toolbox = new ReviewToolbox($this->root, new ProcessExecutor(), ['notes.txt']);
+
+        $out = $toolbox->call('write_file', ['path' => 'notes.txt', 'content' => '{not json']);
+
+        $this->assertSame(['wrote notes.txt (9 bytes)', 0], [$out, $toolbox->rejectedWrites()]);
+    }
+
+    public function testWriteFileDefinitionSaysAJsonDocumentMayBePassedAsAnObject(): void
+    {
+        $write = array_values(array_filter(
+            $this->toolbox()->definitions(),
+            static fn(array $d): bool => $d['function']['name'] === 'write_file',
+        ))[0];
+
+        $this->assertSame(
+            'Complete file content. For a .json file, the document itself may be passed here instead of a string holding it.',
+            $write['function']['parameters']['properties']['content']['description'],
+        );
+    }
+
     public function testWriteFileRefusesAnyOtherPath(): void
     {
         $out = $this->toolbox()->call('write_file', ['path' => 'src/Kernel.php', 'content' => 'pwned']);

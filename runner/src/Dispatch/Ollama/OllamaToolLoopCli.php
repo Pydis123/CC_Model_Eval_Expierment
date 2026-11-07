@@ -29,10 +29,15 @@ final class OllamaToolLoopCli implements ModelCli
 {
     public const NAME = 'runner-tool-loop';
     /**
-     * 2 (2026-11-06, after the pilot): write_file stores content passed as a
-     * JSON document as JSON; version 1 cast it to a string and wrote "Array".
+     * 2 (2026-11-06, after the first pilot): write_file stores content passed
+     * as a JSON document as JSON; version 1 cast it to a string and wrote
+     * "Array".
+     * 3 (2026-11-07, after the second pilot): write_file refuses a .json
+     * output file whose content does not parse, with the parser's message, and
+     * its description says the document may be passed as an object; versions
+     * 1 and 2 wrote the file and answered "wrote …" whatever it held.
      */
-    public const VERSION = 2;
+    public const VERSION = 3;
 
     public const PREAMBLE = <<<'TEXT'
         You are a software engineer working in a project directory. You cannot run shell commands; you work only through these tools:
@@ -232,6 +237,7 @@ final class OllamaToolLoopCli implements ModelCli
             'reminders' => $reminders,
             'wrote_output' => $toolbox->hasWrittenOutput(),
             'structured_writes' => $toolbox->structuredWrites(),
+            'rejected_writes' => $toolbox->rejectedWrites(),
             'output_valid_json' => $this->outputIsValidJson($cwd),
             // Recorded since 2026-11-06 (after the second pilot); nothing the model sees depends on it.
             'replies_cut_by_length' => $repliesCutByLength,
