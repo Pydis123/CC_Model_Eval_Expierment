@@ -216,12 +216,12 @@ this runbook applies unchanged. `docs/v6-proposal.md` is the pre-registration.
    Apply the rule to `experiment_config-v6-xfam-local.json`, record the
    pilot's numbers and the resulting limits in `docs/limitations.md`, commit,
    then run step 2 again (without `--start`) so `pause` / `resume` point at
-   the campaign and not at the pilot. (Done on 2026-11-06 after the second
-   pilot: 1 800 s per run, step limit 200; the third pilot re-sets them.)
+   the campaign and not at the pilot. (Done on 2026-11-07 after the third
+   pilot: 2 400 s per run, step limit 200.)
 
 4. **Start**: `runner/bin/campaign v6-xfam-local --start`. Runs are serial
-   and may take up to 30 minutes each (45 runs; the two pilots' eighteen
-   took 3–22 minutes each, about 1 h 50 min per pilot of nine);
+   and may take up to 40 minutes each (45 runs; the three pilots' 27 runs
+   took 3–24 minutes each, about 1 h 50 min per pilot of nine);
    `runner/bin/pause` and
    `resume` work as usual. The only spend is the judge, on the Claude
    subscription: the 45 Claude baseline runs cost $0.4–1.3 of judge per run.

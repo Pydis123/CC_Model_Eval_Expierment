@@ -392,6 +392,26 @@
             "judge_model": "claude-opus-4-8",
             "n_replicates": 1,
             "registered": "2026-11-06T16:53:06Z"
+        },
+        "v6-xfam-pilot3": {
+            "config": "experiment_config-v6-xfam-pilot3.json",
+            "state": "state-v6-xfam-pilot3.json",
+            "results": "results/results-v6-xfam-pilot3.jsonl",
+            "log": "results/run-all-v6-xfam-pilot3.log",
+            "task_ids": [
+                "102-security-audit",
+                "102-security-audit-hard",
+                "103-code-review"
+            ],
+            "tiers": [
+                "qwen38",
+                "gemma4",
+                "nemotron35"
+            ],
+            "effort": null,
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 1,
+            "registered": "2026-11-07T16:56:25Z"
         }
     }
 }

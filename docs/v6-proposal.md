@@ -91,9 +91,10 @@ frozen instrument:
 - one reminder if the model stops without having written the output file,
   counted per run (`reminders`), so unreminded and reminded runs can be
   separated;
-- a deadline of 1 800 s per run (3 600 s as first written; reset before the
+- a deadline of 2 400 s per run (3 600 s as first written; reset before the
   first campaign run by the pilot rule in §4a, to 2 400 s after the first
-  pilot and to 1 800 s after the second) with a 30 s reserve; a
+  pilot, 1 800 s after the second and 2 400 s after the third) with a 30 s
+  reserve; a
   run that hits it is
   scored on what it had written and flagged (`deadline_hit`); every row also
   records why the loop stopped (`stop`: end of turn, deadline, step limit or
@@ -313,17 +314,15 @@ nine), so the path version 2 corrected was not exercised.
 | `nemotron35` | 102-security-audit-hard | 236 | 34 | 0 | yes |
 | `nemotron35` | 103-code-review | 207 | 14 | 0 | yes |
 
-**Limits by the rule, final:** longest run 1 134 s × 1.5 = 1 701 s, which is
-below the rule's floor, so the ceiling is **1 800 s** for all three tiers
-(2 400 s after the first pilot, 3 600 s as first written; no run was made
-under either). The step limit stays at 200 (most steps used: 48).
-`experiment_config-v6-xfam-local.json` was changed accordingly before its
-first run. The longest run of either pilot (1 340 s, first pilot) also ends
-before the 1 770 s at which the loop stops itself, with 430 s to spare. With
-the ceiling at 1 800 s a campaign run cannot show that it "needs more than
-3 600 s", so the campaign can no longer confirm that clause of H4; the
-pilots speak against it (no run needed more than 1 340 s under a 7 200 s
-ceiling).
+**Limits by the rule, after the second pilot:** longest run 1 134 s × 1.5 =
+1 701 s, which is below the rule's floor, so the ceiling became **1 800 s**
+for all three tiers (2 400 s after the first pilot, 3 600 s as first
+written; no run was made under either). The step limit stays at 200 (most
+steps used: 48). `experiment_config-v6-xfam-local.json` was changed
+accordingly. The longest run of either pilot (1 340 s, first pilot) also
+ends before the 1 770 s at which the loop stops itself, with 430 s to spare.
+(Replaced by the third pilot's limits, below; no run was made under 1 800 s
+either.)
 
 **What the two pilots showed that the rule does not touch.**
 
@@ -374,14 +373,64 @@ same nine cells, same 7 200 s ceiling, loop version 3. Its rows set the
 campaign's ceiling and step limit; until then the config keeps the second
 pilot's 1 800 s and 200.
 
+**Third pilot (`v6-xfam-pilot3`, loop version 3, 2026-11-07, 9 of 9 runs,
+1 h 50 min in all, judge $2.80).** Every run ended with `end_turn`, wrote
+its output file, and **all nine files parse**: the first pilot of the three
+with no unusable file. None reached the step limit, the deadline or the end
+of the context; no reply was cut by the server for length.
+
+| tier | task | wall-clock s | steps | old tool results dropped | writes refused | output file parses |
+|---|---|---|---|---|---|---|
+| `qwen38` | 102-security-audit | 1 445 | 24 | 39 | 0 | yes |
+| `qwen38` | 102-security-audit-hard | 914 | 23 | 0 | 0 | yes |
+| `qwen38` | 103-code-review | 323 | 8 | 0 | 0 | yes |
+| `gemma4` | 102-security-audit | 1 080 | 23 | 0 | 0 | yes |
+| `gemma4` | 102-security-audit-hard | 1 032 | 28 | 0 | 0 | yes |
+| `gemma4` | 103-code-review | 733 | 12 | 0 | 0 | yes |
+| `nemotron35` | 102-security-audit | 186 | 45 | 0 | 1 | yes |
+| `nemotron35` | 102-security-audit-hard | 410 | 18 | 0 | 1 | yes |
+| `nemotron35` | 103-code-review | 232 | 11 | 0 | 0 | yes |
+
+**Limits by the rule, final:** longest run 1 445 s × 1.5 = 2 168 s, rounded
+up to **2 400 s** for all three tiers. The step limit stays at 200 (most
+steps used in the three pilots: 48). `experiment_config-v6-xfam-local.json`
+was changed accordingly before its first run; it has now held 3 600, 2 400,
+1 800 and 2 400 s, and no run was made under any value but the last. The
+longest run of the three pilots (1 445 s) ends 925 s before the 2 370 s at
+which the loop stops itself. With the ceiling at 2 400 s a campaign run
+cannot show that it "needs more than 3 600 s", so the campaign cannot
+confirm that clause of H4; the pilots speak against it (no run of 27 needed
+more than 1 445 s under a 7 200 s ceiling).
+
+What the third pilot showed that the rule does not touch:
+
+- *The version 3 refusal was used, twice, and both runs ended with a file
+  that parses.* `nemotron35` had one `.json` write refused on each audit
+  task and wrote an accepted file afterwards. Whether those two runs would
+  have left unusable files under version 2 cannot be known; the count is
+  in every row.
+- *The version 2 path was exercised by a real model for the first time:*
+  `gemma4` on 102-security-audit-hard passed its findings as a JSON
+  document (`structured_writes` 1) and the file parses.
+- *`qwen38` reached the 80 % context mark on 102-security-audit* (peak
+  prompt 52 603 tokens; 39 old tool results replaced) and took 1 445 s, the
+  longest run of the three pilots; its 102-hard run did not reach the mark.
+  As in the first two pilots, whether a `qwen38` audit run reaches the mark
+  varies from run to run.
+- *Scoring, N = 1, not decision data:* 8 of 9 runs passed the gate; the
+  one that did not is `nemotron35` on 102-security-audit-hard (hard-tagged
+  recall 0.375, 3 of 19 findings judged false). Its export is kept as
+  `worktrees/failed/13e47aa330fa-3`, with a file of 19 findings that
+  parses.
+
 ## 5. Frozen before the first run
 
 - The loop: preamble, reminder, tool set and limits, context policy, version 3
   (version 1 until the first pilot exposed a defect in `write_file`, version
   2 until the second showed that unusable output files went unnoticed, §4a).
 - Context length, step limit, deadline and reserve (§3), model pins (§4).
-  The deadline and the step limit may be reset once, by the pilot rule
-  (§4a), before the first campaign run.
+  The deadline and the step limit may be reset by the pilot rule (§4a)
+  before the first campaign run, and were, after each of the three pilots.
 - N = 5, the three tasks, their prompts and answer keys unchanged, the 0.5 /
   0.6 pass gate and the 0.8 reported threshold unchanged.
 - Judge model and the prompt version in the tree.

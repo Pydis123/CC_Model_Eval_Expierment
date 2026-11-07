@@ -649,15 +649,16 @@ and will not mean.
   change. `ClaudeCli` / `ClaudeCliResponse` were renamed `ModelCli` /
   `ModelResponse`.
 - **A local model is measured together with the runner's own tool loop**
-  (`runner-tool-loop`, version 2 from the campaign on; version 1 ran the
-  first pilot only). Its preamble, one reminder to write the
+  (`runner-tool-loop`, version 3 from the campaign on; versions 1 and 2
+  ran the first two pilots only). Its preamble, one reminder to write the
   output file, the dropping of old tool results when the context fills, the
   step limit and the deadline are harness behaviour the Claude CLI does not
   share. Each is counted per run so its effect can be separated, but a
   different loop could give a local model different numbers.
-- **The wall-clock ceiling of the three findings tasks is 1 800 s, and the
-  local tiers run under the same 1 800 s** (3 600 s as first written,
-  2 400 s after the first pilot, 1 800 s after the second, see below), set
+- **The wall-clock ceiling of the three findings tasks is 1 800 s; the
+  local tiers run under 2 400 s** (3 600 s as first written, 2 400 s after
+  the first pilot, 1 800 s after the second, 2 400 s after the third, see
+  below), set
   per tier in the campaign config rather than in the frozen task files. A
   run that reaches the loop's deadline is scored on what it had written,
   where a Claude run over its ceiling is an error. Compare time across
@@ -741,6 +742,27 @@ and will not mean.
   `v6-xfam-pilot2`) are not comparable on this point with version 3 rows;
   the pilot is repeated as `v6-xfam-pilot3` and its rows set the
   campaign's limits (the config keeps 1 800 s and 200 until then).
+- **Third pilot 2026-11-07 (`v6-xfam-pilot3`, loop version 3), and the
+  final limits.** 9 of 9 runs ended with `end_turn`, 186–1 445 s each, 8–45
+  steps, 1 h 50 min in all, judge cost $2.80, no log warning and no
+  connectivity gap. All nine output files parse, the first time in three
+  pilots. By the rule the ceiling of `v6-xfam-local` is **2 400 s** for all
+  three tiers (1 445 s × 1.5 = 2 168 s, rounded up to a multiple of 600 s);
+  it was 1 800 s after the second pilot, 2 400 s after the first and
+  3 600 s as first written, and no run was made under any of those. The
+  step limit stays 200. The config was changed before any of its 45 runs.
+  The longest run of the three pilots ends 925 s before the loop stops
+  itself at 2 370 s. Three things the rows show about the loop: the
+  version 3 refusal fired twice (`nemotron35`, both audit tasks, one
+  refused `.json` write each) and both runs then wrote a file that parses;
+  a real model passed its output as a JSON document for the first time
+  (`gemma4`, 102-security-audit-hard, `structured_writes` 1, file parses);
+  and `qwen38` reached the 80 % context mark on 102-security-audit (39 old
+  tool results replaced, peak prompt 52 603 tokens, 1 445 s), as in the
+  first pilot and unlike the second. The one run that failed the gate
+  (`nemotron35`, 102-security-audit-hard, run `13e47aa330fa`) is kept as
+  `worktrees/failed/13e47aa330fa-3`; its file parses and the run was
+  scored.
 - **Run ids repeat between the pilots and the campaign** (same plan seed,
   so the pilots' nine ids are the campaign's N = 1 ids). Result files are
   per campaign, so no row is affected. Keeping a failed export under an id
@@ -748,11 +770,12 @@ and will not mean.
   left two exports in the temp directory; they were moved to
   `worktrees/failed/<run id>-2` by hand, and from the campaign on a
   repeated id is kept as `-2`, `-3`.
-- **`replies_cut_by_length` is in campaign rows only.** Added after the
-  second pilot: the number of model replies the server ended for length.
-  It is a recorded field; the loop version stays 2 because nothing the
-  model is shown and nothing the loop decides depends on it. It is 0 also
-  if the server gives no reason.
+- **`replies_cut_by_length` is in third-pilot and campaign rows only.**
+  Added after the second pilot: the number of model replies the server
+  ended for length. It is a recorded field; it did not raise the loop
+  version because nothing the model is shown and nothing the loop decides
+  depends on it. It is 0 also if the server gives no reason (0 in all nine
+  third-pilot rows).
 - **Two short connectivity gaps in the second pilot** (the offline gate
   held the next dispatch for about 20 s each time). The gate acts between
   runs, so no run was in progress and no row is affected; a local model
