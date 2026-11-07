@@ -1,0 +1,49 @@
+{
+    "schema_version": 1,
+    "experiment_name": "llm-dispatch-v6-xfam-pilot3",
+    "plan_seed": 42,
+    "n_replicates": 1,
+    "max_iterations_per_run": 1,
+    "max_wall_clock_seconds": 1800,
+    "tiers": [
+        "qwen38",
+        "gemma4",
+        "nemotron35"
+    ],
+    "task_ids": [
+        "102-security-audit",
+        "102-security-audit-hard",
+        "103-code-review"
+    ],
+    "judge_model": "claude-opus-4-8",
+    "pinned_models": {
+        "qwen38": null,
+        "gemma4": null,
+        "nemotron35": null
+    },
+    "policy": "retry-only",
+    "db": {
+        "host": "127.0.0.1",
+        "port": 3307,
+        "database": "ticket_system",
+        "user": "ticket_app",
+        "password": "ticket_app_pw"
+    },
+    "providers": {
+        "qwen38": "ollama",
+        "gemma4": "ollama",
+        "nemotron35": "ollama"
+    },
+    "max_wall_clock_seconds_by_tier": {
+        "qwen38": 7200,
+        "gemma4": 7200,
+        "nemotron35": 7200
+    },
+    "provider_settings": {
+        "ollama": {
+            "num_ctx": 65536,
+            "max_steps": 200
+        }
+    },
+    "comment": "Third pilot for v6-xfam-local (docs/v6-proposal.md section 4a, which governs). The second pilot (v6-xfam-pilot2, loop version 2) showed that write_file accepted an output file that did not parse and answered as if all were well; 2 of 18 pilot runs were unscored for that. runner-tool-loop/3 refuses such a write with the parser message and says in the tool description that the document may be passed as an object. By the rule a changed loop means the pilot is repeated. Same tiers, pins, tasks, context length, step limit and 7200 s ceiling as the earlier pilots; N = 1, 9 runs. Its wall-clock and stop causes, not the earlier pilots, set the campaign ceiling and step limit. Its rows are not campaign data. Pin with the same digests: --qwen38=qwen3.8:27b-mlx@5642e97495e1 --gemma4=gemma4:31b-mlx@637cc0ff1570 --nemotron35=nemotron-3.5-lightning:30b-mlx@d1e17d7dabac."
+}

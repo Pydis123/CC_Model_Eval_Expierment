@@ -197,26 +197,27 @@ this runbook applies unchanged. `docs/v6-proposal.md` is the pre-registration.
    **Pilot before the campaign.** Nine runs (N = 1) under a 7 200 s ceiling,
    to set the campaign's ceiling and step limit from measured runs
    (`docs/v6-proposal.md` §4a holds the rule). Its rows are not campaign data.
-   `v6-xfam-pilot` was the first pilot, on loop version 1; `v6-xfam-pilot2`
-   repeats it on version 2 and is the one that sets the limits.
+   `v6-xfam-pilot` was the first pilot, on loop version 1, `v6-xfam-pilot2`
+   the second on version 2; `v6-xfam-pilot3` repeats it on version 3 and is
+   the one that sets the limits.
 
    ```bash
-   runner/bin/campaign v6-xfam-pilot2 --qwen38=qwen3.8:27b-mlx@5642e97495e1 --gemma4=gemma4:31b-mlx@637cc0ff1570 --nemotron35=nemotron-3.5-lightning:30b-mlx@d1e17d7dabac --start
+   runner/bin/campaign v6-xfam-pilot3 --qwen38=qwen3.8:27b-mlx@5642e97495e1 --gemma4=gemma4:31b-mlx@637cc0ff1570 --nemotron35=nemotron-3.5-lightning:30b-mlx@d1e17d7dabac --start
    ```
 
-   When it has finished, the rule needs three fields per row (the last two
-   columns show whether the harness had to convert the output and whether
-   the output file parses):
+   When it has finished, the rule needs three fields per row (the last three
+   columns show whether the harness had to convert the output, how many
+   writes it refused, and whether the output file parses):
 
    ```bash
-   jq -r '[.model_tier, .task_id, .wall_clock_subagent_s, (.iterations[0].harness.steps // "-"), (.iterations[0].harness.stop // .error_category // "-"), (.iterations[0].harness.structured_writes // "-"), (.iterations[0].harness.output_valid_json | tostring)] | @tsv' results/results-v6-xfam-pilot2.jsonl | sort
+   jq -r '[.model_tier, .task_id, .wall_clock_subagent_s, (.iterations[0].harness.steps // "-"), (.iterations[0].harness.stop // .error_category // "-"), (.iterations[0].harness.structured_writes // "-"), (.iterations[0].harness.rejected_writes // "-"), (.iterations[0].harness.output_valid_json | tostring)] | @tsv' results/results-v6-xfam-pilot3.jsonl | sort
    ```
 
    Apply the rule to `experiment_config-v6-xfam-local.json`, record the
    pilot's numbers and the resulting limits in `docs/limitations.md`, commit,
    then run step 2 again (without `--start`) so `pause` / `resume` point at
-   the campaign and not at the pilot. (Done on 2026-11-06: 1 800 s per run,
-   step limit 200.)
+   the campaign and not at the pilot. (Done on 2026-11-06 after the second
+   pilot: 1 800 s per run, step limit 200; the third pilot re-sets them.)
 
 4. **Start**: `runner/bin/campaign v6-xfam-local --start`. Runs are serial
    and may take up to 30 minutes each (45 runs; the two pilots' eighteen
@@ -231,11 +232,12 @@ this runbook applies unchanged. `docs/v6-proposal.md` is the pre-registration.
 
    ```bash
    jq -r '[.model_tier, .task_id, (.iterations[0].harness.stop // .error_category // "-")] | @tsv' results/results-v6-xfam-local.jsonl | sort | uniq -c
-   jq -r '[.model_tier, .task_id, .wall_clock_subagent_s, (.iterations[0].harness.steps // "-"), (.iterations[0].harness.stop // "-"), (.iterations[0].harness.output_valid_json | tostring), (.iterations[0].harness.replies_cut_by_length // "-"), .outcome] | @tsv' results/results-v6-xfam-local.jsonl
+   jq -r '[.model_tier, .task_id, .wall_clock_subagent_s, (.iterations[0].harness.steps // "-"), (.iterations[0].harness.stop // "-"), (.iterations[0].harness.rejected_writes // "-"), (.iterations[0].harness.output_valid_json | tostring), (.iterations[0].harness.replies_cut_by_length // "-"), .outcome] | @tsv' results/results-v6-xfam-local.jsonl
    ```
 
-   The two columns before the outcome say whether the output file parses
-   and how many model replies the server cut for length. The export of a
+   The three columns before the outcome say how many output writes the
+   loop refused, whether the output file parses, and how many model replies
+   the server cut for length. The export of a
    failed run, with its output file, is kept untracked in
    `worktrees/failed/<run id>` (`-2`, `-3` when the id already has one).
 

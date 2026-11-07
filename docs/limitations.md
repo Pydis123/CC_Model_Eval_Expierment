@@ -722,6 +722,25 @@ and will not mean.
   thus say less about a model's review than about its JSON; the failed
   export keeps the file, so a repaired-file reading is possible afterwards
   as a separate, labelled analysis, not in place of the campaign's rows.
+  (Written on the evening of 2026-11-06; the next entry supersedes "the
+  loop writes what the model passes".)
+- **Loop version 3 (2026-11-07, before any campaign run): `write_file`
+  refuses a `.json` output file that does not parse.** The answer carries
+  the parser's message and the escaping rule, the file is not written, and
+  `rejected_writes` counts it per run; the tool description now says a
+  `.json` document may be passed as an object. Nothing else changed. The
+  reason: both unusable pilot files came from a model that ended its run
+  believing it was done, since the tool had answered "wrote … bytes", and
+  a model in this loop has no shell to check its file with, where the
+  Claude baseline runs had Bash and left 0 unusable files in 45. A local
+  row is therefore the model with one feedback signal the Claude CLI did
+  not give; the loop still does not repair or complete a file, and a model
+  that cannot produce a parsable file after the message still ends without
+  one. The step limit and the deadline bound a model that loops on
+  refusals. Pilot rows of versions 1 and 2 (`v6-xfam-pilot`,
+  `v6-xfam-pilot2`) are not comparable on this point with version 3 rows;
+  the pilot is repeated as `v6-xfam-pilot3` and its rows set the
+  campaign's limits (the config keeps 1 800 s and 200 until then).
 - **Run ids repeat between the pilots and the campaign** (same plan seed,
   so the pilots' nine ids are the campaign's N = 1 ids). Result files are
   per campaign, so no row is affected. Keeping a failed export under an id

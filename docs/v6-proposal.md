@@ -69,7 +69,7 @@ rows add `provider` and, per iteration, a `harness` object.
 
 **Local models: the runner tool loop.** A model in Ollama is not an agent and
 cannot read the export by itself. `OllamaToolLoopCli`
-(`runner-tool-loop`, version 2; version 1 ran the first pilot only, §4a) is its harness: the task prompt is sent
+(`runner-tool-loop`, version 3; versions 1 and 2 ran the pilots only, §4a) is its harness: the task prompt is sent
 unchanged after a fixed preamble; the model gets `list_files`, `read_file`,
 `search`, `git_diff` and `write_file`, where `write_file` accepts
 `findings.json` only. There is no shell, so the reviewer is read-only by
@@ -98,6 +98,10 @@ frozen instrument:
   scored on what it had written and flagged (`deadline_hit`); every row also
   records why the loop stopped (`stop`: end of turn, deadline, step limit or
   context exhausted);
+- a write of a `.json` output file whose content does not parse is refused
+  with the parser's message, counted per run (`rejected_writes`); the tool
+  description says the document may be passed as an object (version 3,
+  §4a);
 - model defaults for sampling and thinking, no seed. Local runs are therefore
   not reproducible by construction, like the Claude runs.
 
@@ -332,10 +336,9 @@ ceiling).
 - *Output files that do not parse: 2 of 18 pilot runs.* The one above, and
   `qwen38` on 103-code-review in the second pilot, whose file has a line
   break inside a string value (the model did not escape it). Both runs
-  ended normally and are unscored. This is the outcome H5 names; the loop
-  is not changed for it (it does not validate, repair or send back an
-  output file), and the 4-of-5 criterion of H5 is applied per task in the
-  campaign as written.
+  ended normally and are unscored. This is the outcome H5 names. First
+  written here as "the loop is not changed for it"; reconsidered the next
+  morning, before any campaign run: loop version 3, below.
 - *Two things recorded from now on, neither visible to the model.* Run ids
   repeat between a pilot and the campaign (same plan seed), and keeping a
   failed export failed when one with the same id was already kept; later
@@ -348,10 +351,34 @@ ceiling).
   about 46 500 tokens); in the first it dropped 37 and 31. Whether a
   `qwen38` audit run reaches the 80 % mark varies from run to run.
 
+**Loop version 3, and the third pilot (`v6-xfam-pilot3`, 2026-11-07, before
+any campaign run).** Both unusable files were written by a model that then
+ended its run believing it was done, because `write_file` answered "wrote
+findings.json (N bytes)" whatever the content held, and the model has no
+shell to check its file with. The Claude baseline runs had one (the Claude
+CLI's Bash tool) and left 0 unusable files in 45 runs. Losing about one run
+in nine to the file format, on the tasks whose unions are the main question,
+is a loss the loop causes and can prevent. Version 3 changes two things the
+model sees, nothing else: a write of a `.json` output file whose content
+does not parse is refused with the parser's message and the escaping rule
+(the file is not written; `rejected_writes` counts it per run), and the
+`content` description of `write_file` says that a `.json` document may be
+passed as an object instead of a string. The loop still does not repair,
+complete or reinterpret a file, and does not check it against the task's
+schema; what the evaluator reads is what the model got accepted. A local
+run now measures the model with one feedback signal the Claude CLI never
+gave but Claude's shell provided; the H5 criterion (a valid file in at
+least 4 of 5 runs per task) is unchanged and is now a test of the model with
+that signal. By the rule a changed loop repeats the pilot: `v6-xfam-pilot3`,
+same nine cells, same 7 200 s ceiling, loop version 3. Its rows set the
+campaign's ceiling and step limit; until then the config keeps the second
+pilot's 1 800 s and 200.
+
 ## 5. Frozen before the first run
 
-- The loop: preamble, reminder, tool set and limits, context policy, version 2
-  (version 1 until the first pilot exposed a defect in `write_file`, §4a).
+- The loop: preamble, reminder, tool set and limits, context policy, version 3
+  (version 1 until the first pilot exposed a defect in `write_file`, version
+  2 until the second showed that unusable output files went unnoticed, §4a).
 - Context length, step limit, deadline and reserve (§3), model pins (§4).
   The deadline and the step limit may be reset once, by the pilot rule
   (§4a), before the first campaign run.
@@ -365,7 +392,7 @@ ceiling).
 ## 6. Procedure
 
 Operator terminal only (`docs/runbook.md`, "Cross-family campaigns"):
-smoke each tier, run the pilot (now `v6-xfam-pilot2`) and apply its rule
+smoke each tier, run the pilot (now `v6-xfam-pilot3`) and apply its rule
 (§4a), then
 `runner/bin/campaign v6-xfam-local …`, then the report, the complement tables and the unions. An assistant session reads the
 aggregate rows afterwards.
