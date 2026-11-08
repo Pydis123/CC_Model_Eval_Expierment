@@ -72,7 +72,7 @@ Campaigns are launched by the operator from their own terminal
 (`runner/bin/campaign`, `docs/runbook.md`), never from an assistant session.
 An assistant session prepares configs and reads aggregate rows.
 
-### Tiers served by another model family (v6, prepared 2026-11)
+### Tiers served by another model family (v6, local arm run 2026-11-07/08)
 
 A campaign config may name an adapter per tier (`providers`). Tiers without
 one go through the Claude CLI exactly as before. Two adapters exist:

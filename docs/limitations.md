@@ -804,3 +804,64 @@ and will not mean.
   and credited by the judge in every run. The published sentence is true of
   mechanical recall only; the wording in `docs/findings-v5.md`, the README
   and `docs/v5-proposal.md` has not been changed in this session.
+
+## 2026-11-08 — v6 local arm ran (`v6-xfam-local`, 45 runs); what the rows carry
+
+The campaign ran from 2026-11-07 20:19 to 2026-11-08 05:11 CET, started by
+the operator with `runner/bin/campaign v6-xfam-local … --start` after the
+third pilot; the analysis is in `docs/findings-v6.md`. Things a reader of
+the rows should know:
+
+- **Two infrastructure rows besides the 45 scored ones.** Twice the Ollama
+  MLX runner crashed mid-run with a Metal error (`Command buffer execution
+  failed: Impacting Interactivity`, HTTP 500), both times under
+  `nemotron35` (runs `df8993a8f634` on 102-security-audit after 500 s and
+  `98d4daf836b6` on 102-security-audit-hard after 283 s). The runner filed
+  each as an infrastructure error (`error_category: claude_cli_is_error`,
+  the category name predates the providers) and re-queued the run under the
+  retry-only policy; both reran to completion. The two error rows are in
+  the results file, excluded from every rate by the report generator. The
+  error text quotes Ollama's own build path (`/Users/runner/work/ollama/…`,
+  the upstream CI machine, not this repository's maintainer); it is left
+  as recorded.
+- **No run reached the ceiling, but one came within 131 s of the loop's
+  self-stop.** `qwen38` on 102-security-audit took 2 239 s in one run
+  (67 old tool results replaced, peak prompt 52 597 tokens); the loop stops
+  itself at 2 370 s. The other 44 runs took 200–1 552 s. The pilot rule
+  gave a ceiling (2 400 s) that was 1.5 × the longest pilot run, and the
+  campaign's longest run was 1.55 × that pilot run; a fourth `qwen38` audit
+  run at the context mark could have hit the deadline. The row is scored
+  on a file the model wrote itself, so nothing in it is truncated, but the
+  H4 clause "hits the deadline" was closer than "0 of 45" suggests.
+- **Every scored run wrote a parsable output file (45 of 45), so H5's
+  file criterion holds for every model on every task.** The version 3
+  refusal was used in 7 runs (12 refused writes: `nemotron35` 5 on 102 and
+  6 on 102-hard, `qwen38` 1 on 103), each followed by an accepted file. The
+  reminder, the other help the loop gives, was needed by one model:
+  `gemma4` stopped without a file and wrote one after the reminder in 10 of
+  its 15 runs (`reminders` 1), `qwen38` and `nemotron35` in none. Under
+  the Claude CLI a stop without a file is simply a failed run, so the
+  reminder is a difference between the arms that favours the local models;
+  it is counted per row.
+- **H5's second clause fired: the control arm is owed before conclusions
+  about `gemma4` and `nemotron35` on the audit tasks.** The pre-registration
+  says that a mean mechanical recall below 0.5 on a task "triggers a
+  control before anything is concluded about that model: the same prompt
+  with the whole export in the context instead of tools, N = 5". Means
+  below 0.5: `gemma4` 0.38 and `nemotron35` 0.38 on 102-security-audit-hard,
+  `nemotron35` 0.40 on 102-security-audit (`gemma4` is 0.50 there, at the
+  line, not below). That arm is not built as of this entry. Until it has
+  run, the audit numbers of those two models are numbers for the model in
+  this tool loop, and `docs/findings-v6.md` says so where it quotes them.
+  `qwen38` is above 0.5 on every task and is not affected.
+- **Context evictions in three runs**, all at the 80 % mark of the
+  65 536-token context: `qwen38` 102 (67 replaced, the 2 239 s run),
+  `qwen38` 102-hard (26), `nemotron35` 102-hard (41). The other 42 runs
+  replaced nothing. The context length was frozen (pilot entry above).
+- **Judge cost $16.52 for the 45 scored runs** ($0.06–0.68 per run); the
+  union scoring (`results/ensemble-v6-xfam-local.jsonl`) is on top and is
+  reported with its rows. Subagent cost is 0 by construction; the machine
+  ran 8.2 h of model time, 19.3 M prompt tokens and 510 k output tokens
+  through Ollama.
+- **Pilot rows are not in the campaign file** (three pilot files, 27 rows,
+  loop versions 1–3); nothing in `docs/findings-v6.md` pools them.
