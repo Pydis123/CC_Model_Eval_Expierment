@@ -1,0 +1,330 @@
+{
+    "schema_version": 1,
+    "experiment_started_at": null,
+    "pinned_models": {
+        "qwen38": "qwen3.8:27b-mlx@5642e97495e1",
+        "gemma4": "gemma4:31b-mlx@637cc0ff1570",
+        "nemotron35": "nemotron-3.5-lightning:30b-mlx@d1e17d7dabac"
+    },
+    "next_run_idx": 47,
+    "completed_runs": [
+        {
+            "run_id": "a1a6d7748390",
+            "task_id": "102-security-audit",
+            "model_tier": "nemotron35",
+            "n": 3,
+            "claimed_at": "2026-11-07T19:19:50Z"
+        },
+        {
+            "run_id": "9a4376fe2f6a",
+            "task_id": "102-security-audit",
+            "model_tier": "gemma4",
+            "n": 4,
+            "claimed_at": "2026-11-07T19:28:30Z"
+        },
+        {
+            "run_id": "a2e0dfc69c31",
+            "task_id": "102-security-audit",
+            "model_tier": "gemma4",
+            "n": 3,
+            "claimed_at": "2026-11-07T19:38:59Z"
+        },
+        {
+            "run_id": "52515ba1700e",
+            "task_id": "102-security-audit",
+            "model_tier": "nemotron35",
+            "n": 5,
+            "claimed_at": "2026-11-07T19:58:41Z"
+        },
+        {
+            "run_id": "a60417fbad50",
+            "task_id": "102-security-audit",
+            "model_tier": "gemma4",
+            "n": 1,
+            "claimed_at": "2026-11-07T20:04:21Z"
+        },
+        {
+            "run_id": "df8993a8f634",
+            "task_id": "102-security-audit",
+            "model_tier": "nemotron35",
+            "n": 1,
+            "claimed_at": "2026-11-07T20:23:14Z"
+        },
+        {
+            "run_id": "7467d4939f99",
+            "task_id": "102-security-audit",
+            "model_tier": "qwen38",
+            "n": 1,
+            "claimed_at": "2026-11-07T20:29:36Z"
+        },
+        {
+            "run_id": "98e42e3839a7",
+            "task_id": "102-security-audit",
+            "model_tier": "gemma4",
+            "n": 2,
+            "claimed_at": "2026-11-07T20:41:06Z"
+        },
+        {
+            "run_id": "524ce3bda6f4",
+            "task_id": "102-security-audit",
+            "model_tier": "nemotron35",
+            "n": 4,
+            "claimed_at": "2026-11-07T20:53:42Z"
+        },
+        {
+            "run_id": "390de7eda295",
+            "task_id": "102-security-audit",
+            "model_tier": "nemotron35",
+            "n": 2,
+            "claimed_at": "2026-11-07T20:58:03Z"
+        },
+        {
+            "run_id": "5a64752277bd",
+            "task_id": "102-security-audit",
+            "model_tier": "qwen38",
+            "n": 5,
+            "claimed_at": "2026-11-07T21:07:07Z"
+        },
+        {
+            "run_id": "6ea9c5e5a4cf",
+            "task_id": "102-security-audit",
+            "model_tier": "qwen38",
+            "n": 4,
+            "claimed_at": "2026-11-07T21:44:53Z"
+        },
+        {
+            "run_id": "1b268ffa30d9",
+            "task_id": "102-security-audit",
+            "model_tier": "qwen38",
+            "n": 3,
+            "claimed_at": "2026-11-07T21:59:43Z"
+        },
+        {
+            "run_id": "5b19045a7ece",
+            "task_id": "102-security-audit",
+            "model_tier": "qwen38",
+            "n": 2,
+            "claimed_at": "2026-11-07T22:11:29Z"
+        },
+        {
+            "run_id": "c17b3e59982b",
+            "task_id": "102-security-audit",
+            "model_tier": "gemma4",
+            "n": 5,
+            "claimed_at": "2026-11-07T22:24:05Z"
+        },
+        {
+            "run_id": "09d962ca26b8",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "qwen38",
+            "n": 3,
+            "claimed_at": "2026-11-07T22:40:22Z"
+        },
+        {
+            "run_id": "cde16bf4c61a",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "qwen38",
+            "n": 1,
+            "claimed_at": "2026-11-07T22:59:11Z"
+        },
+        {
+            "run_id": "80c249e7f7d6",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "gemma4",
+            "n": 5,
+            "claimed_at": "2026-11-07T23:13:03Z"
+        },
+        {
+            "run_id": "0d900b31da3e",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "qwen38",
+            "n": 2,
+            "claimed_at": "2026-11-07T23:30:28Z"
+        },
+        {
+            "run_id": "e75776674e3d",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "qwen38",
+            "n": 5,
+            "claimed_at": "2026-11-07T23:46:37Z"
+        },
+        {
+            "run_id": "11303d303824",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "gemma4",
+            "n": 1,
+            "claimed_at": "2026-11-08T00:13:29Z"
+        },
+        {
+            "run_id": "f99ab99120a4",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "nemotron35",
+            "n": 4,
+            "claimed_at": "2026-11-08T00:26:56Z"
+        },
+        {
+            "run_id": "98d4daf836b6",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "nemotron35",
+            "n": 3,
+            "claimed_at": "2026-11-08T00:37:47Z"
+        },
+        {
+            "run_id": "93869b6fd9e7",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "gemma4",
+            "n": 2,
+            "claimed_at": "2026-11-08T00:49:56Z"
+        },
+        {
+            "run_id": "e0d656da7469",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "qwen38",
+            "n": 4,
+            "claimed_at": "2026-11-08T01:01:43Z"
+        },
+        {
+            "run_id": "b3ab8645d9df",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "gemma4",
+            "n": 3,
+            "claimed_at": "2026-11-08T01:16:16Z"
+        },
+        {
+            "run_id": "13e47aa330fa",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "nemotron35",
+            "n": 1,
+            "claimed_at": "2026-11-08T01:32:45Z"
+        },
+        {
+            "run_id": "7e2fbcd75001",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "gemma4",
+            "n": 4,
+            "claimed_at": "2026-11-08T01:38:39Z"
+        },
+        {
+            "run_id": "0d6892c4ffce",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "nemotron35",
+            "n": 2,
+            "claimed_at": "2026-11-08T01:55:23Z"
+        },
+        {
+            "run_id": "37e54fd5d91a",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "nemotron35",
+            "n": 5,
+            "claimed_at": "2026-11-08T02:01:11Z"
+        },
+        {
+            "run_id": "a5bc819ede88",
+            "task_id": "103-code-review",
+            "model_tier": "nemotron35",
+            "n": 2,
+            "claimed_at": "2026-11-08T02:07:23Z"
+        },
+        {
+            "run_id": "1503a360eea7",
+            "task_id": "103-code-review",
+            "model_tier": "qwen38",
+            "n": 1,
+            "claimed_at": "2026-11-08T02:13:29Z"
+        },
+        {
+            "run_id": "b821d2508f25",
+            "task_id": "103-code-review",
+            "model_tier": "nemotron35",
+            "n": 4,
+            "claimed_at": "2026-11-08T02:20:35Z"
+        },
+        {
+            "run_id": "ad41b938f3a3",
+            "task_id": "103-code-review",
+            "model_tier": "nemotron35",
+            "n": 1,
+            "claimed_at": "2026-11-08T02:24:27Z"
+        },
+        {
+            "run_id": "72bf891cf4d7",
+            "task_id": "103-code-review",
+            "model_tier": "gemma4",
+            "n": 5,
+            "claimed_at": "2026-11-08T02:29:10Z"
+        },
+        {
+            "run_id": "f92b71eaebba",
+            "task_id": "103-code-review",
+            "model_tier": "qwen38",
+            "n": 3,
+            "claimed_at": "2026-11-08T02:40:29Z"
+        },
+        {
+            "run_id": "cf47a8dc8b4b",
+            "task_id": "103-code-review",
+            "model_tier": "gemma4",
+            "n": 1,
+            "claimed_at": "2026-11-08T02:47:31Z"
+        },
+        {
+            "run_id": "381fc0a528b9",
+            "task_id": "103-code-review",
+            "model_tier": "nemotron35",
+            "n": 3,
+            "claimed_at": "2026-11-08T02:59:20Z"
+        },
+        {
+            "run_id": "849c5bfc2a24",
+            "task_id": "103-code-review",
+            "model_tier": "qwen38",
+            "n": 5,
+            "claimed_at": "2026-11-08T03:04:11Z"
+        },
+        {
+            "run_id": "d1e3d414aa2f",
+            "task_id": "103-code-review",
+            "model_tier": "gemma4",
+            "n": 2,
+            "claimed_at": "2026-11-08T03:11:14Z"
+        },
+        {
+            "run_id": "68e99b3b5f9a",
+            "task_id": "103-code-review",
+            "model_tier": "qwen38",
+            "n": 2,
+            "claimed_at": "2026-11-08T03:25:29Z"
+        },
+        {
+            "run_id": "1960628af46c",
+            "task_id": "103-code-review",
+            "model_tier": "nemotron35",
+            "n": 5,
+            "claimed_at": "2026-11-08T03:32:26Z"
+        },
+        {
+            "run_id": "90b21201c6c0",
+            "task_id": "103-code-review",
+            "model_tier": "qwen38",
+            "n": 4,
+            "claimed_at": "2026-11-08T03:36:04Z"
+        },
+        {
+            "run_id": "6a09b475a05a",
+            "task_id": "103-code-review",
+            "model_tier": "gemma4",
+            "n": 4,
+            "claimed_at": "2026-11-08T03:43:58Z"
+        },
+        {
+            "run_id": "d9f0e9eca4f5",
+            "task_id": "103-code-review",
+            "model_tier": "gemma4",
+            "n": 3,
+            "claimed_at": "2026-11-08T04:00:17Z"
+        }
+    ],
+    "remaining_runs": [],
+    "current_session_tokens_est": 0,
+    "current_session_started_at": null
+}
