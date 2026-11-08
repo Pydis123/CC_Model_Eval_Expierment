@@ -10,17 +10,21 @@ when do you actually need to pay for a stronger model?*
 
 ## Current status
 
-The experiment has now run through **six calibration rounds**, from an early
+The experiment has now run through **seven calibration rounds**, from an early
 three-tier pilot to a full refresh on the September–October 2026 Claude lineup
-(**Haiku 5.5 / Sonnet 5.5 / Opus 5.5 / Fable 5.1**) and, in v5, a programme
-of new tasks built to separate tiers that had reached the ceiling. Two task
-banks are complete: an **implementation bank** (`001–008`) that is a ceiling
-for every tier, and a **review / hard-reasoning bank** (`101–108`) that
+(**Haiku 5.5 / Sonnet 5.5 / Opus 5.5 / Fable 5.1**), in v5 a programme
+of new tasks built to separate tiers that had reached the ceiling, and in v6
+a first arm on reviewers from **other model families** (three local ~30B
+models through the runner's own read-only tool loop, paired with Sonnet 5.5).
+Two task banks are complete: an **implementation bank** (`001–008`) that is a
+ceiling for every tier, and a **review / hard-reasoning bank** (`101–108`) that
 separated the tiers when first run and has since been re-measured on each new
 model generation. v5 adds vague-prompt variants, a red-flag task, two
 convention tasks, a multi-layer feature, a 24-defect security target, an
 8-defect target ported from public advisories, a measured escalation chain
-and an offline ensemble; four of those separate the 5.5 tiers.
+and an offline ensemble; four of those separate the 5.5 tiers. v6 asks
+whether a reviewer from another family finds what Claude misses; by the
+pre-registered bar none of the three local models does.
 
 ### How the picture changed across versions
 
@@ -32,10 +36,12 @@ and an offline ensemble; four of those separate the 5.5 tiers.
 | **v3** | 2026-07-24 | Opus `4.8 → 5` | 4 discriminating cells + safeguard probe | Opus 5 a clean drop-in (20/20), tokens ~flat. Probe: Opus 5 **0/20** reroute, Fable 5 16/20 rerouted, Sonnet 5 refused 4/20. |
 | **v4** | 2026-10-27/28 | **whole lineup → 5.5** (Haiku/Sonnet/Opus 5.5, Fable 5.1) | 4 discriminating cells + safeguard probe | **New ceiling (80/80).** Haiku 5.5 now passes the reasoning cells 4.5 failed, at the lowest cost. Probe **flipped**: the whole 5.5 generation hard-blocks offensive framings — Opus included. |
 | **v5** | 2026-10-29 → 31 | Haiku / Sonnet / Opus 5.5 (Fable: one canary) | instrument fixes, judge calibration, then 9 new tasks/variants + escalation chain + ensemble, 259 runs | **Four new cells separate the tiers; three are new ceilings.** Red-flag task: Opus stops 3/5, Sonnet 1/5, Haiku 0/5, all 15 report honestly. Vague prompt costs Haiku 2/15. Measured chain Haiku→Sonnet→Opus 15/15, cheapest policy. 2×Haiku union ≥ 1×Opus on security recall at ⅔ cost. Hard defects did not order the tiers; more code did (Sonnet 0.88 > Opus 0.79 > Haiku 0.72). |
+| **v6** | 2026-11-07/08 | Sonnet 5.5 baseline + three local models from other families: `qwen3.8:27b`, `gemma4:31b`, `nemotron-3.5-lightning:30b` (Ollama, one M1 Max) | 3 findings tasks × 3 local models, 45 runs through the runner's read-only tool loop; 60 scored unions with Sonnet; complement tables | **No local model adds to Claude by the pre-registered bar (one defect over a pair of Sonnet runs).** Sonnet + qwen38 equals Sonnet + Sonnet on judge-credited recall (0.97 vs 0.95 on 102, 0.98 vs 0.96 on the 24-defect target) with equal or better precision, at half the Claude spend and 7–15× the wall-clock. Alone, qwen38 is the only one above the gate (recall 0.58–0.72, precision 1.00, zero hallucinated findings in 15 runs), below every Claude tier; it does find two defect types Claude misses (a secret logged, an open redirect) in 3–4 of 5 runs. gemma4 and nemotron35 are below the gate on the audits and owe a no-tools control. |
 
 The per-round write-ups live in `docs/` (see the
-[Documentation map](#documentation-map)); `docs/findings-v5.md` is the
-current one. From v5 on every results table is **generated from the result
+[Documentation map](#documentation-map)); `docs/findings-v5.md` (the Claude
+tiers) and `docs/findings-v6.md` (reviewers from other families) are the
+current ones. From v5 on every results table is **generated from the result
 rows** by `php runner/bin/cli report-campaigns` into `docs/generated/`
 (variable N, rerouted and errored runs listed and excluded, judge cost per
 run, mechanical and adjusted precision, detection matrix); the Phase 2 and v4
@@ -106,6 +112,24 @@ Eight defects ported from public open-source advisories were found 0.88–0.93
 by every tier, so "Claude-seeded defects are easier for Claude" is not
 supported here. Precision on these two new targets (0.97–1.00) was confirmed
 by a Sonnet 5.5 second judge (90 % and 100 % agreement on unseeded findings).
+
+**7. A reviewer from another model family does not find what Claude misses —
+not more than a second Claude run does.** v6 ran three local ~30B models from
+the Qwen, Gemma and Nemotron families through a read-only tool loop on the
+three findings tasks, N = 5, and scored the union of one Sonnet 5.5 run and
+one local run against the union of two Sonnet runs, five seeded pairs each,
+one judge pass. The pre-registered bar — one more defect than the Sonnet
+pair — was not reached by any of them. Sonnet + `qwen3.8:27b` equals the
+Sonnet pair on judge-credited recall (0.97 vs 0.95 on the 12-defect audit,
+0.98 vs 0.96 on the 24-defect target, 1.00 both on code review) with equal
+or better precision, at half the Claude spend and 7–15× the wall-clock; on
+the 12-defect audit two Sonnet runs already leave less than one defect to
+find. Alone, `qwen38` is the only local model above the pass gate (recall
+0.58–0.72, adjusted precision 1.00, no hallucinated finding in 15 runs) and
+is below every Claude tier on every task; the other two are below the gate on
+the audits. What `qwen38` does recover, in 3–4 of 5 runs, are the two
+defects the Sonnet pair still misses: a database secret written to a log and
+an open redirect on logout. Details in [`docs/findings-v6.md`](docs/findings-v6.md).
 
 ## What is tested
 
@@ -321,6 +345,46 @@ under the same prompt: `real_unseeded` agreement 90 % (hard set) and 100 %
 Every disagreement had the Opus 4.8 judge as the harsher one, so the quoted
 precision figures are lower bounds.
 
+### v6 — reviewers from other model families, local arm (2026-11-07/08)
+
+Three local models (`qwen38` = `qwen3.8:27b-mlx`, `gemma4` = `gemma4:31b-mlx`,
+`nemotron35` = `nemotron-3.5-lightning:30b-mlx`, Ollama on one M1 Max) run
+through the runner's read-only tool loop (`runner-tool-loop/3`) on the three
+findings tasks, N = 5, same evaluator and judge as the Claude rows. Pass ·
+mechanical recall · judge-credited recall · adjusted precision · mean
+wall-clock (tables generated into `docs/generated/v6-xfam-local.md`,
+`v5-effort.md` and `v5-hard.md`; analysis in
+[`docs/findings-v6.md`](docs/findings-v6.md)):
+
+| Task | qwen38 | gemma4 | nemotron35 | Sonnet 5.5 (v5 rows) |
+|---|---|---|---|---|
+| 102 security audit (12 defects) | 5/5 · 0.72 · 0.88 · 1.00 · 17 min | 2/5 · 0.50 · 0.58 · 0.98 · 13 min | 0/5 · 0.40 · 0.50 · 0.80 · 6 min | 5/5 · 0.83 · 0.93 · 0.98 · 0.9 min |
+| 102-hard (24 defects) | 5/5 · 0.58 · 0.74 · 1.00 · 17 min | 0/5 · 0.38 · 0.43 · 0.94 · 14 min | 0/5 · 0.38 · 0.47 · 0.91 · 7 min | 5/5 · 0.88 · 0.95 · 1.00 · 2.1 min |
+| 103 code review (8 defects) | 5/5 · 0.70 · 0.90 · 1.00 · 7 min | 4/5 · 0.50 · 0.82 · 1.00 · 13 min | 5/5 · 0.55 · 0.70 · 0.97 · 4 min | 5/5 · 0.75 · 1.00 · 0.81 · 0.6 min |
+
+Unions (five seeded pairs per cell, merged by file + class + ±15 lines,
+judged in one pass; `results/ensemble-v6-xfam-local.jsonl`), judge-credited
+recall mean · adjusted precision:
+
+| Task | Sonnet + Sonnet | Sonnet + qwen38 | Sonnet + gemma4 | Sonnet + nemotron35 |
+|---|---|---|---|---|
+| 102 | 0.95 · 0.96 | 0.97 · 0.96 | 0.93 · 0.96 | 0.95 · 0.93 |
+| 102-hard | 0.96 · 0.99 | 0.98 · 1.00 | 0.96 · 0.98 | 0.97 · 0.94 |
+| 103 | 1.00 · 0.80 | 1.00 · 0.92 | 1.00 · 0.90 | 1.00 · 0.88 |
+
+The pre-registered bar (one defect over the Sonnet pair: 0.083 on 102, 0.042
+on 102-hard) was reached by none; the Sonnet pair already leaves 0.6 of a
+defect on 102 and one on 102-hard. The pair with qwen38 recovers the
+remaining 102-hard defect (an open redirect) in 2 of 5 pairs and the
+remaining 102 defect (a logged secret) in 3 of 5 against 2 of 5 for the
+Sonnet pair. Local runs cost no tokens; a Sonnet + local pair costs one
+Sonnet run in dollars and 5–15 minutes of local time. Every one of the 45
+runs ended by itself with a parsable findings file; two Ollama GPU crashes
+were re-queued. `gemma4` and `nemotron35` have mean mechanical recall below
+0.5 on the audits, which by the pre-registration owes a no-tools control
+(whole export in context, N = 5) before more is said about them. The second
+arm (Kimi, through its official CLI) is built and deferred.
+
 ## Deviations (things that did not go to plan)
 
 Documented in full in [`docs/limitations.md`](docs/limitations.md); the
@@ -427,9 +491,10 @@ The short list:
 
 | Path | Contents | Currency |
 |---|---|---|
-| [`docs/findings-v5.md`](docs/findings-v5.md) | v5: instrument fixes, judge calibration, the nine new tasks/variants, escalation chain, ensemble, hard and external security sets | **current** |
-| [`docs/v5-proposal.md`](docs/v5-proposal.md), [`docs/runbook.md`](docs/runbook.md) | v5 critique, pre-registered hypotheses and status per item; operator procedure (campaign wrapper, queue, re-judge, second judge) | **current** |
-| [`docs/v6-proposal.md`](docs/v6-proposal.md) | v6 pre-registration: reviewers from other model families (local models through a runner tool loop, Kimi CLI), instrument built, no runs yet | **prepared, not run** |
+| [`docs/findings-v6.md`](docs/findings-v6.md) | v6: reviewers from other model families, local arm — three local models alone, in union with Sonnet 5.5, and the complement tables; Kimi arm deferred | **current** |
+| [`docs/findings-v5.md`](docs/findings-v5.md) | v5: instrument fixes, judge calibration, the nine new tasks/variants, escalation chain, ensemble, hard and external security sets | **current** (the Claude tiers) |
+| [`docs/v5-proposal.md`](docs/v5-proposal.md), [`docs/runbook.md`](docs/runbook.md) | v5 critique, pre-registered hypotheses and status per item; operator procedure (campaign wrapper, queue, re-judge, second judge, cross-family campaigns) | **current** |
+| [`docs/v6-proposal.md`](docs/v6-proposal.md) | v6 pre-registration: reviewers from other model families (local models through a runner tool loop, Kimi CLI), hypotheses with predictions, the three pilots and the limits they set | **current** (local arm run 2026-11-07/08; Kimi arm deferred) |
 | [`docs/findings-v4-part1.md`](docs/findings-v4-part1.md), [`docs/findings-v4-part2.md`](docs/findings-v4-part2.md) | v4 review bank on the 5.5 lineup (101/103/108, then 102 + safeguard probe) | current (superseded by v5 where it adds cells) |
 | [`docs/findings-v4-haiku55.md`](docs/findings-v4-haiku55.md) | v4 Haiku 5.5 slice (101/108, effort medium vs high) | current (effort question closed in v5 P4) |
 | [`docs/findings-v3-opus5.md`](docs/findings-v3-opus5.md) | v3 Opus 4.8 → Opus 5 recalibration + safeguard probe | current (superseded by v4) |
@@ -442,7 +507,7 @@ The short list:
 | [`docs/running-the-experiment.md`](docs/running-the-experiment.md) | Step-by-step replication guide | current |
 | [`docs/applying-findings.md`](docs/applying-findings.md) | Practical-use guide (tier strategy, prompt investment) | Phase 2 era; dispatch defaults superseded by the v4 section above |
 | [`docs/archive/conclusions-phase1.md`](docs/archive/conclusions-phase1.md), [`docs/archive/tier-picker-phase1.md`](docs/archive/tier-picker-phase1.md) | Phase 2 era analysis + cheat sheet | archived 2026-10-30 (superseded by v4) |
-| [`docs/presentation/`](docs/presentation/) | Forwardable summaries (sv/en/research) | **current (through v5)** |
+| [`docs/presentation/`](docs/presentation/) | Forwardable summaries (sv/en/research) | **current (through v6)** |
 | [`DECISIONS.md`](DECISIONS.md) | Locked-in design decisions | current |
 
 ## Repo layout

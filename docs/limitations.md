@@ -865,3 +865,21 @@ the rows should know:
   through Ollama.
 - **Pilot rows are not in the campaign file** (three pilot files, 27 rows,
   loop versions 1–3); nothing in `docs/findings-v6.md` pools them.
+- **The first complement tables read the 102 baseline through the wrong
+  judge; corrected the same day.** `runner/bin/complement` read the
+  `v5-effort` rows' own metrics, which carry the first judge's verdicts
+  (prompt v1), while the campaign manifest says its judge-dependent metrics
+  come from the prompt-v2 re-judge (`results/rejudge-v5-prompt2.jsonl`) and
+  its generated report reads them that way. The committed table of
+  2026-11-08 therefore listed `race-condition-ticket-claim` as missed by 12
+  of 15 Claude runs on 102; under the re-judge it is credited to all 15, and
+  it is credited in every one of the 20 unions of §2 as well. The tool now
+  takes `--rejudge=` (the runbook names it), `docs/generated/v6-xfam-complement.md`
+  was regenerated, and the 102 credited table lost that row and
+  `authz-missing-user-promote` (1 of 15 → 0); the 102-hard and 103 tables and
+  every mechanical table are unchanged. `docs/findings-v6.md` quotes the
+  regenerated table.
+- **Union scoring** (`results/ensemble-v6-xfam-local.jsonl`, 60 unions, 867
+  judge calls, $33.87, 05:14–07:05 CET 2026-11-08): per task, five seeded
+  pairs of one Sonnet 5.5 run and one run of each candidate, and five pairs
+  of two Sonnet runs as the control, all judged in one pass under prompt v3.

@@ -5,8 +5,13 @@
 > Fyra av sju gör det. Se [Vad som ändrats till v5](#vad-som-ändrats-till-v5-okt-2026).
 > De detaljerade tabellerna i brödtexten visar den tidigare omgången
 > (Phase 2, Claude-5), som v4 och v5 nu överträffar på pass-rate.
+>
+> **Tillägg 8 nov 2026 (v6).** Tre lokala modeller från andra familjer
+> (Qwen, Gemma, Nemotron) som granskare, ensamma och i par med Sonnet 5.5.
+> Ingen hittar mer än vad en andra Claude-körning hittar; se raden v6 i
+> tabellen nedan och `docs/findings-v6.md`.
 
-## TL;DR (aktuellt, v5)
+## TL;DR (aktuellt, v5 + v6)
 
 - **Det som skiljer 5.5-modellerna åt är inte förmåga utan återhållsamhet.**
   v5:s "red flag"-uppgift ger modellen en spec som nämner en kolumn som inte
@@ -41,6 +46,20 @@
 - **Fable** saknar fortfarande användningsfall; en defensiv kanariekörning
   i v5 kostade fyra gånger Opus. Hård regel kvar: aldrig säkerhetsarbete
   till Fable.
+- **En granskare från en annan modellfamilj hittar inte det Claude missar —
+  inte mer än en andra Claude-körning gör (v6).** Tre lokala ~30B-modeller
+  (Qwen, Gemma, Nemotron) kördes genom en skrivskyddad verktygsslinga på de
+  tre granskningsuppgifterna, N=5. Paret Sonnet + qwen3.8:27b är lika bra
+  som paret Sonnet + Sonnet på domarkrediterad recall (0,97 mot 0,95 på
+  säkerhetsgranskningen, 0,98 mot 0,96 på 24-defektsmålet) med lika eller
+  bättre precision, till halva Claude-kostnaden och 7–15 gånger tiden; den
+  förregistrerade ribban, en defekt mer än Sonnet-paret, nåddes inte — på
+  12-defektsmålet lämnar två Sonnet-körningar redan mindre än en defekt
+  kvar. Ensam är qwen38 den enda lokala modellen över godkäntgränsen
+  (recall 0,58–0,72, precision 1,00, inga påhittade fynd i 15 körningar) och
+  under varje Claude-tier. Det den hittar som Sonnet-paret missar är en
+  hemlighet som loggas och en öppen omdirigering, i 3–4 av 5 körningar.
+  gemma4 och nemotron35 ligger under gränsen på säkerhetsgranskningarna.
 
 ## TL;DR (v4, historik)
 
@@ -90,6 +109,17 @@ förändrats:
 | **v3** | 2026-07-24 | Opus `4.8 → 5` | 4 celler + probe | Opus 5 ren drop-in (20/20). Probe: Opus 5 **0/20** omdirigerad, Fable 5 16/20, Sonnet 5 nekade 4/20. |
 | **v4** | 2026-10-27/28 | **hela uppställningen → 5.5** | 4 celler + probe | **Nytt tak (80/80).** Haiku 5.5 klarar resonemangscellerna 4.5 föll på, billigast. Probe **vände**: hela 5.5-gen hårdblockerar offensiva formuleringar — Opus inräknad. |
 | **v5** | 2026-10-29 → 31 | Haiku / Sonnet / Opus 5.5 | instrumentfixar, domarkalibrering, 9 nya uppgifter/varianter, eskaleringskedja, ensemble, 259 körningar | **Fyra nya celler skiljer tiers åt, tre är nya tak.** Red flag: Opus stannar 3/5, Sonnet 1/5, Haiku 0/5, alla rapporterar ärligt. Vag prompt kostar Haiku 2/15. Kedjan 15/15 och billigast. 2×Haiku ≥ 1×Opus på säkerhetsrecall till ⅔ pris. Svåra defekter ordnar inte tiers, mer kod gör det (Sonnet 0,88 > Opus 0,79 > Haiku 0,72). |
+| **v6** | 2026-11-07/08 | Sonnet 5.5 + tre lokala modeller från andra familjer (qwen3.8:27b, gemma4:31b, nemotron-3.5:30b via Ollama på en M1 Max) | 3 granskningsuppgifter × 3 lokala modeller, 45 körningar, 60 bedömda unioner med Sonnet | **Ingen lokal modell tillför något utöver en andra Claude-körning.** Sonnet + qwen38 = Sonnet + Sonnet på recall (0,97/0,95; 0,98/0,96) och precision, halva kostnaden, 7–15× tiden. qwen38 ensam enda över gränsen (precision 1,00, noll påhitt); gemma4/nemotron35 under den. |
+
+**Kärnan i v6:** frågan var om en granskare från en annan modellfamilj ser
+det Claude är blind för. Svaret på de här målen är nej, mätt mot rätt
+jämförelse: en andra Claude-körning. Två Sonnet-körningar lämnar redan nästan
+inget kvar (0,6 respektive 1 defekt av 12 och 24), och paret med qwen38 tar
+det som återstår i 2–3 fall av 5 — till halva tokenkostnaden men 7–15 gånger
+väggklockan. Ensamma är de lokala modellerna inte Claude-klass; qwen38 är
+den enda som klarar gränsen och gör det med precision 1,00 och noll påhittade
+fynd. Dispatch-reglerna ändras inte. Den andra armen (Kimi via officiell CLI)
+är byggd men väntar. Detaljer i `docs/findings-v6.md`.
 
 **Kärnan i v5:** taket i v4 var en egenskap hos uppgifterna, inte hos
 modellerna. När specen är rätt och förändringen har ett rätt svar klarar alla

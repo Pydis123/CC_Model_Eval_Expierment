@@ -163,6 +163,74 @@ numbered claim each supersedes:
 
 Primary source: `docs/findings-v5.md`.
 
+### Addendum — v6 (7–8 Nov 2026): reviewers from other model families, local arm
+
+| Round | Date | Lineup | Scope | Headline |
+|---|---|---|---|---|
+| v6 | 2026-11-07/08 | Sonnet 5.5 (stored v5 rows) + `qwen3.8:27b`, `gemma4:31b`, `nemotron-3.5-lightning:30b`, served locally by Ollama on one M1 Max, pinned by digest | 102, 102-hard, 103 × 3 local models × N = 5 through the runner's read-only tool loop (45 runs, judge $16.52); 60 unions of one Sonnet and one local run against five Sonnet pairs per task (judge $33.87); complement tables; three pilots (27 runs) that set the loop's limits by a pre-registered rule | no local model adds to Claude beyond a second Claude run; the qwen38 pair equals the Sonnet pair at half the token spend |
+
+Pre-registration with predictions in `docs/v6-proposal.md` (H1–H5), written
+before any run; the loop version and its limits were fixed by three pilots
+under a rule written before the first. A local run measures model plus the
+runner's loop, as a Claude run measures model plus the Claude CLI. Results,
+with the claims they refine:
+
+1. **H1, the main question — does a reviewer from another family find what
+   Claude misses? Not beyond a second Claude run** (new; qualifies item 3 of
+   the v5 addendum). Union of one Sonnet 5.5 run and one local run, five
+   seeded pairs per cell, merged by file + class + ±15 lines, judged in one
+   pass: credited recall 0.97 (qwen38) / 0.93 (gemma4) / 0.95 (nemotron35)
+   on 102 against 0.95 for two Sonnet runs; 0.98 / 0.96 / 0.97 on the
+   24-defect target against 0.96; 1.00 for every union on 103. The bar was
+   one defect over the Sonnet pair (+0.083, +0.042); the largest gain is
+   +0.017. On 102 the Sonnet pair leaves 0.6 of a defect, so the bar was out
+   of any reviewer's reach; on 102-hard it leaves one (`open-redirect-logout-next`,
+   missed by every Sonnet run), which the qwen38 pair recovers in 2 of 5.
+   Precision: the qwen38 union is level with the Sonnet pair on the audits
+   (0.96, 1.00) and above it on 103 (0.92 vs 0.80), against a prediction of
+   "below". A Sonnet + local pair costs one Sonnet run in tokens and 5–15 min
+   of local time. The v5 addendum's review guidance (2 × Haiku, or Sonnet)
+   stands; "Sonnet + qwen38 locally" is recorded as an equal-recall option
+   at half the spend, not as a rule.
+2. **H2 — which defects** (new): a defect missed by ≥ 2 of 15 Claude runs
+   and found by a candidate in ≥ 3 of 5, in the judge-credited view the
+   campaign reports print. qwen38: `secret-logging-db-connect` on 102 (4 of
+   15 missed, 4 of 5 found) and `open-redirect-logout-next`,
+   `weak-reset-token`, `health-config-disclosure`, `last-admin-demote-race`
+   on 102-hard (10, 3, 2, 2 of 15 missed; 3, 5, 4, 3 of 5 found);
+   nemotron35: `weak-reset-token`, `health-config-disclosure` (3, 5 of 5);
+   gemma4: none. The prediction ("no such defect") is wrong. A first
+   version of the 102 table read the baseline through its first judge pass
+   instead of the re-judge its manifest names and listed one more Claude
+   miss; corrected the same day (`docs/limitations.md`, 2026-11-08).
+3. **H3 — alone** (new): mechanical recall qwen38 0.72 / 0.58 / 0.70 on
+   102 / 102-hard / 103 (15 of 15 runs pass), gemma4 0.50 / 0.38 / 0.50
+   (6 of 15), nemotron35 0.40 / 0.38 / 0.55 (5 of 15); Claude tiers
+   0.72–0.88 and 0.75–0.88. All at or above predicted recall; adjusted
+   precision 0.80–1.00 against a predicted 0.5–0.8, qwen38 1.00 on every
+   task with no hallucinated finding in 15 runs. On the 24-defect target the
+   local models found 0.30–0.60 of the hard-tagged defects where every
+   Claude tier found 0.93–1.00 (v5 addendum item 4): for them the hard
+   defects are hard.
+4. **H4 — time** (new): medians 4.6–5.6 min (nemotron35), 6.8–14.2
+   (qwen38), 11.6–15.5 (gemma4) against 0.6–3.6 min for the Claude tiers;
+   longest run 2 239 s under a 2 400 s ceiling; the pre-merge rule
+   (median ≤ 600 s on 103) holds for qwen38 and nemotron35.
+5. **H5 and instrument** (new threats): 45 of 45 runs ended by themselves
+   with a parsable findings file; the loop's one reminder was needed by
+   gemma4 in 10 of 15 runs and by nobody else; its refusal of an unparsable
+   file fired in 7 runs, each followed by a valid one; two Ollama GPU
+   crashes were re-queued. The pre-registered control (same prompt, whole
+   export in context, no tools, N = 5) is owed for gemma4 on 102-hard and
+   nemotron35 on both audits, whose mean mechanical recall is below 0.5;
+   until it runs their audit numbers are numbers for model plus loop. The
+   judge is a Claude model throughout, so precision and credited recall of a
+   non-Claude reviewer are a Claude judge's verdicts; mechanical recall is
+   reported beside them. The Kimi arm (official CLI, sandboxed) is built and
+   deferred.
+
+Primary source: `docs/findings-v6.md`.
+
 ---
 
 ## Abstract

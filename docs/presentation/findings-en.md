@@ -5,8 +5,13 @@
 > See [What changed in v5](#what-changed-in-v5-oct-2026). The detailed tables
 > in the body show the earlier round (Phase 2, Claude-5), which v4 and v5 now
 > beat on pass rate.
+>
+> **Addendum 8 Nov 2026 (v6).** Three local models from other families
+> (Qwen, Gemma, Nemotron) as reviewers, alone and paired with Sonnet 5.5.
+> None finds more than a second Claude run finds; see the v6 row in the
+> table below and `docs/findings-v6.md`.
 
-## TL;DR (current, v5)
+## TL;DR (current, v5 + v6)
 
 - **What separates the 5.5 tiers is restraint, not capability.** v5's
   red-flag task hands the model a spec naming a column that does not exist
@@ -38,6 +43,20 @@
   $0.35–0.65 and Opus $0.68–0.92 across the v5 cells.
 - **Fable** still has no use case; one defensive canary in v5 cost four
   times Opus. Hard rule stands: never route security work to Fable.
+- **A reviewer from another model family does not find what Claude misses —
+  not more than a second Claude run does (v6).** Three local ~30B models
+  (Qwen, Gemma, Nemotron) ran through a read-only tool loop on the three
+  findings tasks, N = 5. The pair Sonnet + qwen3.8:27b equals the pair
+  Sonnet + Sonnet on judge-credited recall (0.97 vs 0.95 on the security
+  audit, 0.98 vs 0.96 on the 24-defect target) with equal or better
+  precision, at half the Claude spend and 7–15× the wall-clock; the
+  pre-registered bar, one defect more than the Sonnet pair, was not reached
+  — on the 12-defect target two Sonnet runs already leave less than one
+  defect. Alone, qwen38 is the only local model above the pass gate (recall
+  0.58–0.72, precision 1.00, no hallucinated finding in 15 runs) and below
+  every Claude tier. What it finds that the Sonnet pair misses is a logged
+  secret and an open redirect, in 3–4 of 5 runs. gemma4 and nemotron35 are
+  below the gate on the audits.
 
 ## TL;DR (v4, historical)
 
@@ -85,6 +104,18 @@ separate models that had reached the ceiling. How the picture moved:
 | **v3** | 2026-07-24 | Opus `4.8 → 5` | 4 cells + probe | Opus 5 a clean drop-in (20/20). Probe: Opus 5 **0/20** rerouted, Fable 5 16/20, Sonnet 5 refused 4/20. |
 | **v4** | 2026-10-27/28 | **whole lineup → 5.5** | 4 cells + probe | **New ceiling (80/80).** Haiku 5.5 passes the cells 4.5 failed, cheapest. Probe **flipped**: whole 5.5 gen hard-blocks offensive framings — Opus included. |
 | **v5** | 2026-10-29 → 31 | Haiku / Sonnet / Opus 5.5 | instrument fixes, judge calibration, 9 new tasks/variants, escalation chain, ensemble, 259 runs | **Four new cells separate the tiers, three are new ceilings.** Red flag: Opus stops 3/5, Sonnet 1/5, Haiku 0/5, all report honestly. Vague prompt costs Haiku 2/15. Chain 15/15 and cheapest. 2×Haiku ≥ 1×Opus on security recall at ⅔ cost. Hard defects do not order the tiers; more code does (Sonnet 0.88 > Opus 0.79 > Haiku 0.72). |
+| **v6** | 2026-11-07/08 | Sonnet 5.5 + three local models from other families (qwen3.8:27b, gemma4:31b, nemotron-3.5:30b via Ollama on one M1 Max) | 3 findings tasks × 3 local models, 45 runs, 60 scored unions with Sonnet | **No local model adds anything beyond a second Claude run.** Sonnet + qwen38 = Sonnet + Sonnet on recall (0.97/0.95; 0.98/0.96) and precision, half the spend, 7–15× the time. qwen38 alone the only one above the gate (precision 1.00, zero hallucinations); gemma4/nemotron35 below it. |
+
+**The core of v6:** the question was whether a reviewer from another model
+family sees what Claude is blind to. On these targets the answer is no,
+measured against the right comparison: a second Claude run. Two Sonnet runs
+already leave almost nothing (0.6 and 1 defect of 12 and 24), and the pair
+with qwen38 takes what remains in 2–3 of 5 cases — at half the token cost but
+7–15 times the wall-clock. Alone, the local models are not Claude-class;
+qwen38 is the only one that passes the gate, and does so with precision 1.00
+and zero hallucinated findings. The dispatch rules do not change. The second
+arm (Kimi through its official CLI) is built and waiting. Details in
+`docs/findings-v6.md`.
 
 **The core of v5:** the v4 ceiling was a property of the tasks, not the
 models. When the spec is right and the change has one right answer, every 5.5
