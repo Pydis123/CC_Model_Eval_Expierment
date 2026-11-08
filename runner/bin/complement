@@ -7,7 +7,7 @@ declare(strict_types=1);
  * Does a candidate find what the baseline misses? (cross-family reviewers)
  *
  *   runner/bin/complement --task=<task id> --baseline=<results.jsonl>[,<file>] --candidate=<results.jsonl>[,<file>]
- *                         [--baseline-tiers=<tier>,<tier>] [--mechanical] [--out=<file.md>]
+ *                         [--rejudge=<rejudge.jsonl>[,<file>]] [--baseline-tiers=<tier>,<tier>] [--mechanical] [--out=<file.md>]
  *
  * For every seeded defect that at least one baseline run of the task missed,
  * prints how many baseline runs missed it and how many runs of each candidate
@@ -15,6 +15,11 @@ declare(strict_types=1);
  * A defect the judge credited to a run (observed from another line or file)
  * counts as found; --mechanical counts it as missed, as the detection
  * matrices do.
+ * --rejudge names the re-judge files the campaign manifest lists for a
+ * results file (`rejudge` in results/campaigns.json); their metrics replace
+ * the rows' own for every run id they contain, highest prompt version first,
+ * as the campaign report does. Without it the rows' own judge verdicts are
+ * used, which for a re-judged campaign is not the view its report prints.
  * Reads aggregate rows only (`missed_defect_ids`, `judge_credited_defect_ids`);
  * makes no model call and never opens task prompts or ground truth.
  */
@@ -22,11 +27,12 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use LlmDispatch\Runner\Analysis\ComplementTable;
+use LlmDispatch\Runner\Analysis\RejudgeOverlay;
 use LlmDispatch\Runner\Support\RepoPath;
 
-$opts = getopt('', ['task:', 'baseline:', 'candidate:', 'baseline-tiers::', 'mechanical', 'out::']);
+$opts = getopt('', ['task:', 'baseline:', 'candidate:', 'rejudge::', 'baseline-tiers::', 'mechanical', 'out::']);
 if (!isset($opts['task'], $opts['baseline'], $opts['candidate'])) {
-    fwrite(STDERR, "usage: complement --task=<id> --baseline=<results.jsonl>[,<file>] --candidate=<results.jsonl>[,<file>] [--baseline-tiers=<tier>,<tier>] [--mechanical] [--out=<file.md>]\n");
+    fwrite(STDERR, "usage: complement --task=<id> --baseline=<results.jsonl>[,<file>] --candidate=<results.jsonl>[,<file>] [--rejudge=<rejudge.jsonl>[,<file>]] [--baseline-tiers=<tier>,<tier>] [--mechanical] [--out=<file.md>]\n");
     exit(2);
 }
 $repoRoot = dirname(__DIR__, 2);
@@ -50,13 +56,23 @@ $readRows = static function (string $spec) use ($repoRoot, $taskId): array {
     return $rows;
 };
 
+$rejudgeRows = [];
+foreach (isset($opts['rejudge']) ? explode(',', (string) $opts['rejudge']) : [] as $file) {
+    foreach (file(RepoPath::resolve($repoRoot, $file), FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+        $rj = json_decode($line, true);
+        if (is_array($rj)) {
+            $rejudgeRows[] = $rj;
+        }
+    }
+}
+
 $baselineTiers = isset($opts['baseline-tiers']) ? explode(',', (string) $opts['baseline-tiers']) : null;
 $baseline = array_values(array_filter(
-    $readRows((string) $opts['baseline']),
+    RejudgeOverlay::apply($readRows((string) $opts['baseline']), $rejudgeRows),
     static fn(array $row): bool => $baselineTiers === null || in_array($row['model_tier'], $baselineTiers, true),
 ));
 $candidates = [];
-foreach ($readRows((string) $opts['candidate']) as $row) {
+foreach (RejudgeOverlay::apply($readRows((string) $opts['candidate']), $rejudgeRows) as $row) {
     $candidates[(string) $row['model_tier']][] = $row;
 }
 if ($baseline === [] || $candidates === []) {

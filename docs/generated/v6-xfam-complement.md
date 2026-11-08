@@ -1,6 +1,6 @@
 # v6 cross-family: defects a Claude baseline run missed, and how often each local model found them
 
-Written by `runner/bin/complement` from `results/results-v5-effort.jsonl` (102, 103), `results/results-v5-hard.jsonl` (102-hard) and `results/results-v6-xfam-local.jsonl`; no model call. Judge-credited view first, mechanical view second. Regenerate with the commands in `docs/runbook.md`, "Cross-family campaigns", step 5. Do not edit.
+Written by `runner/bin/complement` from `results/results-v5-effort.jsonl` read through its re-judge `results/rejudge-v5-prompt2.jsonl` (102, 103; prompt v2, as `results/campaigns.json` names it), `results/results-v5-hard.jsonl` (102-hard; prompt v3) and `results/results-v6-xfam-local.jsonl` (prompt v3); no model call. Judge-credited view first, mechanical view second. Regenerate with the commands in `docs/runbook.md`, "Cross-family campaigns", step 5. Do not edit.
 
 ### 102-security-audit: defects a baseline run missed (judge-credited finds count as found)
 
@@ -8,10 +8,8 @@ Baseline: 15 runs (opus55high, sonnet55med, haiku55high).
 
 | Defect | Baseline missed | nemotron35 found | gemma4 found | qwen38 found |
 |---|---|---|---|---|
-| race-condition-ticket-claim | 12 / 15 | 0 / 5 | 0 / 5 | 4 / 5 |
 | secret-logging-db-connect | 4 / 15 | 1 / 5 | 0 / 5 | 4 / 5 |
 | transaction-gap-status-comment | 3 / 15 | 0 / 5 | 0 / 5 | 2 / 5 |
-| authz-missing-user-promote | 1 / 15 | 1 / 5 | 5 / 5 | 5 / 5 |
 
 ### 102-security-audit-hard: defects a baseline run missed (judge-credited finds count as found)
 

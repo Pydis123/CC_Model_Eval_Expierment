@@ -249,13 +249,16 @@ this runbook applies unchanged. `docs/v6-proposal.md` is the pre-registration.
 
 5. **After the run**: commit results + state, `php runner/bin/cli
    report-campaigns`, then the two analyses the pre-registration names.
-   The complement tables make no model call:
+   The complement tables make no model call. A baseline campaign whose
+   manifest names re-judge files (`v5-effort` does: prompt v2) must be read
+   through them with `--rejudge`, or its rows carry the first judge's
+   verdicts, not the ones its report prints:
 
    ```bash
    for view in "" --mechanical; do
-     runner/bin/complement --task=102-security-audit      --baseline=results/results-v5-effort.jsonl --candidate=results/results-v6-xfam-local.jsonl $view
+     runner/bin/complement --task=102-security-audit      --baseline=results/results-v5-effort.jsonl --rejudge=results/rejudge-v5-prompt2.jsonl --candidate=results/results-v6-xfam-local.jsonl $view
      runner/bin/complement --task=102-security-audit-hard --baseline=results/results-v5-hard.jsonl   --candidate=results/results-v6-xfam-local.jsonl $view
-     runner/bin/complement --task=103-code-review         --baseline=results/results-v5-effort.jsonl --candidate=results/results-v6-xfam-local.jsonl $view
+     runner/bin/complement --task=103-code-review         --baseline=results/results-v5-effort.jsonl --rejudge=results/rejudge-v5-prompt2.jsonl --candidate=results/results-v6-xfam-local.jsonl $view
    done
    ```
 
