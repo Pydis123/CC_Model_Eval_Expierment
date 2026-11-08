@@ -58,6 +58,11 @@ docs/                    # methodology, findings, limitations
 - **Never edit `results/results.jsonl` by hand.** It's append-only and experiment data.
 - **Never commit `worktrees/`** — gitignored.
 - **Do not modify `experiment_config.json` or `state.json` mid-experiment** without documenting why in `docs/limitations.md`.
+- **A re-judged campaign is read only through its re-judge files.** When
+  `results/campaigns.json` lists `rejudge` files for a campaign, every tool
+  (`--rejudge=`) and every hand-computed figure applies that overlay; the raw
+  rows' `metrics` hold the first judge's verdicts and overstate the misses.
+  Seen twice in v6 before it was caught.
 - **Mock-project's `CLAUDE.md` is off-limits from a "help the subagent" perspective** — never add hints there that bias results.
 - **Campaigns are launched by the operator, never from an assistant session.**
   `docs/runbook.md` is the procedure; `runner/bin/campaign <name>` is the one
