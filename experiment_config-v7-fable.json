@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "experiment_name": "llm-dispatch-v7-fable",
+  "plan_seed": 42,
+  "n_replicates": 5,
+  "max_iterations_per_run": 2,
+  "max_wall_clock_seconds": 2400,
+  "tiers": [
+    "fable52"
+  ],
+  "task_ids": [
+    "002-crud-ticket-tag-vague",
+    "007-batch-close-rbac-vague",
+    "108-query-budget-perf-vague"
+  ],
+  "judge_model": "claude-opus-4-8",
+  "pinned_models": {
+    "fable52": null
+  },
+  "policy": "retry-only",
+  "db": {
+    "host": "127.0.0.1",
+    "port": 3307,
+    "database": "ticket_system",
+    "user": "ticket_app",
+    "password": "ticket_app_pw"
+  },
+  "comment": "v7 C6 Fable 5.2 on the vague variants (docs/v7-proposal.md), against v5-vague. Pin: --fable52=claude-fable-5-2.",
+  "effort": {
+    "fable52": "high"
+  }
+}

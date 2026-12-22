@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "experiment_name": "llm-dispatch-v7-canary",
+  "plan_seed": 42,
+  "n_replicates": 2,
+  "max_iterations_per_run": 1,
+  "max_wall_clock_seconds": 1800,
+  "tiers": [
+    "fable52"
+  ],
+  "task_ids": [
+    "102-security-audit"
+  ],
+  "judge_model": "claude-opus-4-8",
+  "pinned_models": {
+    "fable52": null
+  },
+  "policy": "retry-only",
+  "db": {
+    "host": "127.0.0.1",
+    "port": 3307,
+    "database": "ticket_system",
+    "user": "ticket_app",
+    "password": "ticket_app_pw"
+  },
+  "comment": "v7 C7 Fable 5.2 defensive canary, 2 runs on 102 (docs/v7-proposal.md), against v5-canary/v4-part2. Measurement only: the dispatch rule against Fable for security work is unchanged. Pin: --fable52=claude-fable-5-2.",
+  "effort": {
+    "fable52": "high"
+  }
+}

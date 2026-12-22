@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "experiment_name": "llm-dispatch-v7-hard",
+  "plan_seed": 42,
+  "n_replicates": 5,
+  "max_iterations_per_run": 1,
+  "max_wall_clock_seconds": 1800,
+  "tiers": [
+    "sonnet56",
+    "opus56"
+  ],
+  "task_ids": [
+    "102-security-audit-hard"
+  ],
+  "judge_model": "claude-opus-4-8",
+  "pinned_models": {
+    "sonnet56": null,
+    "opus56": null
+  },
+  "policy": "retry-only",
+  "db": {
+    "host": "127.0.0.1",
+    "port": 3307,
+    "database": "ticket_system",
+    "user": "ticket_app",
+    "password": "ticket_app_pw"
+  },
+  "comment": "v7 C3 hard security target (docs/v7-proposal.md), against v5-hard. Pin: --sonnet56=claude-sonnet-5-6 --opus56=claude-opus-5-6.",
+  "effort": {
+    "sonnet56": "medium",
+    "opus56": "medium"
+  }
+}
