@@ -1,0 +1,48 @@
+{
+    "schema_version": 1,
+    "experiment_started_at": null,
+    "pinned_models": {
+        "sonnet56high": "claude-sonnet-5-6"
+    },
+    "next_run_idx": 5,
+    "completed_runs": [
+        {
+            "run_id": "6039c15a3f35",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "sonnet56high",
+            "n": 3,
+            "claimed_at": "2026-12-23T04:01:05Z"
+        },
+        {
+            "run_id": "f5255026f4e8",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "sonnet56high",
+            "n": 1,
+            "claimed_at": "2026-12-23T04:04:55Z"
+        },
+        {
+            "run_id": "003ae6a0d317",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "sonnet56high",
+            "n": 2,
+            "claimed_at": "2026-12-23T04:08:07Z"
+        },
+        {
+            "run_id": "18ae4aec92f3",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "sonnet56high",
+            "n": 4,
+            "claimed_at": "2026-12-23T04:13:45Z"
+        },
+        {
+            "run_id": "494be4db9cca",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "sonnet56high",
+            "n": 5,
+            "claimed_at": "2026-12-23T04:17:03Z"
+        }
+    ],
+    "remaining_runs": [],
+    "current_session_tokens_est": 0,
+    "current_session_started_at": null
+}

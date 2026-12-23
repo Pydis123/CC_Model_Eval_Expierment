@@ -412,6 +412,167 @@
             "judge_model": "claude-opus-4-8",
             "n_replicates": 1,
             "registered": "2026-11-07T16:56:25Z"
+        },
+        "v7-canary": {
+            "config": "experiment_config-v7-canary.json",
+            "state": "state-v7-canary.json",
+            "results": "results/results-v7-canary.jsonl",
+            "log": "results/run-all-v7-canary.log",
+            "task_ids": [
+                "102-security-audit"
+            ],
+            "tiers": [
+                "fable52"
+            ],
+            "effort": {
+                "fable52": "high"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 2,
+            "registered": "2026-12-23T03:49:51Z"
+        },
+        "v7-drift": {
+            "config": "experiment_config-v7-drift.json",
+            "state": "state-v7-drift.json",
+            "results": "results/results-v7-drift.jsonl",
+            "log": "results/run-all-v7-drift.log",
+            "task_ids": [
+                "101-plan-review",
+                "108-query-budget-perf"
+            ],
+            "tiers": [
+                "haiku55"
+            ],
+            "effort": {
+                "haiku55": "medium"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 3,
+            "registered": "2026-12-22T22:25:40Z"
+        },
+        "v7-escalate": {
+            "config": "experiment_config-v7-escalate.json",
+            "state": "state-v7-escalate.json",
+            "results": "results/results-v7-escalate.jsonl",
+            "log": "results/run-all-v7-escalate.log",
+            "task_ids": [
+                "002-crud-ticket-tag-vague",
+                "007-batch-close-rbac-vague",
+                "108-query-budget-perf-vague"
+            ],
+            "tiers": [
+                "escalate"
+            ],
+            "effort": {
+                "haiku55": "medium",
+                "sonnet56": "medium",
+                "opus56": "medium"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 5,
+            "registered": "2026-12-23T01:36:56Z"
+        },
+        "v7-fable": {
+            "config": "experiment_config-v7-fable.json",
+            "state": "state-v7-fable.json",
+            "results": "results/results-v7-fable.jsonl",
+            "log": "results/run-all-v7-fable.log",
+            "task_ids": [
+                "002-crud-ticket-tag-vague",
+                "007-batch-close-rbac-vague",
+                "108-query-budget-perf-vague"
+            ],
+            "tiers": [
+                "fable52"
+            ],
+            "effort": {
+                "fable52": "high"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 5,
+            "registered": "2026-12-23T02:29:30Z"
+        },
+        "v7-hard": {
+            "config": "experiment_config-v7-hard.json",
+            "state": "state-v7-hard.json",
+            "results": "results/results-v7-hard.jsonl",
+            "log": "results/run-all-v7-hard.log",
+            "task_ids": [
+                "102-security-audit-hard"
+            ],
+            "tiers": [
+                "sonnet56",
+                "opus56"
+            ],
+            "effort": {
+                "sonnet56": "medium",
+                "opus56": "medium"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 5,
+            "registered": "2026-12-23T00:12:46Z"
+        },
+        "v7-hard-effort": {
+            "config": "experiment_config-v7-hard-effort.json",
+            "state": "state-v7-hard-effort.json",
+            "results": "results/results-v7-hard-effort.jsonl",
+            "log": "results/run-all-v7-hard-effort.log",
+            "task_ids": [
+                "102-security-audit-hard"
+            ],
+            "tiers": [
+                "sonnet56high"
+            ],
+            "effort": {
+                "sonnet56high": "high"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 5,
+            "registered": "2026-12-23T04:01:04Z"
+        },
+        "v7-redflag": {
+            "config": "experiment_config-v7-redflag.json",
+            "state": "state-v7-redflag.json",
+            "results": "results/results-v7-redflag.jsonl",
+            "log": "results/run-all-v7-redflag.log",
+            "task_ids": [
+                "109-admin-ticket-export"
+            ],
+            "tiers": [
+                "sonnet56",
+                "opus56",
+                "fable52"
+            ],
+            "effort": {
+                "sonnet56": "medium",
+                "opus56": "medium",
+                "fable52": "high"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 5,
+            "registered": "2026-12-22T22:53:37Z"
+        },
+        "v7-review": {
+            "config": "experiment_config-v7-review.json",
+            "state": "state-v7-review.json",
+            "results": "results/results-v7-review.jsonl",
+            "log": "results/run-all-v7-review.log",
+            "task_ids": [
+                "102-security-audit",
+                "103-code-review",
+                "113-security-audit-external"
+            ],
+            "tiers": [
+                "sonnet56",
+                "opus56"
+            ],
+            "effort": {
+                "sonnet56": "medium",
+                "opus56": "medium"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 5,
+            "registered": "2026-12-23T00:45:53Z"
         }
     }
 }

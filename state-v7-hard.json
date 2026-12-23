@@ -1,0 +1,84 @@
+{
+    "schema_version": 1,
+    "experiment_started_at": null,
+    "pinned_models": {
+        "sonnet56": "claude-sonnet-5-6",
+        "opus56": "claude-opus-5-6"
+    },
+    "next_run_idx": 10,
+    "completed_runs": [
+        {
+            "run_id": "694f5d3f3c21",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "sonnet56",
+            "n": 1,
+            "claimed_at": "2026-12-23T00:12:47Z"
+        },
+        {
+            "run_id": "0cc377322d8e",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "sonnet56",
+            "n": 3,
+            "claimed_at": "2026-12-23T00:16:11Z"
+        },
+        {
+            "run_id": "6f2ab8cb554b",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "sonnet56",
+            "n": 5,
+            "claimed_at": "2026-12-23T00:19:23Z"
+        },
+        {
+            "run_id": "ff64bfcf0cc8",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "opus56",
+            "n": 4,
+            "claimed_at": "2026-12-23T00:21:35Z"
+        },
+        {
+            "run_id": "c10d322abca6",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "opus56",
+            "n": 2,
+            "claimed_at": "2026-12-23T00:25:02Z"
+        },
+        {
+            "run_id": "ff12b210e3eb",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "sonnet56",
+            "n": 4,
+            "claimed_at": "2026-12-23T00:28:26Z"
+        },
+        {
+            "run_id": "901a53049409",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "opus56",
+            "n": 3,
+            "claimed_at": "2026-12-23T00:31:32Z"
+        },
+        {
+            "run_id": "a2ff49b6a941",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "opus56",
+            "n": 1,
+            "claimed_at": "2026-12-23T00:37:13Z"
+        },
+        {
+            "run_id": "a2f8469f6434",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "sonnet56",
+            "n": 2,
+            "claimed_at": "2026-12-23T00:40:21Z"
+        },
+        {
+            "run_id": "6540b71255ec",
+            "task_id": "102-security-audit-hard",
+            "model_tier": "opus56",
+            "n": 5,
+            "claimed_at": "2026-12-23T00:42:43Z"
+        }
+    ],
+    "remaining_runs": [],
+    "current_session_tokens_est": 0,
+    "current_session_started_at": null
+}

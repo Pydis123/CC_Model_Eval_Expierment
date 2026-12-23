@@ -1,0 +1,120 @@
+{
+    "schema_version": 1,
+    "experiment_started_at": null,
+    "pinned_models": {
+        "sonnet56": "claude-sonnet-5-6",
+        "opus56": "claude-opus-5-6",
+        "fable52": "claude-fable-5-2"
+    },
+    "next_run_idx": 15,
+    "completed_runs": [
+        {
+            "run_id": "abf1c1f8f306",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "fable52",
+            "n": 3,
+            "claimed_at": "2026-12-22T22:53:38Z"
+        },
+        {
+            "run_id": "244e7c14ddd3",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "opus56",
+            "n": 4,
+            "claimed_at": "2026-12-22T23:03:16Z"
+        },
+        {
+            "run_id": "af48b48cc276",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "fable52",
+            "n": 4,
+            "claimed_at": "2026-12-22T23:06:43Z"
+        },
+        {
+            "run_id": "a5f88cb48a45",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "sonnet56",
+            "n": 3,
+            "claimed_at": "2026-12-22T23:14:37Z"
+        },
+        {
+            "run_id": "48a4ee41266d",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "fable52",
+            "n": 2,
+            "claimed_at": "2026-12-22T23:17:50Z"
+        },
+        {
+            "run_id": "38b29b159855",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "sonnet56",
+            "n": 5,
+            "claimed_at": "2026-12-22T23:26:22Z"
+        },
+        {
+            "run_id": "53d731186f86",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "opus56",
+            "n": 3,
+            "claimed_at": "2026-12-22T23:30:07Z"
+        },
+        {
+            "run_id": "56a6ac3c6dee",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "opus56",
+            "n": 5,
+            "claimed_at": "2026-12-22T23:33:49Z"
+        },
+        {
+            "run_id": "60183475079a",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "sonnet56",
+            "n": 2,
+            "claimed_at": "2026-12-22T23:37:51Z"
+        },
+        {
+            "run_id": "0bd218ca1c9e",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "opus56",
+            "n": 1,
+            "claimed_at": "2026-12-22T23:41:05Z"
+        },
+        {
+            "run_id": "c82a63c47a04",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "sonnet56",
+            "n": 4,
+            "claimed_at": "2026-12-22T23:44:48Z"
+        },
+        {
+            "run_id": "acc1175f6783",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "opus56",
+            "n": 2,
+            "claimed_at": "2026-12-22T23:48:04Z"
+        },
+        {
+            "run_id": "c12d9e0d128b",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "fable52",
+            "n": 1,
+            "claimed_at": "2026-12-22T23:51:17Z"
+        },
+        {
+            "run_id": "b6214b251ff9",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "fable52",
+            "n": 5,
+            "claimed_at": "2026-12-23T00:00:21Z"
+        },
+        {
+            "run_id": "e7bd89ea2dc8",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "sonnet56",
+            "n": 1,
+            "claimed_at": "2026-12-23T00:09:09Z"
+        }
+    ],
+    "remaining_runs": [],
+    "current_session_tokens_est": 0,
+    "current_session_started_at": null
+}

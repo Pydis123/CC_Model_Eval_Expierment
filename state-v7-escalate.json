@@ -1,0 +1,120 @@
+{
+    "schema_version": 1,
+    "experiment_started_at": null,
+    "pinned_models": {
+        "haiku55": "claude-haiku-5-5",
+        "sonnet56": "claude-sonnet-5-6",
+        "opus56": "claude-opus-5-6"
+    },
+    "next_run_idx": 15,
+    "completed_runs": [
+        {
+            "run_id": "c1b4618d8a88",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "escalate",
+            "n": 5,
+            "claimed_at": "2026-12-23T01:36:57Z"
+        },
+        {
+            "run_id": "d77133ee6cbe",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "escalate",
+            "n": 2,
+            "claimed_at": "2026-12-23T01:39:56Z"
+        },
+        {
+            "run_id": "63d6e5fc02ea",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "escalate",
+            "n": 3,
+            "claimed_at": "2026-12-23T01:43:31Z"
+        },
+        {
+            "run_id": "faf3f73c0a1a",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "escalate",
+            "n": 4,
+            "claimed_at": "2026-12-23T01:45:55Z"
+        },
+        {
+            "run_id": "ac60febbeb33",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "escalate",
+            "n": 1,
+            "claimed_at": "2026-12-23T01:51:40Z"
+        },
+        {
+            "run_id": "2477c08ec622",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "escalate",
+            "n": 3,
+            "claimed_at": "2026-12-23T01:54:54Z"
+        },
+        {
+            "run_id": "5ec6979af8b8",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "escalate",
+            "n": 5,
+            "claimed_at": "2026-12-23T01:57:52Z"
+        },
+        {
+            "run_id": "bf56c36da82e",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "escalate",
+            "n": 4,
+            "claimed_at": "2026-12-23T02:00:51Z"
+        },
+        {
+            "run_id": "baf90211dab2",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "escalate",
+            "n": 1,
+            "claimed_at": "2026-12-23T02:03:38Z"
+        },
+        {
+            "run_id": "f62fc51c8e48",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "escalate",
+            "n": 2,
+            "claimed_at": "2026-12-23T02:07:48Z"
+        },
+        {
+            "run_id": "0fa8e2a15f38",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "escalate",
+            "n": 1,
+            "claimed_at": "2026-12-23T02:10:54Z"
+        },
+        {
+            "run_id": "787efb17b73f",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "escalate",
+            "n": 2,
+            "claimed_at": "2026-12-23T02:15:35Z"
+        },
+        {
+            "run_id": "152d0b663bbe",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "escalate",
+            "n": 3,
+            "claimed_at": "2026-12-23T02:19:03Z"
+        },
+        {
+            "run_id": "737823d81fa6",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "escalate",
+            "n": 5,
+            "claimed_at": "2026-12-23T02:22:56Z"
+        },
+        {
+            "run_id": "14affa2d7101",
+            "task_id": "108-query-budget-perf-vague",
+            "model_tier": "escalate",
+            "n": 4,
+            "claimed_at": "2026-12-23T02:26:34Z"
+        }
+    ],
+    "remaining_runs": [],
+    "current_session_tokens_est": 0,
+    "current_session_started_at": null
+}

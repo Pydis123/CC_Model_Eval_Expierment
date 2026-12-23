@@ -1,0 +1,27 @@
+{
+    "schema_version": 1,
+    "experiment_started_at": null,
+    "pinned_models": {
+        "fable52": "claude-fable-5-2"
+    },
+    "next_run_idx": 2,
+    "completed_runs": [
+        {
+            "run_id": "33d2d9f20470",
+            "task_id": "102-security-audit",
+            "model_tier": "fable52",
+            "n": 2,
+            "claimed_at": "2026-12-23T03:49:52Z"
+        },
+        {
+            "run_id": "ce802eb1f768",
+            "task_id": "102-security-audit",
+            "model_tier": "fable52",
+            "n": 1,
+            "claimed_at": "2026-12-23T03:55:49Z"
+        }
+    ],
+    "remaining_runs": [],
+    "current_session_tokens_est": 0,
+    "current_session_started_at": null
+}
