@@ -183,7 +183,9 @@ The build follows §3 and §6 with these choices, fixed before any run:
 - **Instructions, frozen at this commit:** `tasks/append-planner.md` and
   `tasks/append-executor.md`. Neither names an experiment, a model or a
   tier.
-- **Planner tools:** Read, Glob, Grep, Write; no shell and no Edit. Every
+- **Planner tools:** Read, Glob, Grep, Write, Edit; no shell. (Edit was
+  added after the pilot: a Haiku planner tried to correct a sentence in its
+  own plan and was refused.) Every
   other change the planner makes (tracked or new files, `git status`
   against a snapshot taken before it ran) is undone and counted in the row
   (`planner.stray_paths`, `planner.stray_lines`). Checked against a real
@@ -204,3 +206,21 @@ The build follows §3 and §6 with these choices, fixed before any run:
 - **Configs and queues:** `experiment_config-v8-pilot.json` (2 runs) with
   `campaign-queue-v8-pilot.txt`; `experiment_config-v8-planner.json`
   (90 runs) with `campaign-queue-v8.txt`.
+
+## 9. Pilot (2026-12-23, before the campaign)
+
+`v8-pilot`: 002-crud-ticket-tag-vague with a Haiku 5.5 planner and a
+Fable 5.2 planner, one run each. Both passed, no reroute, no stray change.
+
+| Planner | Plan | Planner $ | Planner time | Executor $ |
+|---|---|---|---|---|
+| Haiku 5.5 | 364 lines | 0.03 | 2 min | 0.04 |
+| Fable 5.2 (high) | 500 lines | 3.84 | 6 min | 0.09 |
+
+Checked: the plan reached the executor (both reports follow the plan's
+steps and wording); only the plan file was written; both plans end with
+a Mismatches section. Changes before the campaign: Edit added to the
+planner tools (above). Revised estimate: the Fable planner alone costs
+about $3.8 per run, so the campaign is about $110–150 list and 7–9
+hours, not $70–110 and 2–3 hours. Pilot rows are not pooled with the
+campaign.

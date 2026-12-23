@@ -1,0 +1,28 @@
+{
+    "schema_version": 1,
+    "experiment_started_at": null,
+    "pinned_models": {
+        "fable52": "claude-fable-5-2",
+        "haiku55": "claude-haiku-5-5"
+    },
+    "next_run_idx": 2,
+    "completed_runs": [
+        {
+            "run_id": "736178a63b75",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-haiku55",
+            "n": 1,
+            "claimed_at": "2026-12-23T17:28:46Z"
+        },
+        {
+            "run_id": "a84f97ca22e8",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-fable52",
+            "n": 1,
+            "claimed_at": "2026-12-23T17:33:40Z"
+        }
+    ],
+    "remaining_runs": [],
+    "current_session_tokens_est": 0,
+    "current_session_started_at": null
+}

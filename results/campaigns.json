@@ -597,6 +597,26 @@
             "judge_model": "claude-opus-4-8",
             "n_replicates": 5,
             "registered": "2026-12-23T00:45:53Z"
+        },
+        "v8-pilot": {
+            "config": "experiment_config-v8-pilot.json",
+            "state": "state-v8-pilot.json",
+            "results": "results/results-v8-pilot.jsonl",
+            "log": "results/run-all-v8-pilot.log",
+            "task_ids": [
+                "002-crud-ticket-tag-vague"
+            ],
+            "tiers": [
+                "plan-fable52",
+                "plan-haiku55"
+            ],
+            "effort": {
+                "haiku55": "medium",
+                "fable52": "high"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 1,
+            "registered": "2026-12-23T17:28:45Z"
         }
     }
 }

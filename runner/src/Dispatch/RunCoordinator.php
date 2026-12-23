@@ -13,7 +13,7 @@ final class RunCoordinator
     private const MAX_RATE_LIMIT_RETRIES_PER_ITERATION = 3;
 
     /** The planner reads and writes its plan; it has no shell and cannot edit files. */
-    public const PLANNER_TOOLS = ['Read', 'Glob', 'Grep', 'Write'];
+    public const PLANNER_TOOLS = ['Read', 'Glob', 'Grep', 'Write', 'Edit'];
 
     /**
      * @param callable(int): void $sleeper
