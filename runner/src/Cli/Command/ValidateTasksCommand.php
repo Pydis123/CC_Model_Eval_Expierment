@@ -71,6 +71,11 @@ final class ValidateTasksCommand implements CommandInterface
             $reasons[] = "prompt_file missing: " . (is_string($promptFile) ? $promptFile : '(none)');
         }
 
+        $appendFile = $task['prompt_append_file'] ?? null;
+        if ($appendFile !== null && (!is_string($appendFile) || !is_file($this->tasksDir . '/' . $appendFile))) {
+            $reasons[] = "prompt_append_file missing: " . (is_string($appendFile) ? $appendFile : '(not a string)');
+        }
+
         $criteria = is_array($task['success_criteria'] ?? null) ? $task['success_criteria'] : [];
         foreach ($criteria as $criterion) {
             if (!is_array($criterion)) {

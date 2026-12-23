@@ -114,3 +114,42 @@ Fable is unchanged by running it.
 - `max` effort, and `low` on review cells: the vendor documentation already
   advises against both.
 - Mythos 5.2: limited to verified organisations.
+
+## 6. Follow-up C9: a full-detail prompt on 102-hard (pre-registered 2026-12-23)
+
+Written after C1–C8 had run and before C9 runs. It tests the one cause
+`docs/findings-v7.md` §3 proposes for the 102-hard drop: the 5.6 models
+report fewer findings, not wrong ones.
+
+**Variant.** `102-security-audit-hard-fulldetail` is 102-hard with one
+generic paragraph appended (`tasks/append-full-detail.md`: report every
+finding with evidence, low-severity and defence-in-depth included; do not
+leave findings out for brevity). Ground truth, export, criteria and limits
+are those of 102-hard; the runner appends the file (`prompt_append_file`),
+so the 102 prompt was neither opened nor copied by the session that wrote
+this.
+
+**Arms** (`v7-fulldetail`, N = 5, one iteration): Sonnet 5.6 and Opus 5.6 at
+medium; Sonnet 5.5 at high and Opus 5.5 at medium as the control, so the
+effect of the prompt is read per model rather than against the v5 rows only.
+20 runs.
+
+**Predictions.**
+- Sonnet 5.6 rises from 0.74 to 0.80–0.88, Opus 5.6 from 0.65 to 0.72–0.82;
+  both report more findings per run than in C3; precision stays ≥ 0.95.
+- Sonnet 5.5 and Opus 5.5 move by at most ± 0.04 from v5 (0.88, 0.79): the
+  paragraph adds nothing for a model that already reports in full.
+
+**Rules.**
+- If both 5.6 models gain ≥ 0.06 and the 5.5 arms do not, the cause is
+  reporting, not detection. The guidance then says: 5.6 for security review
+  only with a full-detail instruction, and the comparison with 5.5 is
+  read at the prompted level.
+- If Sonnet 5.6 prompted reaches Sonnet 5.5's recall (within 0.04) at no
+  more than 1.3× its cost, Sonnet 5.6 becomes acceptable for large security
+  reviews with that prompt.
+- If neither 5.6 model gains ≥ 0.06, the drop is detection, and the "5.5 for
+  large security reviews" rule stands without qualification.
+- If the 5.5 arms also gain ≥ 0.06, the paragraph is a general improvement:
+  the review prompts in the guidance get it, and the 5.5/5.6 comparison is
+  re-read at the prompted level.

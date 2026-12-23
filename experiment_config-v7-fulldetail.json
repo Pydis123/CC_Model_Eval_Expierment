@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "experiment_name": "llm-dispatch-v7-fulldetail",
+  "plan_seed": 42,
+  "n_replicates": 5,
+  "max_iterations_per_run": 1,
+  "max_wall_clock_seconds": 1800,
+  "tiers": [
+    "sonnet56",
+    "opus56",
+    "sonnet55",
+    "opus55"
+  ],
+  "task_ids": [
+    "102-security-audit-hard-fulldetail"
+  ],
+  "judge_model": "claude-opus-4-8",
+  "pinned_models": {
+    "sonnet56": null,
+    "opus56": null,
+    "sonnet55": null,
+    "opus55": null
+  },
+  "policy": "retry-only",
+  "db": {
+    "host": "127.0.0.1",
+    "port": 3307,
+    "database": "ticket_system",
+    "user": "ticket_app",
+    "password": "ticket_app_pw"
+  },
+  "comment": "v7 C9 full-detail prompt variant of 102-hard (docs/v7-proposal.md §6): the 102 prompt plus tasks/append-full-detail.md, on Sonnet/Opus 5.6 at medium and, as the control that says whether the prompt helps every model, Sonnet 5.5 at high and Opus 5.5 at medium (the v5-hard pins). Against v7-hard and v5-hard. Pin: --sonnet56=claude-sonnet-5-6 --opus56=claude-opus-5-6 --sonnet55=claude-sonnet-5-5 --opus55=claude-opus-5-5.",
+  "effort": {
+    "sonnet56": "medium",
+    "opus56": "medium",
+    "sonnet55": "high",
+    "opus55": "medium"
+  }
+}

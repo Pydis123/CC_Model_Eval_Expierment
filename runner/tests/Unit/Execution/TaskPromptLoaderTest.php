@@ -65,4 +65,34 @@ final class TaskPromptLoaderTest extends TestCase
 
         (new TaskPromptLoader($this->tasksDir))->load('001');
     }
+
+    public function testAppendsPromptAppendFileAfterThePrompt(): void
+    {
+        file_put_contents($this->tasksDir . '/001-v.json', json_encode([
+            'id' => '001-v',
+            'prompt_file' => '001.prompt.md',
+            'prompt_append_file' => 'append.md',
+        ]));
+        file_put_contents($this->tasksDir . '/001.prompt.md', "Please implement the thing.\n");
+        file_put_contents($this->tasksDir . '/append.md', "Report everything.\n");
+
+        $loaded = (new TaskPromptLoader($this->tasksDir))->load('001-v');
+
+        $this->assertSame("Please implement the thing.\n\nReport everything.\n", $loaded->prompt);
+    }
+
+    public function testThrowsIfPromptAppendFileMissing(): void
+    {
+        file_put_contents($this->tasksDir . '/001-v.json', json_encode([
+            'id' => '001-v',
+            'prompt_file' => '001.prompt.md',
+            'prompt_append_file' => 'missing.md',
+        ]));
+        file_put_contents($this->tasksDir . '/001.prompt.md', 'Please implement the thing.');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessageMatches('/prompt append file missing/i');
+
+        (new TaskPromptLoader($this->tasksDir))->load('001-v');
+    }
 }

@@ -107,6 +107,26 @@ final class ValidateTasksCommandTest extends TestCase
         self::assertSame(2, $exit);
     }
 
+    public function testFailsOnMissingPromptAppendFile(): void
+    {
+        $tasksDir = $this->tempDir();
+        $repoRoot = $this->tempDir();
+
+        file_put_contents($tasksDir . '/904-variant.prompt.md', "Do the thing.\n");
+        file_put_contents($tasksDir . '/904-variant.json', (string) json_encode([
+            'id' => '904-variant',
+            'prompt_file' => '904-variant.prompt.md',
+            'prompt_append_file' => '904-missing-append.md',
+            'success_criteria' => [],
+        ]));
+
+        $cmd = new ValidateTasksCommand($tasksDir, $repoRoot);
+        $this->expectOutputRegex('/prompt_append_file missing/');
+        $exit = $cmd->run([]);
+
+        self::assertSame(2, $exit);
+    }
+
     /**
      * v5-notax regression (2026-10-29): a task variant that declares shared
      * fixtures must fail validation when that directory does not exist, so a
