@@ -492,6 +492,30 @@
             "n_replicates": 5,
             "registered": "2026-12-23T02:29:30Z"
         },
+        "v7-fulldetail": {
+            "config": "experiment_config-v7-fulldetail.json",
+            "state": "state-v7-fulldetail.json",
+            "results": "results/results-v7-fulldetail.jsonl",
+            "log": "results/run-all-v7-fulldetail.log",
+            "task_ids": [
+                "102-security-audit-hard-fulldetail"
+            ],
+            "tiers": [
+                "sonnet56",
+                "opus56",
+                "sonnet55",
+                "opus55"
+            ],
+            "effort": {
+                "sonnet56": "medium",
+                "opus56": "medium",
+                "sonnet55": "high",
+                "opus55": "medium"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 5,
+            "registered": "2026-12-23T11:45:42Z"
+        },
         "v7-hard": {
             "config": "experiment_config-v7-hard.json",
             "state": "state-v7-hard.json",
