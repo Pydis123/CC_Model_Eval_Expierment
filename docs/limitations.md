@@ -913,3 +913,13 @@ the rows should know:
 - **N = 5 per cell** (N = 3 drift, N = 2 canary). The red-flag 0/5 against
   3/5 and the 102-hard drops of 0.14 are outside the run-to-run spread of
   v5; the 102/103/113 differences are within it.
+- **C9 follow-up (`v7-fulldetail`, 20 runs, 2026-12-23) on CLI 2.1.357**,
+  one patch version after the C1–C8 runs. The variant is built by the new
+  `prompt_append_file` task key: the runner appends a generic paragraph to
+  the 102 prompt, so the assistant session that wrote it never opened or
+  copied that prompt. C9 was designed after C1–C8 were known; its
+  predictions and rules were committed before it ran (`825af7d`), but the
+  cell exists because of what C3 showed.
+- **The full-detail paragraph doubles unseeded findings** (about 14 a run).
+  Adjusted precision stays at 0.99–1.00 under the Opus 4.8 judge; no second
+  judge has read these rows, and judging costs about twice as much per run.

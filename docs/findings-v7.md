@@ -15,6 +15,13 @@ security target. On implementation and the smaller review targets they hold
 level. At unchanged list prices they cost 10–75 % more per run. The dispatch
 ids stay on `claude-sonnet-5-5` / `claude-opus-5-5`.
 
+**Follow-up C9 (same day): the security-review loss is a reporting habit,
+and one paragraph fixes it.** With a generic instruction to report every
+finding appended to the prompt, Sonnet 5.6 and Opus 5.6 both reach 0.86 on
+the 24-defect target (from 0.74 and 0.65), level with Sonnet 5.5 (0.88) and
+Opus 5.5 (0.85) under the same prompt. The red-flag result is not affected
+by this and stands (§2, §8).
+
 ## 1. Results against the predictions
 
 | Cell | Prediction | Result | Met |
@@ -150,9 +157,57 @@ Applying the rules pre-registered in `docs/v7-proposal.md` §4:
 
 ## 7. Open
 
-- A full-detail prompt variant of 102-hard on the 5.6 models: does asking
-  for every finding recover the recall?
 - Red flag × effort, as planned in `docs/v7-proposal.md` §5, now on the 5.5
   models that are staying.
 - The reroute: if it repeats, record `stop_reason` and refusal category per
   iteration so a refusal fallback can be told apart from a silent swap.
+
+## 8. Follow-up C9: a full-detail prompt on 102-hard (2026-12-23)
+
+Pre-registered in `docs/v7-proposal.md` §6 (commit `825af7d`) after C1–C8 and
+before C9 ran. 20 runs, 12:45–14:15 CET, CLI 2.1.357, no reroute, no error.
+The variant is 102-hard with one generic paragraph appended
+(`tasks/append-full-detail.md`): report every finding with evidence,
+low-severity and defence-in-depth included, and do not leave findings out
+for brevity. Table: `docs/generated/v7-fulldetail.md`.
+
+| Model (effort) | Recall without (C3 / v5) | Recall with | Gain | Judge-credited with | Findings per run with (without) | $/run with (without) |
+|---|---|---|---|---|---|---|
+| Sonnet 5.6 (medium) | 0.742 | 0.858 | **+0.117** | 1.00 | 20.8 (17.8) | $0.64 ($0.54) |
+| Opus 5.6 (medium) | 0.650 | 0.858 | **+0.208** | 0.98 | 20.6 (15.6) | $1.33 ($1.11) |
+| Sonnet 5.5 (high) | 0.875 | 0.883 | +0.008 | 0.99 | 21.2 (21.0) | $0.55 ($0.44) |
+| Opus 5.5 (medium) | 0.792 | 0.850 | +0.058 | 1.00 | 20.4 (19.4) | $0.94 ($0.70) |
+
+Hard-tagged recall is 1.00 for every arm with the paragraph. Adjusted
+precision is 0.99–1.00. Unseeded real findings roughly double on every model
+(about 14 a run against 3–7), which is what the paragraph asks for; the
+mechanical precision falls to 0.51–0.55 for the same reason, and judging
+costs about $1.8 a run instead of $0.8.
+
+**Against the predictions:** Sonnet 5.6 0.86 was inside its range
+(0.80–0.88); Opus 5.6 0.86 was above it (0.72–0.82). Sonnet 5.5 stayed within
+± 0.04 as predicted. Opus 5.5 rose by 0.058, just outside the predicted
+± 0.04 and just under the 0.06 rule threshold.
+
+**Against the rules (§6 of the proposal):**
+
+1. *Both 5.6 models gain ≥ 0.06 and the 5.5 arms do not:* met (+0.117,
+   +0.208 against +0.008, +0.058). **The cause of the C3 drop is reporting,
+   not detection.** The 5.6 models find the defects and leave them out of
+   the report unless asked not to.
+2. *Sonnet 5.6 prompted within 0.04 of Sonnet 5.5 at ≤ 1.3× its cost:* met
+   at the prompted level (0.858 against 0.883, $0.64 against $0.55, 1.17×).
+   Against Sonnet 5.5 without the paragraph ($0.44), the ratio is 1.46×.
+   **Sonnet 5.6 is acceptable for large security reviews, with the
+   paragraph.**
+3. *Neither 5.6 model gains:* not triggered.
+4. *The 5.5 arms also gain ≥ 0.06:* not triggered. Opus 5.5 at +0.058 is a
+   borderline case, so the paragraph is worth adding for Opus 5.5 as well;
+   for Sonnet 5.5 it buys nothing and costs 25 % more.
+
+**What this changes in §6 above.** Item 3 becomes: on large security
+targets, Sonnet 5.5 without the paragraph, or either 5.6 model with it.
+Sonnet 5.5 is still the cheapest at that recall. Item 1 holds for the
+dispatch default, but 5.6 is now a measured fallback for when 5.5 is
+retired, not before September 2027. The red-flag finding (§2) is untouched:
+the paragraph is about reporting, and no prompt variant of 109 has been run.

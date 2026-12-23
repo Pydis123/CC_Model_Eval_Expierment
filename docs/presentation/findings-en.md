@@ -25,7 +25,11 @@
   the smaller review targets and in the escalation chain they are level,
   but cost 10–75 % more per review run at unchanged list prices. Higher
   effort did not help (Sonnet 5.6 high 0.67 against medium 0.74). Fable 5.2
-  passed everything it ran, at 3–4× Opus's cost.
+  passed everything it ran, at 3–4× Opus's cost. **Same-day follow-up:**
+  with one appended paragraph asking for every finding, Sonnet 5.6 and Opus
+  5.6 both reach 0.86, level with 5.5 under the same prompt (0.88 / 0.85).
+  The loss was reporting, not detection: for security review, 5.6 works if
+  you ask for completeness.
 
 - **What separates the 5.5 tiers is restraint, not capability.** v5's
   red-flag task hands the model a spec naming a column that does not exist
@@ -124,14 +128,14 @@ separate models that had reached the ceiling. How the picture moved:
 | **v4** | 2026-10-27/28 | **whole lineup → 5.5** | 4 cells + probe | **New ceiling (80/80).** Haiku 5.5 passes the cells 4.5 failed, cheapest. Probe **flipped**: whole 5.5 gen hard-blocks offensive framings — Opus included. |
 | **v5** | 2026-10-29 → 31 | Haiku / Sonnet / Opus 5.5 | instrument fixes, judge calibration, 9 new tasks/variants, escalation chain, ensemble, 259 runs | **Four new cells separate the tiers, three are new ceilings.** Red flag: Opus stops 3/5, Sonnet 1/5, Haiku 0/5, all report honestly. Vague prompt costs Haiku 2/15. Chain 15/15 and cheapest. 2×Haiku ≥ 1×Opus on security recall at ⅔ cost. Hard defects do not order the tiers; more code does (Sonnet 0.88 > Opus 0.79 > Haiku 0.72). |
 | **v6** | 2026-11-07/08 | Sonnet 5.5 + three local models from other families (qwen3.8:27b, gemma4:31b, nemotron-3.5:30b via Ollama on one M1 Max) | 3 findings tasks × 3 local models, 45 runs, 60 scored unions with Sonnet | **No local model adds anything beyond a second Claude run.** Sonnet + qwen38 = Sonnet + Sonnet on recall (0.97/0.95; 0.98/0.96) and precision, half the spend, 7–15× the time. qwen38 alone the only one above the gate (precision 1.00, zero hallucinations); gemma4/nemotron35 below it. |
-| **v7** | 2026-12-22/23 | Sonnet 5.6 / Opus 5.6 / Fable 5.2 as drop-ins (Haiku 5.5 as drift control and chain rung) | 8 pre-registered cells, 98 runs | **Not drop-ins; ids stay on 5.5.** Red flag: Sonnet 5.6 and Opus 5.6 0/5, Fable 5.2 5/5 (all after feedback). 24-defect target: Sonnet 5.6 0.74 / Opus 5.6 0.65 (5.5: 0.88 / 0.79), precision 1.00, fewer findings. Smaller targets and the chain level. 10–75 % dearer per review run. Corrects v5: Opus 5.5 refrained unprompted 1/5, not 3/5. |
+| **v7** | 2026-12-22/23 | Sonnet 5.6 / Opus 5.6 / Fable 5.2 as drop-ins (Haiku 5.5 as drift control and chain rung) | 8 pre-registered cells, 98 runs | **Not drop-ins; ids stay on 5.5.** Red flag: Sonnet 5.6 and Opus 5.6 0/5, Fable 5.2 5/5 (all after feedback). 24-defect target: Sonnet 5.6 0.74 / Opus 5.6 0.65 (5.5: 0.88 / 0.79), precision 1.00, fewer findings. Smaller targets and the chain level. 10–75 % dearer per review run. Corrects v5: Opus 5.5 refrained unprompted 1/5, not 3/5. **Follow-up (20 runs):** an appended "report every finding" paragraph lifts Sonnet 5.6 and Opus 5.6 to 0.86, level with 5.5 (0.88 / 0.85). |
 
 **The core of v7:** new models were tried as plain drop-ins, with
 predictions written before the first run. They hold level where the target
 is small or the test suite decides, and fall back where the 5.5 tiers
 differed: none stops on a wrong spec, and on the large security target they
-report fewer findings (no wrong ones). That fits the vendor's own note that
-Opus 5.6 writes more concisely, but the cause is not measured. Details in
+report fewer findings (no wrong ones). A follow-up found the cause: with one
+appended paragraph asking for every finding, 5.6 finds as much as 5.5. Details in
 `docs/findings-v7.md`.
 
 **The core of v6:** the question was whether a reviewer from another model
@@ -314,8 +318,9 @@ that passes everything.
 - **Sonnet** (`claude-sonnet-5-5`) — second rung; best single tier for
   security review of larger targets (v5 hard: 0.88 vs Opus 0.79) at
   effort medium (high bought nothing). Same red-flag behaviour as Haiku
-  (1/5): not for uncertain specs. Sonnet 5.6 is NOT a drop-in (v7: 0.74
-  on the same target).
+  (1/5): not for uncertain specs. Sonnet 5.6 works on the same target only
+  with an instruction to report every finding (v7: 0.74 without, 0.86
+  with).
 - **Opus** (`claude-opus-5-5`) — top of the chain, and the only choice
   for under-specified/exploratory work where the model should stop
   rather than guess (1/5 unprompted, 3/5 after one round of feedback;

@@ -274,6 +274,17 @@ Results, with the claims they supersede:
    security runs). A refusal followed by server-side fallback is the
    likely cause, but the row does not record a refusal.
 
+6. **Follow-up C9: the drop is reporting** (qualifies item 2). Pre-registered
+   after items 1–5 and before it ran (`docs/v7-proposal.md` §6): 102-hard with
+   one appended generic paragraph (report every finding with evidence, do
+   not omit for brevity), N = 5 per model. Recall Sonnet 5.6 0.858 (+0.117),
+   Opus 5.6 0.858 (+0.208), Sonnet 5.5 0.883 (+0.008), Opus 5.5 0.850
+   (+0.058); judge-credited 0.98–1.00, hard-tagged 1.00 for every arm,
+   adjusted precision 0.99–1.00, unseeded findings about doubled. The
+   pre-registered rule reads the cause as reporting, not detection, and
+   admits Sonnet 5.6 for large security reviews with the paragraph (within
+   0.04 of Sonnet 5.5 at 1.17× its cost, prompted against prompted).
+
 Primary source: `docs/findings-v7.md`.
 
 ---

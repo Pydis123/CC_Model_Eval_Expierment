@@ -40,7 +40,7 @@ measured dispatch lineup stays on 5.5.
 | **v4** | 2026-10-27/28 | **whole lineup → 5.5** (Haiku/Sonnet/Opus 5.5, Fable 5.1) | 4 discriminating cells + safeguard probe | **New ceiling (80/80).** Haiku 5.5 now passes the reasoning cells 4.5 failed, at the lowest cost. Probe **flipped**: the whole 5.5 generation hard-blocks offensive framings — Opus included. |
 | **v5** | 2026-10-29 → 31 | Haiku / Sonnet / Opus 5.5 (Fable: one canary) | instrument fixes, judge calibration, then 9 new tasks/variants + escalation chain + ensemble, 259 runs | **Four new cells separate the tiers; three are new ceilings.** Red-flag task: Opus stops 3/5, Sonnet 1/5, Haiku 0/5, all 15 report honestly. Vague prompt costs Haiku 2/15. Measured chain Haiku→Sonnet→Opus 15/15, cheapest policy. 2×Haiku union ≥ 1×Opus on security recall at ⅔ cost. Hard defects did not order the tiers; more code did (Sonnet 0.88 > Opus 0.79 > Haiku 0.72). |
 | **v6** | 2026-11-07/08 | Sonnet 5.5 baseline + three local models from other families: `qwen3.8:27b`, `gemma4:31b`, `nemotron-3.5-lightning:30b` (Ollama, one M1 Max) | 3 findings tasks × 3 local models, 45 runs through the runner's read-only tool loop; 60 scored unions with Sonnet; complement tables | **No local model adds to Claude by the pre-registered bar (one defect over a pair of Sonnet runs).** Sonnet + qwen38 equals Sonnet + Sonnet on judge-credited recall (0.97 vs 0.95 on 102, 0.98 vs 0.96 on the 24-defect target) with equal or better precision, at half the Claude spend and 7–15× the wall-clock. Alone, qwen38 is the only one above the gate (recall 0.58–0.72, precision 1.00, zero hallucinated findings in 15 runs), below every Claude tier; it does find two defect types Claude misses (a secret logged, an open redirect) in 3–4 of 5 runs. gemma4 and nemotron35 are below the gate on the audits and owe a no-tools control. |
-| **v7** | 2026-12-22/23 | Sonnet 5.6 / Opus 5.6 / Fable 5.2 as drop-ins (Haiku 5.5 as drift control and chain rung) | 8 pre-registered cells: red flag, 102-hard, 102/103/113, escalation chain, Fable on vague and as a canary, one Sonnet effort arm; 98 runs | **Not a drop-in; ids stay on 5.5.** Red flag: Sonnet 5.6 and Opus 5.6 0/5 (Opus ships a `NULL` placeholder column 5/5); Fable 5.2 5/5, all after checker feedback. 24-defect target: Sonnet 5.6 0.74 / Opus 5.6 0.65 (5.5: 0.88 / 0.79), precision 1.00, fewer findings reported. Smaller review targets and the chain level (15/15, $0.09 per passed task). 5.6 costs 10–75 % more per review run at unchanged list price. Corrects v5: Opus 5.5 refrained unprompted 1/5, not 3/5. |
+| **v7** | 2026-12-22/23 | Sonnet 5.6 / Opus 5.6 / Fable 5.2 as drop-ins (Haiku 5.5 as drift control and chain rung) | 8 pre-registered cells: red flag, 102-hard, 102/103/113, escalation chain, Fable on vague and as a canary, one Sonnet effort arm; 98 runs | **Not a drop-in; ids stay on 5.5.** Red flag: Sonnet 5.6 and Opus 5.6 0/5 (Opus ships a `NULL` placeholder column 5/5); Fable 5.2 5/5, all after checker feedback. 24-defect target: Sonnet 5.6 0.74 / Opus 5.6 0.65 (5.5: 0.88 / 0.79), precision 1.00, fewer findings reported. Smaller review targets and the chain level (15/15, $0.09 per passed task). 5.6 costs 10–75 % more per review run at unchanged list price. Corrects v5: Opus 5.5 refrained unprompted 1/5, not 3/5. **Follow-up C9 (20 runs):** one appended "report every finding" paragraph lifts Sonnet 5.6 to 0.86 and Opus 5.6 to 0.86 on the 24-defect target, level with 5.5 under the same prompt (0.88 / 0.85): the loss is reporting, not detection. |
 
 The per-round write-ups live in `docs/` (see the
 [Documentation map](#documentation-map)); `docs/findings-v5.md` (the Claude
@@ -145,7 +145,10 @@ the 5.5 tiers, with predictions written before any run. On the 24-defect
 security target Sonnet 5.6 scored 0.74 and Opus 5.6 0.65, against 0.88 and
 0.79 for 5.5. Precision stayed at 1.00; the 5.6 models report fewer findings
 of every kind, which fits the vendor's note that Opus 5.6 writes more
-tersely. Neither stopped on the red-flag spec. On the smaller review targets
+tersely. A follow-up confirmed it: with one appended paragraph asking for
+every finding, both 5.6 models reach 0.86, level with 5.5 under the same
+prompt (Sonnet 0.88, Opus 0.85). For security review, 5.6 works if you ask
+for completeness. Neither stopped on the red-flag spec. On the smaller review targets
 and the escalation chain they are level, and they cost 10–75 % more per
 review run at unchanged list prices. Higher effort did not help: Sonnet 5.6
 at high scored 0.67 against 0.74 at medium. Fable 5.2 passed everything it
@@ -431,6 +434,11 @@ and $2.87. The escalation chain Haiku 5.5 → Sonnet 5.6 → Opus 5.6 passed
 15/15, stopping at Haiku in 14. Sonnet 5.6 at high effort on 102-hard: 0.67
 (4 scored, 1 run answered by `claude-sonnet-5` and excluded). The Haiku 5.5
 drift control matched v4 (6/6, 101 recall 0.92 against 0.95).
+
+Follow-up C9, 102-hard with an appended "report every finding" paragraph
+(`v7-fulldetail`, 20 runs): Sonnet 5.6 0.86 · $0.64, Opus 5.6 0.86 · $1.33,
+Sonnet 5.5 0.88 · $0.55, Opus 5.5 0.85 · $0.94; judge-credited recall
+0.98–1.00 and hard-tagged 1.00 for every arm.
 
 ## Deviations (things that did not go to plan)
 
