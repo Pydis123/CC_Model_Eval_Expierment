@@ -26,7 +26,7 @@ final class RunAllCommand implements CommandInterface
 
     /**
      * @param array<string, string> $environment
-     * @param array<string, string> $pinnedModels
+     * @param array<string, string|null> $pinnedModels config pins; the state's pins take precedence
      */
     public function __construct(
         private readonly CommandInterface $runNext,
@@ -171,14 +171,22 @@ final class RunAllCommand implements CommandInterface
         if ($row === null) {
             return;
         }
+        // The campaign's pins live in state (pinned at init); the config's are usually null.
+        $pins = array_merge(
+            array_filter($this->pinnedModels, static fn($id) => $id !== null && $id !== ''),
+            $this->stateManager->load()->pinnedModels ?? [],
+        );
         $tier = (string) ($row['model_tier'] ?? '');
         if (isset($row['pipeline'], $row['planner']) && is_array($row['pipeline']) && is_array($row['planner'])) {
             // Pipeline row (v8): the planner and the executor are each checked against their own pin.
             $plannerTier = (string) ($row['pipeline']['planner'] ?? '');
-            $this->swapDetector->record($plannerTier, (string) ($row['planner']['model_id_reported'] ?? ''), (string) ($this->pinnedModels[$plannerTier] ?? ''));
+            $plannerPin = (string) ($pins[$plannerTier] ?? '');
+            if ($plannerPin !== '') {
+                $this->swapDetector->record($plannerTier, (string) ($row['planner']['model_id_reported'] ?? ''), $plannerPin);
+            }
             $tier = (string) ($row['pipeline']['executor'] ?? '');
         }
-        $expected = (string) ($this->pinnedModels[$tier] ?? '');
+        $expected = (string) ($pins[$tier] ?? '');
         if ($tier === '' || $expected === '') {
             return;
         }

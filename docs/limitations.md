@@ -923,3 +923,20 @@ the rows should know:
 - **The full-detail paragraph doubles unseeded findings** (about 14 a run).
   Adjusted precision stays at 0.99–1.00 under the Opus 4.8 judge; no second
   judge has read these rows, and judging costs about twice as much per run.
+
+## 2026-12-23 — v8-planner halted at run 11 by a false swap alarm; the queue-level swap halt was inert in v5/v7
+
+- **What happened:** run-all compared each row against the config's
+  `pinned_models`, which every v5, v7 and v8 config leaves null (the pins
+  are written to state at init). For an ordinary tier the empty pin made
+  the check return early, so **run-all's halt-on-swap never fired in v5 or
+  v7**. The new planner check recorded against the empty pin instead, saw
+  `claude-opus-5-6` ≠ "" three times and stopped the queue after 11 of 90
+  runs (19:48 CET). No model was swapped: all 11 rows report their pins.
+- **What it does not affect:** reroutes are still detected per row
+  (`run-next` reads the state's pins and sets `dispatch_disposition =
+  model_rerouted`), and the v7 reroute was found that way. No v5/v7 row is
+  wrong; only the automatic stop after three in a row was missing.
+- **Fix:** run-all now reads the pins from state (config pins only as a
+  fallback) and never records against an empty pin. The 11 rows stand;
+  the campaign resumes from run 12 under the same config.

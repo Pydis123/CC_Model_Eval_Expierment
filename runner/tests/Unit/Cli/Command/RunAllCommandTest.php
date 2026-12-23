@@ -320,6 +320,51 @@ final class RunAllCommandTest extends TestCase
         $this->assertSame(11, $exit);
     }
 
+    public function testReadsPinsFromStateWhenTheConfigLeavesThemNull(): void
+    {
+        $resultsPath = dirname($this->statePath) . '/results.jsonl';
+        $runNext = new class($resultsPath) implements CommandInterface {
+            private int $calls = 0;
+            public function __construct(private readonly string $resultsPath) {}
+            public function run(array $args): int
+            {
+                if (++$this->calls > 4) {
+                    return 1;
+                }
+                file_put_contents($this->resultsPath, json_encode([
+                    'model_tier' => 'plan-opus56',
+                    'pipeline' => ['planner' => 'opus56', 'executor' => 'haiku55'],
+                    'planner' => ['model_id_reported' => 'claude-opus-5-6'],
+                    'iterations' => [['model_id_reported' => 'claude-haiku-5-5']],
+                ]) . "\n", FILE_APPEND);
+                return 0;
+            }
+        };
+        $manager = new StateManager($this->statePath);
+        $manager->save(State::empty()->withPinnedModels(['opus56' => 'claude-opus-5-6', 'haiku55' => 'claude-haiku-5-5']));
+
+        $cmd = new RunAllCommand(
+            runNext: $runNext,
+            progressLogger: new ProgressLogger($this->logPath),
+            errorCounter: new ConsecutiveErrorCounter(5),
+            crashDumper: new CrashDumper($this->crashDir),
+            stateManager: $manager,
+            environment: [],
+            swapDetector: new SwapDetector(3),
+            resultsTail: new ResultsTailReader($resultsPath),
+            pinnedModels: ['opus56' => null, 'haiku55' => null],
+            pauseSentinelPath: $this->pauseSentinelPath,
+            offlineGate: new OfflineGate($this->makeOnlineChecker(true), new ProgressLogger($this->logPath), '', static fn(int $s) => null),
+            connectivity: $this->makeOnlineChecker(true),
+        );
+
+        ob_start();
+        $exit = $cmd->run([]);
+        ob_end_clean();
+
+        $this->assertSame(0, $exit);
+    }
+
     public function testSingleMultiIterationRerouteDoesNotHalt(): void
     {
         $base = dirname($this->statePath);

@@ -1,0 +1,648 @@
+{
+    "schema_version": 1,
+    "experiment_started_at": null,
+    "pinned_models": {
+        "haiku55": "claude-haiku-5-5",
+        "sonnet55": "claude-sonnet-5-5",
+        "opus55": "claude-opus-5-5",
+        "opus56": "claude-opus-5-6",
+        "fable52": "claude-fable-5-2"
+    },
+    "next_run_idx": 11,
+    "completed_runs": [
+        {
+            "run_id": "a84f97ca22e8",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-fable52",
+            "n": 1,
+            "claimed_at": "2026-12-23T17:45:33Z"
+        },
+        {
+            "run_id": "736178a63b75",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-haiku55",
+            "n": 1,
+            "claimed_at": "2026-12-23T17:54:06Z"
+        },
+        {
+            "run_id": "8a3a11476fa1",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-fable52",
+            "n": 4,
+            "claimed_at": "2026-12-23T17:59:01Z"
+        },
+        {
+            "run_id": "168a8e7c0176",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-opus56",
+            "n": 5,
+            "claimed_at": "2026-12-23T18:07:56Z"
+        },
+        {
+            "run_id": "29901623206b",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-haiku55",
+            "n": 4,
+            "claimed_at": "2026-12-23T18:14:21Z"
+        },
+        {
+            "run_id": "279351cb34fa",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": "2026-12-23T18:20:12Z"
+        },
+        {
+            "run_id": "76d5b49c1073",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-sonnet55",
+            "n": 2,
+            "claimed_at": "2026-12-23T18:23:28Z"
+        },
+        {
+            "run_id": "30ab3d847f7a",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "haiku55",
+            "n": 4,
+            "claimed_at": "2026-12-23T18:28:09Z"
+        },
+        {
+            "run_id": "f91ac5c4636f",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-sonnet55",
+            "n": 3,
+            "claimed_at": "2026-12-23T18:31:21Z"
+        },
+        {
+            "run_id": "3f777d055ec5",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-opus56",
+            "n": 3,
+            "claimed_at": "2026-12-23T18:36:54Z"
+        },
+        {
+            "run_id": "342eb40457f6",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-opus56",
+            "n": 2,
+            "claimed_at": "2026-12-23T18:42:00Z"
+        }
+    ],
+    "remaining_runs": [
+        {
+            "run_id": "863c3ad2f2d2",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-opus55",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "2cacae145709",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-opus55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "e881b7bf4bca",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-sonnet55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "658d5b28660a",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-opus55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "e9f664c0c172",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-haiku55",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "e8903f0f67be",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "haiku55",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "89540abc9543",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-fable52",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "95703922121e",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-haiku55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "6c0010318627",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "haiku55",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "a139fd781765",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-fable52",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "8c905cd501fe",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-opus55",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "eb1c0ec3a4a5",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-sonnet55",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "f98df40d49e3",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-haiku55",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "2f6cc5e9a5a5",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-opus56",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "23ad5679be66",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-opus55",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "979a917137de",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-sonnet55",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "8e3e782e59f6",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-fable52",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "e94fec2ec47f",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "cb85354cc5ed",
+            "task_id": "002-crud-ticket-tag-vague",
+            "model_tier": "plan-opus56",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "b3c545ff825d",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-fable52",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "abef154e707b",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "haiku55",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "773dc77f9673",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-haiku55",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "a6b3debcc90c",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-fable52",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "7410394e2657",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "haiku55",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "5a4260701127",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-haiku55",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "544ca644a02b",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-opus55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "a453c6055a17",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-haiku55",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "da6eddbec0ad",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-sonnet55",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "b59f2613aee2",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "f19d1fc061a6",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-sonnet55",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "c63aa4525a00",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-opus55",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "7d393f13a66a",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-opus56",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "7c872badfe5c",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-opus55",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "0f563f389eb3",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-sonnet55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "01c41156d573",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-sonnet55",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "830bca7e0a12",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-haiku55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "6496ed50f7af",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-fable52",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "e599b401e2aa",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "haiku55",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "27b7a8682466",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-opus56",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "8ae1f91eb80d",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "1adfc28f50e1",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-opus56",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "d3b4d440bfa2",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-opus56",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "2eda5721f2f2",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-opus55",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "c29111915679",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-sonnet55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "77cbd2ebefb6",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-opus56",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "235150606472",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-fable52",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "bab76a2c30ef",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-fable52",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "d78a0b339f15",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-haiku55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "e181cb8ddd3e",
+            "task_id": "109-admin-ticket-export",
+            "model_tier": "plan-opus55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "34d2b6d4f20e",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "haiku55",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "ce8263ddb2f2",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-opus55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "6a5f84beed32",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-fable52",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "ba136972d142",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-fable52",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "b66fbd5911a3",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-opus55",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "b94b42014777",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-haiku55",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "3f57f0853659",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-haiku55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "a245a7704389",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-haiku55",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "370cb84b5838",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-opus55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "9eb74b4679d8",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-fable52",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "9c68fb41850e",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-opus56",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "ccb6555e935c",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-opus55",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "f67fdd3f1110",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-sonnet55",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "b4e4883782be",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-opus56",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "343f0eb3e012",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "haiku55",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "e27896a9bef6",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-haiku55",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "1285b52b901b",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "haiku55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "060cdb024806",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-fable52",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "a0b5be268d5a",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-opus55",
+            "n": 4,
+            "claimed_at": null
+        },
+        {
+            "run_id": "bf0c2ccfedfb",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-sonnet55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "f3dcbf9ca05a",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "haiku55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "7b10e8cdebe3",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-opus56",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "16cf998c0dde",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-sonnet55",
+            "n": 3,
+            "claimed_at": null
+        },
+        {
+            "run_id": "e716fbf52a53",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-opus56",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "797aa6f2187c",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-sonnet55",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "51503def523d",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "haiku55",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "97b611a0c6ad",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-opus56",
+            "n": 1,
+            "claimed_at": null
+        },
+        {
+            "run_id": "65455255dc87",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-sonnet55",
+            "n": 5,
+            "claimed_at": null
+        },
+        {
+            "run_id": "b698b44265e5",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-haiku55",
+            "n": 2,
+            "claimed_at": null
+        },
+        {
+            "run_id": "1c262f35bb3a",
+            "task_id": "007-batch-close-rbac-vague",
+            "model_tier": "plan-fable52",
+            "n": 2,
+            "claimed_at": null
+        }
+    ],
+    "current_session_tokens_est": 0,
+    "current_session_started_at": null
+}

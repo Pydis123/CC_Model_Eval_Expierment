@@ -617,6 +617,35 @@
             "judge_model": "claude-opus-4-8",
             "n_replicates": 1,
             "registered": "2026-12-23T17:28:45Z"
+        },
+        "v8-planner": {
+            "config": "experiment_config-v8-planner.json",
+            "state": "state-v8-planner.json",
+            "results": "results/results-v8-planner.jsonl",
+            "log": "results/run-all-v8-planner.log",
+            "task_ids": [
+                "002-crud-ticket-tag-vague",
+                "109-admin-ticket-export",
+                "007-batch-close-rbac-vague"
+            ],
+            "tiers": [
+                "haiku55",
+                "plan-haiku55",
+                "plan-sonnet55",
+                "plan-opus55",
+                "plan-opus56",
+                "plan-fable52"
+            ],
+            "effort": {
+                "haiku55": "medium",
+                "sonnet55": "high",
+                "opus55": "medium",
+                "opus56": "medium",
+                "fable52": "high"
+            },
+            "judge_model": "claude-opus-4-8",
+            "n_replicates": 5,
+            "registered": "2026-12-23T17:45:32Z"
         }
     }
 }
