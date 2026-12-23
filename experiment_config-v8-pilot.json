@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "experiment_name": "llm-dispatch-v8-pilot",
+  "plan_seed": 42,
+  "n_replicates": 1,
+  "max_iterations_per_run": 1,
+  "max_wall_clock_seconds": 3600,
+  "tiers": [
+    "plan-fable52",
+    "plan-haiku55"
+  ],
+  "task_ids": [
+    "002-crud-ticket-tag-vague"
+  ],
+  "judge_model": "claude-opus-4-8",
+  "pinned_models": {
+    "haiku55": null,
+    "fable52": null
+  },
+  "policy": "retry-only",
+  "db": {
+    "host": "127.0.0.1",
+    "port": 3307,
+    "database": "ticket_system",
+    "user": "ticket_app",
+    "password": "ticket_app_pw"
+  },
+  "comment": "v8 pilot (docs/v8-proposal.md §3): one run each of plan-fable52 and plan-haiku55 on 002, to check the plan stage. Not pooled. Pin: --haiku55=claude-haiku-5-5 --fable52=claude-fable-5-2.",
+  "effort": {
+    "haiku55": "medium",
+    "fable52": "high"
+  },
+  "pipelines": {
+    "plan-haiku55": {
+      "planner": "haiku55",
+      "executor": "haiku55"
+    },
+    "plan-fable52": {
+      "planner": "fable52",
+      "executor": "haiku55"
+    }
+  },
+  "max_iterations_by_tier": {
+    "plan-haiku55": 1,
+    "plan-fable52": 1
+  }
+}

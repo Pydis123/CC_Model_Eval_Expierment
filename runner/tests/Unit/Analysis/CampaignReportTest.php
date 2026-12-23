@@ -166,6 +166,29 @@ final class CampaignReportTest extends TestCase
         $this->assertStringContainsString('haiku55 0 · sonnet55 1', $md2, 'passed-at-rung breakdown');
     }
 
+    public function testPipelineRowsCostPlannerPlusExecutorAndRenderThePlannerLine(): void
+    {
+        $pipe = function (string $id, float $plannerCost, int $planLines, int $strayLines): array {
+            $r = $this->row($id, '002-vague', 'plan-fable52', 'passed', null);
+            $r['iterations'] = [['index' => 1, 'model_id_reported' => 'claude-haiku-5-5', 'evaluator_outcome' => 'passed', 'cost_usd' => 0.05]];
+            $r['pipeline'] = ['planner' => 'fable52', 'executor' => 'haiku55'];
+            $r['planner'] = ['cost_usd' => $plannerCost, 'plan_lines' => $planLines, 'stray_lines' => $strayLines];
+            return $r;
+        };
+        $this->writeResults('results/a.jsonl', [$pipe('r1', 2.0, 40, 0), $pipe('r2', 3.0, 60, 12)]);
+        $this->writeManifest(['c1' => ['kind' => 'capacity', 'results' => 'results/a.jsonl']]);
+
+        $report = new CampaignReport($this->root);
+        $cells = $report->cells($report->rows($report->campaigns()['c1']));
+        $md = (new \LlmDispatch\Runner\Report\CampaignReportWriter())->render('c1', $report->campaigns()['c1'], $cells, '2026-12-23T00:00:00Z');
+
+        $this->assertSame(
+            [2.55, 2.5, true],
+            [round($cells['002-vague']['plan-fable52']->meanCostUsd, 4), $cells['002-vague']['plan-fable52']->meanPlannerCostUsd,
+                str_contains($md, '`002-vague` · `plan-fable52` = fable52 > haiku55 · planner $2.50 of $2.55/run · plan 50 lines · stray changes 1/2')],
+        );
+    }
+
     public function testReportCommandLeavesAFragmentAloneWhenOnlyTheTimestampWouldChange(): void
     {
         $this->writeResults('results/a.jsonl', [$this->row('r1', '003-x', 'haiku55', 'passed', null)]);

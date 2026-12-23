@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace LlmDispatch\Runner\Dispatch;
 
 use LlmDispatch\Runner\Evaluator\EvaluatorInterface;
+use LlmDispatch\Runner\Worktree\PlanWorkspace;
 use RuntimeException;
 
 final class RunCoordinator
 {
     private const MAX_RATE_LIMIT_RETRIES_PER_ITERATION = 3;
+
+    /** The planner reads and writes its plan; it has no shell and cannot edit files. */
+    public const PLANNER_TOOLS = ['Read', 'Glob', 'Grep', 'Write'];
 
     /**
      * @param callable(int): void $sleeper
@@ -26,7 +30,43 @@ final class RunCoordinator
         private $sleeper,
         private $now,
         private readonly array $clisByProvider = [],
+        private readonly ?PlanWorkspace $planWorkspace = null,
     ) {}
+
+    /**
+     * The planner stage of a pipeline run (v8): one dispatch with the planner
+     * tools, then the plan is taken out of the worktree and every other change
+     * the planner made is undone and counted.
+     */
+    public function plan(string $prompt, string $worktreePath, string $modelId, ?string $effort = null): PlannerOutcome
+    {
+        if ($this->planWorkspace === null) {
+            throw new RuntimeException('A pipeline run needs a PlanWorkspace');
+        }
+        $before = $this->planWorkspace->snapshot($worktreePath);
+        [$response] = $this->dispatchWithRateLimitRetries($this->cli, $prompt, $modelId, $worktreePath . '/mock-project', self::PLANNER_TOOLS, $effort);
+        $plan = $this->planWorkspace->collect($worktreePath, $before);
+
+        $errorCategory = match (true) {
+            $response === null, $response->isError => 'claude_cli_is_error',
+            $plan->planText === null || trim($plan->planText) === '' => 'no_plan',
+            default => null,
+        };
+
+        return new PlannerOutcome(
+            modelIdReported: $response?->modelIdReported ?? '',
+            costUsd: $response?->costUsd ?? 0.0,
+            tokensIn: $response?->inputTokens ?? 0,
+            tokensOut: $response?->outputTokens ?? 0,
+            wallClockS: $response === null ? 0 : (int) round($response->durationSeconds()),
+            resultText: $response?->resultText ?? '',
+            transcript: $response?->rawStdout ?? '',
+            planText: $plan->planText,
+            strayPaths: $plan->strayPaths,
+            strayLines: $plan->strayLines,
+            errorCategory: $errorCategory,
+        );
+    }
 
     /**
      * @param array{success_criteria: list<array<string, mixed>>} $taskDef

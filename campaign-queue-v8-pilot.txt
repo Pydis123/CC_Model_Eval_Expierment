@@ -1,0 +1,3 @@
+# v8 pilot (docs/v8-proposal.md §3), run with: runner/bin/campaign-queue campaign-queue-v8-pilot.txt
+
+v8-pilot   --haiku55=claude-haiku-5-5 --fable52=claude-fable-5-2

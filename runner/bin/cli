@@ -66,6 +66,7 @@ use LlmDispatch\Runner\State\StateManager;
 use LlmDispatch\Runner\Support\ProcessExecutor;
 use LlmDispatch\Runner\Support\RepoPath;
 use LlmDispatch\Runner\Worktree\ExportWorktreeManager;
+use LlmDispatch\Runner\Worktree\PlanWorkspace;
 use LlmDispatch\Runner\Worktree\WorktreeManager;
 
 $repoRoot = dirname(__DIR__, 2);
@@ -172,6 +173,7 @@ $runCoordinator = new RunCoordinator(
     },
     now: 'time',
     clisByProvider: $clisByProvider,
+    planWorkspace: new PlanWorkspace($processExecutor),
 );
 
 $worktreeManager = new WorktreeManager(
@@ -218,6 +220,12 @@ $runNextCommand = new RunNextCommand(
     escalationChains: $config->escalationChains,
     providerByTier: array_filter($config->providers, static fn(string $provider): bool => $provider !== Config::PROVIDER_CLAUDE),
     wallClockByTier: $config->maxWallClockByTier,
+    pipelines: $config->pipelines,
+    maxIterationsByTier: $config->maxIterationsByTier,
+    plannerAppend: $config->pipelines === [] ? '' : (string) file_get_contents($repoRoot . '/tasks/append-planner.md'),
+    executorAppend: $config->pipelines === [] ? '' : (string) file_get_contents($repoRoot . '/tasks/append-executor.md'),
+    plansDir: $repoRoot . '/results/plans/' . $config->experimentName,
+    plansDirInRepo: 'results/plans/' . $config->experimentName,
 );
 
 $environment = [

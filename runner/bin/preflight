@@ -38,8 +38,12 @@ PIN_STATUS=$(php -r '
   $c = json_decode(@file_get_contents($configPath), true);
   $chains = $c["escalation_chains"] ?? [];
   $tiers = [];
-  foreach (($c["tiers"] ?? []) as $tier) { foreach (($chains[$tier] ?? [$tier]) as $t) { $tiers[$t] = true; } }
-  $tiers = array_keys($tiers);  // chain tiers are never pinned; their members are
+  $pipes = $c["pipelines"] ?? [];
+  foreach (($c["tiers"] ?? []) as $tier) {
+    $members = $chains[$tier] ?? (isset($pipes[$tier]) ? [$pipes[$tier]["planner"], $pipes[$tier]["executor"]] : [$tier]);
+    foreach ($members as $t) { $tiers[$t] = true; }
+  }
+  $tiers = array_keys($tiers);  // chain and pipeline tiers are never pinned; their members are
   if ($tiers === []) { echo "no-tiers-in-config"; exit; }
   foreach ($tiers as $tier) {
     $id = $s["pinned_models"][$tier] ?? "";

@@ -1,8 +1,8 @@
 # v8 proposal: the planner tier (plan with one model, execute with Haiku)
 
-**Status:** proposal and pre-registration, written 2026-12-23 before anything
-is built or run. Nothing in the runner supports a planning stage yet (§5).
-The predictions in §4 are frozen at the commit that adds this file.
+**Status:** pre-registered 2026-12-23 (`7e28e98`); built the same day, before
+any run (§8). The predictions in §4 and the rules in §5 are unchanged since
+`7e28e98`.
 
 No task prompt, ground truth or probe framing was opened for this document.
 Every baseline number is computed from stored result rows.
@@ -168,3 +168,39 @@ operator-launched campaign of about 2–3 hours.
 - **Cost** is list price, as in every round. Rough total: 90 runs at
   $0.05–3.5 for the planner plus about $0.05 for the executor, no judge
   calls (implementation tasks), so roughly $70–110.
+
+## 8. As built (2026-12-23, before the pilot)
+
+The build follows §3 and §6 with these choices, fixed before any run:
+
+- **The plan reaches the executor inline, not as a file.** The planner
+  writes `IMPLEMENTATION_PLAN.md` in the project root; the runner copies it
+  to `results/plans/<experiment>/<run_id>.md`, deletes it from the worktree
+  and appends it to the executor's prompt between `--- IMPLEMENTATION PLAN
+  ---` and `--- END OF PLAN ---`. A plan file left in the tree would count
+  against each task's diff limit and could be committed by the executor,
+  which a solo run never faces.
+- **Instructions, frozen at this commit:** `tasks/append-planner.md` and
+  `tasks/append-executor.md`. Neither names an experiment, a model or a
+  tier.
+- **Planner tools:** Read, Glob, Grep, Write; no shell and no Edit. Every
+  other change the planner makes (tracked or new files, `git status`
+  against a snapshot taken before it ran) is undone and counted in the row
+  (`planner.stray_paths`, `planner.stray_lines`). Checked against a real
+  worktree of `scaffold_complete`.
+- **One iteration for every arm**, solo included, via the new
+  `max_iterations_by_tier` config key (the three tasks set 2).
+- **Effort:** Haiku 5.5 medium, Sonnet 5.5 high, Opus 5.5 medium, Opus 5.6
+  medium, Fable 5.2 high, as in v5/v7.
+- **Errors:** a planner that writes no plan ends the run as
+  `planner_no_plan` without running the executor; a CLI error as
+  `planner_claude_cli_is_error`. Both count as errored, not failed.
+- **Swap detection:** the row's disposition is `model_rerouted` when the
+  planner reports another model than its pin, and run-all's swap detector
+  checks the planner and the executor each against their own pin.
+- **Cost:** `$/run` in the generated table is planner plus executor; a
+  separate line per pipeline cell gives the planner's share, mean plan
+  length and runs with stray changes.
+- **Configs and queues:** `experiment_config-v8-pilot.json` (2 runs) with
+  `campaign-queue-v8-pilot.txt`; `experiment_config-v8-planner.json`
+  (90 runs) with `campaign-queue-v8.txt`.

@@ -22,6 +22,9 @@ final class Config
      * @param array<string, string> $providers tier => dispatch adapter (see PROVIDERS); tiers left out are Claude
      * @param array<string, int> $maxWallClockByTier tier => wall-clock ceiling in seconds, replacing the task's
      * @param array<string, array<string, mixed>> $providerSettings provider => adapter settings
+     * @param array<string, array{planner: string, executor: string}> $pipelines pipeline tier => member tiers; a run
+     *        on a pipeline tier has the planner write a plan, then the executor implement it (v8)
+     * @param array<string, int> $maxIterationsByTier tier => iteration budget, replacing the task's
      */
     public function __construct(
         public readonly int $schemaVersion,
@@ -41,7 +44,14 @@ final class Config
         public readonly array $providers = [],
         public readonly array $maxWallClockByTier = [],
         public readonly array $providerSettings = [],
+        public readonly array $pipelines = [],
+        public readonly array $maxIterationsByTier = [],
     ) {}
+
+    public function isPipelineTier(string $tier): bool
+    {
+        return isset($this->pipelines[$tier]);
+    }
 
     public function providerFor(string $tier): string
     {
@@ -75,8 +85,8 @@ final class Config
     }
 
     /**
-     * Tiers that need a pinned model id: every plain tier plus every chain member;
-     * the chain tiers themselves are never pinned.
+     * Tiers that need a pinned model id: every plain tier plus every chain and
+     * pipeline member; the chain and pipeline tiers themselves are never pinned.
      *
      * @return list<string>
      */
@@ -84,7 +94,12 @@ final class Config
     {
         $tiers = [];
         foreach ($this->tiers as $tier) {
-            foreach ($this->isChainTier($tier) ? $this->escalationChains[$tier] : [$tier] as $t) {
+            $members = match (true) {
+                $this->isChainTier($tier) => $this->escalationChains[$tier],
+                $this->isPipelineTier($tier) => [$this->pipelines[$tier]['planner'], $this->pipelines[$tier]['executor']],
+                default => [$tier],
+            };
+            foreach ($members as $t) {
                 $tiers[$t] = true;
             }
         }
@@ -111,6 +126,15 @@ final class Config
             }
         }
 
+        $pipelines = [];
+        foreach ((array) ($data['pipelines'] ?? []) as $tier => $members) {
+            $members = (array) $members;
+            if (!isset($members['planner'], $members['executor'])) {
+                throw new \RuntimeException(sprintf('Pipeline "%s" needs a planner and an executor in %s', $tier, $path));
+            }
+            $pipelines[(string) $tier] = ['planner' => (string) $members['planner'], 'executor' => (string) $members['executor']];
+        }
+
         return new self(
             schemaVersion: (int) $data['schema_version'],
             experimentName: (string) $data['experiment_name'],
@@ -132,6 +156,8 @@ final class Config
             providers: (array) ($data['providers'] ?? []),
             maxWallClockByTier: array_map('intval', (array) ($data['max_wall_clock_seconds_by_tier'] ?? [])),
             providerSettings: (array) ($data['provider_settings'] ?? []),
+            pipelines: $pipelines,
+            maxIterationsByTier: array_map('intval', (array) ($data['max_iterations_by_tier'] ?? [])),
         );
     }
 }

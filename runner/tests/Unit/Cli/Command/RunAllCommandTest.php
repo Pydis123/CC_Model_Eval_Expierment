@@ -279,6 +279,47 @@ final class RunAllCommandTest extends TestCase
         $this->assertSame(11, $exit);
     }
 
+    public function testHaltsWhenAPipelinePlannerIsSilentlySwapped(): void
+    {
+        $resultsPath = dirname($this->statePath) . '/results.jsonl';
+        $runNext = new class($resultsPath) implements CommandInterface {
+            public function __construct(private readonly string $resultsPath) {}
+            public function run(array $args): int
+            {
+                file_put_contents($this->resultsPath, json_encode([
+                    'model_tier' => 'plan-fable52',
+                    'pipeline' => ['planner' => 'fable52', 'executor' => 'haiku55'],
+                    'planner' => ['model_id_reported' => 'claude-opus-4-8'],
+                    'iterations' => [['model_id_reported' => 'claude-haiku-5-5']],
+                ]) . "\n", FILE_APPEND);
+                return 0;
+            }
+        };
+        $manager = new StateManager($this->statePath);
+        $manager->save(State::empty());
+
+        $cmd = new RunAllCommand(
+            runNext: $runNext,
+            progressLogger: new ProgressLogger($this->logPath),
+            errorCounter: new ConsecutiveErrorCounter(5),
+            crashDumper: new CrashDumper($this->crashDir),
+            stateManager: $manager,
+            environment: [],
+            swapDetector: new SwapDetector(3),
+            resultsTail: new ResultsTailReader($resultsPath),
+            pinnedModels: ['fable52' => 'claude-fable-5-2', 'haiku55' => 'claude-haiku-5-5'],
+            pauseSentinelPath: $this->pauseSentinelPath,
+            offlineGate: new OfflineGate($this->makeOnlineChecker(true), new ProgressLogger($this->logPath), '', static fn(int $s) => null),
+            connectivity: $this->makeOnlineChecker(true),
+        );
+
+        ob_start();
+        $exit = $cmd->run([]);
+        ob_end_clean();
+
+        $this->assertSame(11, $exit);
+    }
+
     public function testSingleMultiIterationRerouteDoesNotHalt(): void
     {
         $base = dirname($this->statePath);

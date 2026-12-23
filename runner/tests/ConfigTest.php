@@ -137,6 +137,34 @@ final class ConfigTest extends TestCase
     }
 
     /** @param array<string, mixed> $overrides */
+    public function testReadsPipelinesAndPinsBothMembersButNotThePipelineTier(): void
+    {
+        $config = Config::fromFile($this->writeTempConfig([
+            'tiers' => ['haiku55', 'plan-fable52'],
+            'pipelines' => ['plan-fable52' => ['planner' => 'fable52', 'executor' => 'haiku55']],
+        ]));
+
+        $this->assertSame(['planner' => 'fable52', 'executor' => 'haiku55'], $config->pipelines['plan-fable52']);
+        $this->assertTrue($config->isPipelineTier('plan-fable52'));
+        $this->assertSame(['haiku55', 'fable52'], $config->pinTiers());
+    }
+
+    public function testRejectsAPipelineWithoutPlannerOrExecutor(): void
+    {
+        $path = $this->writeTempConfig(['pipelines' => ['plan-x' => ['planner' => 'fable52']]]);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessageMatches('/plan-x/');
+        Config::fromFile($path);
+    }
+
+    public function testReadsMaxIterationsPerTier(): void
+    {
+        $config = Config::fromFile($this->writeTempConfig(['max_iterations_by_tier' => ['haiku55' => '1']]));
+
+        $this->assertSame(['haiku55' => 1], $config->maxIterationsByTier);
+    }
+
     private function writeTempConfig(array $overrides): string
     {
         $base = [

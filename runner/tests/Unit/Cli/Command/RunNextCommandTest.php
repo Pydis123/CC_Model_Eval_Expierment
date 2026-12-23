@@ -25,6 +25,7 @@ use LlmDispatch\Runner\State\StateManager;
 use LlmDispatch\Runner\Support\ProcessExecutor;
 use LlmDispatch\Runner\Support\ProcessResult;
 use LlmDispatch\Runner\Worktree\ExportWorktreeManager;
+use LlmDispatch\Runner\Worktree\PlanWorkspace;
 use LlmDispatch\Runner\Worktree\WorktreeManager;
 use PHPUnit\Framework\TestCase;
 
@@ -518,6 +519,137 @@ final class RunNextCommandTest extends TestCase
         return json_decode(trim((string) file_get_contents($this->resultsPath)), true);
     }
 
+    public function testPipelineRunPlansThenExecutesWithThePlanInThePrompt(): void
+    {
+        $cli = $this->pipelineCli(planText: "# Plan\nAdd the table.\n");
+        $row = $this->runAndReadRow($this->makePipelineCommand($this->seedPipelineState(), $cli));
+
+        $this->assertSame(
+            [
+                ['planner' => 'fable', 'executor' => 'haiku'],
+                'claude-fable-5-2',
+                2,
+                0.5 + 0.01,
+                1,
+                'passed',
+                'results/plans/t/run-1.md',
+                "# Plan\nAdd the table.\n",
+                true,
+                true,
+            ],
+            [
+                $row['pipeline'],
+                $row['planner']['model_id'],
+                $row['planner']['plan_lines'],
+                $row['planner']['cost_usd'] + $row['iterations'][0]['cost_usd'],
+                count($row['iterations']),
+                $row['outcome'],
+                $row['planner']['plan_path'],
+                file_get_contents($this->worktreeBase . '/plans/run-1.md'),
+                str_contains($cli->prompts[0], 'PLANNER TEXT'),
+                str_contains($cli->prompts[1], "EXECUTOR TEXT\n# Plan\nAdd the table.\n--- END OF PLAN ---"),
+            ],
+        );
+    }
+
+    public function testPipelineRunWithoutAPlanFailsWithoutRunningTheExecutor(): void
+    {
+        $cli = $this->pipelineCli(planText: null);
+        $row = $this->runAndReadRow($this->makePipelineCommand($this->seedPipelineState(), $cli));
+
+        $this->assertSame(
+            ['failed', 'planner_no_plan', 'error', [], 1],
+            [$row['outcome'], $row['error_category'], $row['dispatch_disposition'], $row['iterations'], count($cli->prompts)],
+        );
+    }
+
+    public function testPipelineRunWithARerouteOnThePlannerIsMarkedRerouted(): void
+    {
+        $cli = $this->pipelineCli(planText: "plan\n", plannerReports: 'claude-opus-4-8');
+        $row = $this->runAndReadRow($this->makePipelineCommand($this->seedPipelineState(), $cli));
+
+        $this->assertSame('model_rerouted', $row['dispatch_disposition']);
+    }
+
+    private function seedPipelineState(): StateManager
+    {
+        $state = State::empty()
+            ->withRemainingRuns([new Run('run-1', 'task-a', 'plan-fable', 1)])
+            ->withPinnedModels(['haiku' => 'claude-haiku-4-5-20251001', 'fable' => 'claude-fable-5-2']);
+        $manager = new StateManager($this->statePath);
+        $manager->save($state);
+        return $manager;
+    }
+
+    /**
+     * A CLI that, called with the planner tools, writes the plan into its cwd.
+     */
+    private function pipelineCli(?string $planText, string $plannerReports = 'claude-fable-5-2'): ModelCli
+    {
+        return new class($planText, $plannerReports) implements ModelCli {
+            /** @var list<string> */
+            public array $prompts = [];
+            public function __construct(private readonly ?string $planText, private readonly string $plannerReports) {}
+            public function dispatch(string $prompt, string $modelId, string $cwd, array $allowedTools, ?string $effort = null): ModelResponse
+            {
+                $this->prompts[] = $prompt;
+                $planning = $allowedTools === RunCoordinator::PLANNER_TOOLS;
+                if ($planning && $this->planText !== null) {
+                    file_put_contents($cwd . '/' . PlanWorkspace::PLAN_FILE, $this->planText);
+                }
+                return new ModelResponse(
+                    isError: false,
+                    resultText: 'done',
+                    modelIdReported: $planning ? $this->plannerReports : $modelId,
+                    inputTokens: 100,
+                    outputTokens: 50,
+                    durationMs: 10_000,
+                    stopReason: 'end_turn',
+                    costUsd: $planning ? 0.5 : 0.01,
+                    rateLimit: new RateLimitInfo('allowed', null),
+                    rawStdout: '',
+                    rawStderr: '',
+                    exitCode: 0,
+                );
+            }
+        };
+    }
+
+    private function makePipelineCommand(StateManager $state, ModelCli $cli): RunNextCommand
+    {
+        $executor = $this->stubExecutor();
+        $stubPath = $this->worktreeBase . '/llm-disp-run-1';
+        if (!is_dir($stubPath . '/mock-project')) {
+            mkdir($stubPath . '/mock-project', 0777, true);
+        }
+        $coordinator = new RunCoordinator(
+            cli: $cli,
+            evaluator: $this->passingEvaluator(),
+            envelopeBuilder: new DispatchEnvelopeBuilder(),
+            failedChecksSummarizer: new FailedChecksSummarizer(),
+            rateLimitWaiter: new RateLimitWaiter(0),
+            sleeper: fn(int $s) => null,
+            now: fn() => 3_000_000_000,
+            planWorkspace: new PlanWorkspace($executor),
+        );
+
+        return new RunNextCommand(
+            stateManager: $state,
+            resultsLogger: new ResultsLogger($this->resultsPath),
+            taskPromptLoader: new TaskPromptLoader($this->tasksDir),
+            worktreeManager: new WorktreeManager($executor, '/fake/repo', $this->worktreeBase, $this->worktreeBase . '/failed', 'scaffold_complete'),
+            coordinator: $coordinator,
+            allowedTools: ['Bash', 'Edit', 'Read', 'Write', 'Glob', 'Grep'],
+            now: fn() => '2026-04-23T14:00:00Z',
+            effortByTier: ['fable' => 'high'],
+            pipelines: ['plan-fable' => ['planner' => 'fable', 'executor' => 'haiku']],
+            maxIterationsByTier: ['plan-fable' => 1],
+            plannerAppend: 'PLANNER TEXT',
+            executorAppend: "EXECUTOR TEXT\n",
+            plansDir: $this->worktreeBase . '/plans',
+            plansDirInRepo: 'results/plans/t',
+        );
+    }
     public function testNonClaudeTierRowNamesItsProvider(): void
     {
         $row = $this->runAndReadRow($this->makeProviderCommand($this->seedState()));

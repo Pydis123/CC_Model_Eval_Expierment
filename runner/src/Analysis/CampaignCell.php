@@ -52,6 +52,12 @@ final class CampaignCell
     public readonly ?array $escalationChain;
     /** @var array<string, int> chain tier (or 'none') => runs whose passing iteration ran on it */
     public readonly array $passedAtRung;
+    /** @var ?array{planner: string, executor: string} pipeline members (v8); null for other rows */
+    public readonly ?array $pipeline;
+    public readonly ?float $meanPlannerCostUsd;
+    public readonly ?float $meanPlanLines;
+    /** Pipeline runs whose planner changed files besides the plan (discarded before the executor ran). */
+    public readonly int $nPlannerStray;
 
     /**
      * @param list<array<string, mixed>> $rows raw result rows of one (task, tier)
@@ -101,6 +107,10 @@ final class CampaignCell
         $provenance = [];
         $chain = null;
         $rungs = [];
+        $pipeline = null;
+        $plannerCost = [];
+        $planLines = [];
+        $plannerStray = 0;
         foreach ($scored as $r) {
             $isPassed = ($r['outcome'] ?? '') === 'passed';
             $passed += $isPassed ? 1 : 0;
@@ -110,6 +120,12 @@ final class CampaignCell
             $tokensOut[] = (float) ($r['tokens_subagent_out'] ?? 0);
             $iters[] = (float) ($r['iterations_used'] ?? count($r['iterations'] ?? []));
             $models[(string) ($r['model_id'] ?? '')] = true;
+            if (isset($r['pipeline'], $r['planner']) && is_array($r['pipeline']) && is_array($r['planner'])) {
+                $pipeline = ['planner' => (string) ($r['pipeline']['planner'] ?? ''), 'executor' => (string) ($r['pipeline']['executor'] ?? '')];
+                $plannerCost[] = (float) ($r['planner']['cost_usd'] ?? 0);
+                $planLines[] = (float) ($r['planner']['plan_lines'] ?? 0);
+                $plannerStray += ((int) ($r['planner']['stray_lines'] ?? 0)) > 0 ? 1 : 0;
+            }
             if (isset($r['escalation_chain']) && is_array($r['escalation_chain'])) {
                 $chain = array_values(array_map('strval', $r['escalation_chain']));
                 $rung = self::passingRung($r, $chain);
@@ -180,6 +196,10 @@ final class CampaignCell
         ksort($provenance);
         $this->recallByProvenance = array_map(static fn(array $v): float => array_sum($v) / count($v), $provenance);
         $this->escalationChain = $chain;
+        $this->pipeline = $pipeline;
+        $this->meanPlannerCostUsd = self::mean($plannerCost);
+        $this->meanPlanLines = self::mean($planLines);
+        $this->nPlannerStray = $plannerStray;
         if ($chain !== null) {
             $ordered = [];
             foreach ([...$chain, 'none'] as $tier) {
@@ -219,7 +239,8 @@ final class CampaignCell
      */
     public static function costUsd(array $r): float
     {
-        $sum = 0.0;
+        // A pipeline row (v8) pays for its planner as well as its executor iterations.
+        $sum = (float) ($r['planner']['cost_usd'] ?? 0);
         foreach ($r['iterations'] ?? [] as $it) {
             $sum += (float) ($it['cost_usd'] ?? 0);
         }

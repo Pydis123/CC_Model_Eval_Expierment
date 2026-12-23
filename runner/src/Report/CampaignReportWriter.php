@@ -83,6 +83,27 @@ final class CampaignReportWriter
             . '`$/run` is the subagent\'s list-price cost summed over its iterations, judge cost separate. '
             . 'Rerouted and errored runs are listed in `N scored` and excluded from every rate.');
 
+        // Pipelines (v8): what the planner cost and wrote.
+        $pipelineLines = [];
+        foreach ($cells as $task => $tiers) {
+            foreach ($tiers as $tier => $c) {
+                if ($c->pipeline === null) {
+                    continue;
+                }
+                $pipelineLines[] = sprintf('`%s` · `%s` = %s > %s · planner $%.2f of $%.2f/run · plan %d lines · stray changes %d/%d',
+                    $task, $tier, $c->pipeline['planner'], $c->pipeline['executor'], (float) $c->meanPlannerCostUsd, $c->meanCostUsd,
+                    (int) round((float) $c->meanPlanLines), $c->nPlannerStray, $c->nScored);
+            }
+        }
+        if ($pipelineLines !== []) {
+            $md->h3('Pipelines: planner then executor');
+            foreach ($pipelineLines as $line) {
+                $md->paragraph($line);
+            }
+            $md->paragraph('A pipeline run has the planner write a plan and the executor implement it; `$/run` above is planner plus executor. '
+                . 'Stray changes are files the planner changed besides its plan; they were discarded before the executor ran.');
+        }
+
         // Escalation chains: which rung passed.
         $chainLines = [];
         foreach ($cells as $task => $tiers) {

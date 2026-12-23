@@ -172,6 +172,12 @@ final class RunAllCommand implements CommandInterface
             return;
         }
         $tier = (string) ($row['model_tier'] ?? '');
+        if (isset($row['pipeline'], $row['planner']) && is_array($row['pipeline']) && is_array($row['planner'])) {
+            // Pipeline row (v8): the planner and the executor are each checked against their own pin.
+            $plannerTier = (string) ($row['pipeline']['planner'] ?? '');
+            $this->swapDetector->record($plannerTier, (string) ($row['planner']['model_id_reported'] ?? ''), (string) ($this->pinnedModels[$plannerTier] ?? ''));
+            $tier = (string) ($row['pipeline']['executor'] ?? '');
+        }
         $expected = (string) ($this->pinnedModels[$tier] ?? '');
         if ($tier === '' || $expected === '') {
             return;
