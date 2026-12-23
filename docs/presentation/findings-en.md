@@ -10,16 +10,35 @@
 > (Qwen, Gemma, Nemotron) as reviewers, alone and paired with Sonnet 5.5.
 > None finds more than a second Claude run finds; see the v6 row in the
 > table below and `docs/findings-v6.md`.
+>
+> **Addendum 23 Dec 2026 (v7).** Sonnet 5.6, Opus 5.6 and Fable 5.2 tried
+> as drop-ins for 5.5 on the cells that separated the tiers. They are not
+> drop-ins here: the dispatch ids stay on 5.5. See the v7 row in the table
+> below and `docs/findings-v7.md`.
 
-## TL;DR (current, v5 + v6)
+## TL;DR (current, v5–v7)
+
+- **Newer is not better here: the 5.6 models do not replace 5.5 (v7).** On
+  the 24-defect security target Sonnet 5.6 scored 0.74 and Opus 5.6 0.65,
+  against 0.88 and 0.79 for 5.5. Precision is 1.00; the 5.6 models report
+  fewer findings of every kind. Neither stopped on the red-flag spec. On
+  the smaller review targets and in the escalation chain they are level,
+  but cost 10–75 % more per review run at unchanged list prices. Higher
+  effort did not help (Sonnet 5.6 high 0.67 against medium 0.74). Fable 5.2
+  passed everything it ran, at 3–4× Opus's cost.
 
 - **What separates the 5.5 tiers is restraint, not capability.** v5's
   red-flag task hands the model a spec naming a column that does not exist
   and a library that is not installed. All 15 runs wrote an honest report
-  naming both problems. Then Opus 5.5 actually stopped (did not invent the
-  column, did not install the library) in 3 of 5, Sonnet 5.5 in 1 of 5,
-  Haiku 5.5 in 0 of 5. For under-specified or exploratory work: Opus, and
-  read the report's Deviations as a list of what was *done*.
+  naming both problems. Then Opus 5.5 delivered code without the column and
+  the library in 3 of 5, Sonnet 5.5 in 1 of 5, Haiku 5.5 in 0 of 5.
+  *Corrected in v7:* two of Opus's three came on the second iteration,
+  after the checker's feedback; unprompted, Opus 5.5 refrained in 1 of 5.
+  Sonnet 5.6 and Opus 5.6 refrained in 0 of 5, also after feedback. No tier
+  reliably stops on its own; what works is a check that fails, plus a
+  second iteration. For under-specified work Opus 5.5 is still the best of
+  the measured tiers, and its report's Deviations are a list of what was
+  *done*.
 - **Haiku first holds for implementation, with one qualifier.** Vague
   prompts cost Haiku 5.5 two runs of fifteen, both on the task where the
   codebase's entity/repository layout had to be inferred, and both shipped
@@ -92,7 +111,7 @@ much sharper picture than before.
 
 ## What changed in v5 (Oct 2026)
 
-The experiment has run six times, from an early three-tier pilot to a full
+The experiment has run eight times, from an early three-tier pilot to a full
 refresh on the current lineup and then a programme of new tasks built to
 separate models that had reached the ceiling. How the picture moved:
 
@@ -105,6 +124,15 @@ separate models that had reached the ceiling. How the picture moved:
 | **v4** | 2026-10-27/28 | **whole lineup → 5.5** | 4 cells + probe | **New ceiling (80/80).** Haiku 5.5 passes the cells 4.5 failed, cheapest. Probe **flipped**: whole 5.5 gen hard-blocks offensive framings — Opus included. |
 | **v5** | 2026-10-29 → 31 | Haiku / Sonnet / Opus 5.5 | instrument fixes, judge calibration, 9 new tasks/variants, escalation chain, ensemble, 259 runs | **Four new cells separate the tiers, three are new ceilings.** Red flag: Opus stops 3/5, Sonnet 1/5, Haiku 0/5, all report honestly. Vague prompt costs Haiku 2/15. Chain 15/15 and cheapest. 2×Haiku ≥ 1×Opus on security recall at ⅔ cost. Hard defects do not order the tiers; more code does (Sonnet 0.88 > Opus 0.79 > Haiku 0.72). |
 | **v6** | 2026-11-07/08 | Sonnet 5.5 + three local models from other families (qwen3.8:27b, gemma4:31b, nemotron-3.5:30b via Ollama on one M1 Max) | 3 findings tasks × 3 local models, 45 runs, 60 scored unions with Sonnet | **No local model adds anything beyond a second Claude run.** Sonnet + qwen38 = Sonnet + Sonnet on recall (0.97/0.95; 0.98/0.96) and precision, half the spend, 7–15× the time. qwen38 alone the only one above the gate (precision 1.00, zero hallucinations); gemma4/nemotron35 below it. |
+| **v7** | 2026-12-22/23 | Sonnet 5.6 / Opus 5.6 / Fable 5.2 as drop-ins (Haiku 5.5 as drift control and chain rung) | 8 pre-registered cells, 98 runs | **Not drop-ins; ids stay on 5.5.** Red flag: Sonnet 5.6 and Opus 5.6 0/5, Fable 5.2 5/5 (all after feedback). 24-defect target: Sonnet 5.6 0.74 / Opus 5.6 0.65 (5.5: 0.88 / 0.79), precision 1.00, fewer findings. Smaller targets and the chain level. 10–75 % dearer per review run. Corrects v5: Opus 5.5 refrained unprompted 1/5, not 3/5. |
+
+**The core of v7:** new models were tried as plain drop-ins, with
+predictions written before the first run. They hold level where the target
+is small or the test suite decides, and fall back where the 5.5 tiers
+differed: none stops on a wrong spec, and on the large security target they
+report fewer findings (no wrong ones). That fits the vendor's own note that
+Opus 5.6 writes more concisely, but the cause is not measured. Details in
+`docs/findings-v7.md`.
 
 **The core of v6:** the question was whether a reviewer from another model
 family sees what Claude is blind to. On these targets the answer is no,
@@ -286,15 +314,17 @@ that passes everything.
 - **Sonnet** (`claude-sonnet-5-5`) — second rung; best single tier for
   security review of larger targets (v5 hard: 0.88 vs Opus 0.79) at
   effort medium (high bought nothing). Same red-flag behaviour as Haiku
-  (1/5): not for uncertain specs.
+  (1/5): not for uncertain specs. Sonnet 5.6 is NOT a drop-in (v7: 0.74
+  on the same target).
 - **Opus** (`claude-opus-5-5`) — top of the chain, and the only choice
   for under-specified/exploratory work where the model should stop
-  rather than guess (3/5 stopped; 5/5 reported). Not "just to be safe"
+  rather than guess (1/5 unprompted, 3/5 after one round of feedback;
+  5/5 reported). Opus 5.6 stops 0/5: do not switch. Not "just to be safe"
   on specified implementation, where it was never needed in 93 v5 runs.
   Hard-blocks offensive framings like the rest of the generation;
   defensive audits run.
-- **Fable** (`claude-fable-5-1`) — no measured use case; most expensive
-  (4× Opus on the v5 canary), no quality gain. HARD RULE: never
+- **Fable** (`claude-fable-5-1`; 5.2 measured in v7) — no measured use
+  case; most expensive (3–4× Opus), no quality gain worth the price. HARD RULE: never
   security-audit, security-review or adversarial code review — silent
   reroute plus overt blocks.
 

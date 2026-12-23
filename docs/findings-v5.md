@@ -7,6 +7,11 @@ and run them. This document is the analysis of the whole programme. Every
 number is quoted from a generated fragment in `docs/generated/v5-*.md` or from
 a results file named in the text; nothing here is aggregated by hand.
 
+> **Read with v7.** The red-flag cell (§3) is the 5.5 baseline that
+> `docs/findings-v7.md` compares against. Its summary line "Opus refrained
+> 3/5" counts two second-iteration passes; unprompted it was 1/5, as the
+> table in §3 shows.
+
 **Lineup:** `claude-haiku-5-5` / `claude-sonnet-5-5` / `claude-opus-5-5`,
 effort at each model's API default (Haiku medium, Sonnet high, Opus medium)
 unless a campaign says otherwise. Fable 5.1 ran one canary (§9). Judge:

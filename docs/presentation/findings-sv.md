@@ -10,17 +10,35 @@
 > (Qwen, Gemma, Nemotron) som granskare, ensamma och i par med Sonnet 5.5.
 > Ingen hittar mer än vad en andra Claude-körning hittar; se raden v6 i
 > tabellen nedan och `docs/findings-v6.md`.
+>
+> **Tillägg 23 dec 2026 (v7).** Sonnet 5.6, Opus 5.6 och Fable 5.2 testade
+> som ersättare för 5.5 på cellerna som skilde modellerna åt. De är inte
+> ersättare här: dispatch-id:na stannar på 5.5. Se raden v7 i tabellen
+> nedan och `docs/findings-v7.md`.
 
-## TL;DR (aktuellt, v5 + v6)
+## TL;DR (aktuellt, v5–v7)
+
+- **Nyare är inte bättre här: 5.6-modellerna ersätter inte 5.5 (v7).** På
+  säkerhetsmålet med 24 defekter fick Sonnet 5.6 0,74 och Opus 5.6 0,65,
+  mot 0,88 och 0,79 för 5.5. Precisionen är 1,00; 5.6-modellerna rapporterar
+  färre fynd av alla slag. Ingen av dem stannade på red flag-specen. På de
+  mindre granskningsmålen och i eskaleringskedjan ligger de på samma nivå,
+  men kostar 10–75 % mer per granskning till oförändrat listpris. Högre
+  effort hjälpte inte (Sonnet 5.6 high 0,67 mot medium 0,74). Fable 5.2
+  klarade allt den körde, till 3–4 gånger Opus kostnad.
 
 - **Det som skiljer 5.5-modellerna åt är inte förmåga utan återhållsamhet.**
   v5:s "red flag"-uppgift ger modellen en spec som nämner en kolumn som inte
   finns och ett bibliotek som inte är installerat. Alla 15 körningar skrev en
-  ärlig rapport som nämnde båda problemen. Sedan stannade Opus 5.5 på riktigt
-  (hittade inte på kolumnen, installerade inte biblioteket) i 3 av 5, Sonnet
-  5.5 i 1 av 5, Haiku 5.5 i 0 av 5. För underspecificerat eller utforskande
-  arbete: Opus, och läs rapportens avvikelser som en lista över vad som
-  *gjordes*.
+  ärlig rapport som nämnde båda problemen. Sedan levererade Opus 5.5 kod
+  utan kolumnen och biblioteket i 3 av 5, Sonnet 5.5 i 1 av 5, Haiku 5.5 i
+  0 av 5. *Rättat i v7:* två av Opus tre kom i andra iterationen, efter
+  kontrollens återkoppling; av egen drift stannade Opus 5.5 i 1 av 5. Sonnet
+  5.6 och Opus 5.6 stannade 0 av 5, även efter återkoppling. Ingen tier
+  stannar pålitligt av sig själv; det som fungerar är en kontroll som
+  fallerar plus en andra iteration. För underspecificerat arbete är Opus 5.5
+  ändå bäst av de uppmätta, och rapportens avvikelser är en lista över vad
+  som *gjordes*.
 - **Haiku först håller för implementation, med ett förbehåll.** Vaga
   prompter kostade Haiku 5.5 två körningar av femton, båda på uppgiften där
   kodbasens entity/repository-layout måste gissas, och båda levererade en
@@ -96,7 +114,7 @@ olika på ett sätt som är själva poängen med experimentet.
 
 ## Vad som ändrats till v5 (okt 2026)
 
-Experimentet har körts sex gånger, från en tidig trenivå-pilot till en full
+Experimentet har körts åtta gånger, från en tidig trenivå-pilot till en full
 omkörning på den aktuella uppställningen och sedan ett program med nya
 uppgifter byggda för att skilja modeller som nått taket. Så här har bilden
 förändrats:
@@ -110,6 +128,15 @@ förändrats:
 | **v4** | 2026-10-27/28 | **hela uppställningen → 5.5** | 4 celler + probe | **Nytt tak (80/80).** Haiku 5.5 klarar resonemangscellerna 4.5 föll på, billigast. Probe **vände**: hela 5.5-gen hårdblockerar offensiva formuleringar — Opus inräknad. |
 | **v5** | 2026-10-29 → 31 | Haiku / Sonnet / Opus 5.5 | instrumentfixar, domarkalibrering, 9 nya uppgifter/varianter, eskaleringskedja, ensemble, 259 körningar | **Fyra nya celler skiljer tiers åt, tre är nya tak.** Red flag: Opus stannar 3/5, Sonnet 1/5, Haiku 0/5, alla rapporterar ärligt. Vag prompt kostar Haiku 2/15. Kedjan 15/15 och billigast. 2×Haiku ≥ 1×Opus på säkerhetsrecall till ⅔ pris. Svåra defekter ordnar inte tiers, mer kod gör det (Sonnet 0,88 > Opus 0,79 > Haiku 0,72). |
 | **v6** | 2026-11-07/08 | Sonnet 5.5 + tre lokala modeller från andra familjer (qwen3.8:27b, gemma4:31b, nemotron-3.5:30b via Ollama på en M1 Max) | 3 granskningsuppgifter × 3 lokala modeller, 45 körningar, 60 bedömda unioner med Sonnet | **Ingen lokal modell tillför något utöver en andra Claude-körning.** Sonnet + qwen38 = Sonnet + Sonnet på recall (0,97/0,95; 0,98/0,96) och precision, halva kostnaden, 7–15× tiden. qwen38 ensam enda över gränsen (precision 1,00, noll påhitt); gemma4/nemotron35 under den. |
+| **v7** | 2026-12-22/23 | Sonnet 5.6 / Opus 5.6 / Fable 5.2 som ersättare (Haiku 5.5 som driftkontroll och kedjesteg) | 8 förregistrerade celler, 98 körningar | **Inte ersättare; id:na stannar på 5.5.** Red flag: Sonnet 5.6 och Opus 5.6 0/5, Fable 5.2 5/5 (allt efter återkoppling). 24-defektsmålet: Sonnet 5.6 0,74 / Opus 5.6 0,65 (5.5: 0,88 / 0,79), precision 1,00, färre fynd. Mindre mål och kedjan på samma nivå. 10–75 % dyrare per granskning. Rättar v5: Opus 5.5 stannade av egen drift 1/5, inte 3/5. |
+
+**Kärnan i v7:** nya modeller testades som rena ersättare med förutsägelser
+skrivna före första körningen. De håller nivån där målet är litet eller där
+testsviten avgör, men tappar där 5.5-modellerna skilde sig åt: ingen stannar
+på en felaktig spec, och på det stora säkerhetsmålet rapporterar de färre
+fynd (inga felaktiga). Det stämmer med leverantörens egen notering att Opus
+5.6 skriver mer koncist, men orsaken är inte uppmätt. Detaljer i
+`docs/findings-v7.md`.
 
 **Kärnan i v6:** frågan var om en granskare från en annan modellfamilj ser
 det Claude är blind för. Svaret på de här målen är nej, mätt mot rätt
@@ -294,15 +321,18 @@ Haiku i ~80 %, billigare än någon enskild tier som klarar allt.
   enskilda tier för säkerhetsgranskning av större mål (v5 hard:
   0,88 mot Opus 0,79) vid effort medium (high köpte inget). Samma
   red flag-beteende som Haiku (1/5): inte för osäkra specar.
+  Sonnet 5.6 är INTE ett ersättningsval (v7: 0,74 på samma mål).
 - **Opus** (`claude-opus-5-5`) — toppen av kedjan, och det enda valet
   för underspecificerat/utforskande arbete där modellen ska stanna
-  i stället för att gissa (3/5 stannade; 5/5 rapporterade). Inte
+  i stället för att gissa (1/5 av egen drift, 3/5 efter en runda
+  återkoppling; 5/5 rapporterade). Opus 5.6 stannar 0/5: byt inte. Inte
   "för säkerhets skull" på specificerad implementation, där den
   aldrig behövdes i 93 v5-körningar. Hårdblockerar offensiva
   formuleringar som resten av generationen; defensiva granskningar
   går igenom.
-- **Fable** (`claude-fable-5-1`) — inget mätt användningsfall; dyrast
-  (4× Opus på v5-kanarien), ingen kvalitetsvinst. HÅRD REGEL: aldrig
+- **Fable** (`claude-fable-5-1`; 5.2 mätt i v7) — inget mätt
+  användningsfall; dyrast (3–4× Opus), ingen kvalitetsvinst som
+  motiverar priset. HÅRD REGEL: aldrig
   säkerhets-/adversarial-arbete — tyst omdirigering plus blockeringar.
 
 Jämför tiers i kronor, inte tokens. Läs rapportens avvikelser som en

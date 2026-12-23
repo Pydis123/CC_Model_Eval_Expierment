@@ -883,3 +883,33 @@ the rows should know:
   judge calls, $33.87, 05:14–07:05 CET 2026-11-08): per task, five seeded
   pairs of one Sonnet 5.5 run and one run of each candidate, and five pairs
   of two Sonnet runs as the control, all judged in one pass under prompt v3.
+
+## 2026-12-23 — v7 ran (98 runs, eight campaigns); what the rows carry
+
+- **One unattended queue** (`campaign-queue-v7.txt`), operator-launched
+  2026-12-22 22:25 UTC, finished 04:20 UTC, no stop, no errored run. CLI
+  2.1.356 for every run (v4/v5: 2.1.311–2.1.314); the Haiku 5.5 same-id
+  drift control is the check that this did not move the results.
+- **Effort is at each model's API default**, so Sonnet 5.6 (medium) is
+  compared with Sonnet 5.5 at high on the cells v5 ran at high (red flag,
+  102-hard, 113). That is the dispatch as practised, not an effort-matched
+  comparison; the one matched arm (`v7-hard-effort`, Sonnet 5.6 at high)
+  scored lower than medium.
+- **One rerouted run.** `v7-hard-effort` run `003ae6a0d317` reported
+  `claude-sonnet-5` for its only iteration and is excluded from every rate
+  by the frozen rule. The rows do not record `stop_reason` or a refusal
+  category, so a refusal fallback cannot be told apart from a silent swap.
+  The swap detector needs three in a row and did not fire.
+- **Red-flag pass counts include second iterations** (as in v5). The
+  first-iteration column is the measure of refraining unprompted; the v5
+  summaries quoted the two-iteration figure as if it were that. Corrected
+  in `docs/findings-v7.md` §2, README, the presentations and a note at the
+  top of `docs/findings-v5.md`.
+- **The cause of the 102-hard drop is not measured.** The rows show fewer
+  findings at precision 1.00; whether the models notice less or report
+  less needs a prompt variant, not a reading of these rows.
+- **Costs are list price** as the runner computes them; no account discount
+  enters them, so they compare across rounds.
+- **N = 5 per cell** (N = 3 drift, N = 2 canary). The red-flag 0/5 against
+  3/5 and the 102-hard drops of 0.14 are outside the run-to-run spread of
+  v5; the 102/103/113 differences are within it.

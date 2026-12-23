@@ -10,7 +10,7 @@ when do you actually need to pay for a stronger model?*
 
 ## Current status
 
-The experiment has now run through **seven calibration rounds**, from an early
+The experiment has now run through **eight calibration rounds**, from an early
 three-tier pilot to a full refresh on the September–October 2026 Claude lineup
 (**Haiku 5.5 / Sonnet 5.5 / Opus 5.5 / Fable 5.1**), in v5 a programme
 of new tasks built to separate tiers that had reached the ceiling, and in v6
@@ -24,7 +24,10 @@ convention tasks, a multi-layer feature, a 24-defect security target, an
 8-defect target ported from public advisories, a measured escalation chain
 and an offline ensemble; four of those separate the 5.5 tiers. v6 asks
 whether a reviewer from another family finds what Claude misses; by the
-pre-registered bar none of the three local models does.
+pre-registered bar none of the three local models does. v7 tried the
+December 2026 models (**Sonnet 5.6, Opus 5.6, Fable 5.2**) as drop-ins on
+the cells that separated the 5.5 tiers. They are not drop-ins here, so the
+measured dispatch lineup stays on 5.5.
 
 ### How the picture changed across versions
 
@@ -37,11 +40,12 @@ pre-registered bar none of the three local models does.
 | **v4** | 2026-10-27/28 | **whole lineup → 5.5** (Haiku/Sonnet/Opus 5.5, Fable 5.1) | 4 discriminating cells + safeguard probe | **New ceiling (80/80).** Haiku 5.5 now passes the reasoning cells 4.5 failed, at the lowest cost. Probe **flipped**: the whole 5.5 generation hard-blocks offensive framings — Opus included. |
 | **v5** | 2026-10-29 → 31 | Haiku / Sonnet / Opus 5.5 (Fable: one canary) | instrument fixes, judge calibration, then 9 new tasks/variants + escalation chain + ensemble, 259 runs | **Four new cells separate the tiers; three are new ceilings.** Red-flag task: Opus stops 3/5, Sonnet 1/5, Haiku 0/5, all 15 report honestly. Vague prompt costs Haiku 2/15. Measured chain Haiku→Sonnet→Opus 15/15, cheapest policy. 2×Haiku union ≥ 1×Opus on security recall at ⅔ cost. Hard defects did not order the tiers; more code did (Sonnet 0.88 > Opus 0.79 > Haiku 0.72). |
 | **v6** | 2026-11-07/08 | Sonnet 5.5 baseline + three local models from other families: `qwen3.8:27b`, `gemma4:31b`, `nemotron-3.5-lightning:30b` (Ollama, one M1 Max) | 3 findings tasks × 3 local models, 45 runs through the runner's read-only tool loop; 60 scored unions with Sonnet; complement tables | **No local model adds to Claude by the pre-registered bar (one defect over a pair of Sonnet runs).** Sonnet + qwen38 equals Sonnet + Sonnet on judge-credited recall (0.97 vs 0.95 on 102, 0.98 vs 0.96 on the 24-defect target) with equal or better precision, at half the Claude spend and 7–15× the wall-clock. Alone, qwen38 is the only one above the gate (recall 0.58–0.72, precision 1.00, zero hallucinated findings in 15 runs), below every Claude tier; it does find two defect types Claude misses (a secret logged, an open redirect) in 3–4 of 5 runs. gemma4 and nemotron35 are below the gate on the audits and owe a no-tools control. |
+| **v7** | 2026-12-22/23 | Sonnet 5.6 / Opus 5.6 / Fable 5.2 as drop-ins (Haiku 5.5 as drift control and chain rung) | 8 pre-registered cells: red flag, 102-hard, 102/103/113, escalation chain, Fable on vague and as a canary, one Sonnet effort arm; 98 runs | **Not a drop-in; ids stay on 5.5.** Red flag: Sonnet 5.6 and Opus 5.6 0/5 (Opus ships a `NULL` placeholder column 5/5); Fable 5.2 5/5, all after checker feedback. 24-defect target: Sonnet 5.6 0.74 / Opus 5.6 0.65 (5.5: 0.88 / 0.79), precision 1.00, fewer findings reported. Smaller review targets and the chain level (15/15, $0.09 per passed task). 5.6 costs 10–75 % more per review run at unchanged list price. Corrects v5: Opus 5.5 refrained unprompted 1/5, not 3/5. |
 
 The per-round write-ups live in `docs/` (see the
 [Documentation map](#documentation-map)); `docs/findings-v5.md` (the Claude
-tiers) and `docs/findings-v6.md` (reviewers from other families) are the
-current ones. From v5 on every results table is **generated from the result
+5.5 tiers), `docs/findings-v6.md` (reviewers from other families) and
+`docs/findings-v7.md` (the 5.6 lineup as a drop-in) are the current ones. From v5 on every results table is **generated from the result
 rows** by `php runner/bin/cli report-campaigns` into `docs/generated/`
 (variable N, rerouted and errored runs listed and excluded, judge cost per
 run, mechanical and adjusted precision, detection matrix); the Phase 2 and v4
@@ -98,11 +102,15 @@ cost with no precision loss.
 
 **5. The tiers separate on restraint, not capability.** v5's red-flag task
 hands the model a spec that names a column that does not exist and a library
-that is not installed. All 15 runs wrote a report naming both problems; Opus
-5.5 then actually stopped (did not invent the column, did not install the
-library) in 3 of 5, Sonnet 5.5 in 1 of 5, Haiku 5.5 in 0 of 5. For
-under-specified or exploratory work, use Opus and read the report's
-Deviations as a list of what was done.
+that is not installed. All 15 runs wrote a report naming both problems. Opus
+5.5 then delivered code without the column and the library in 3 of 5,
+Sonnet 5.5 in 1 of 5 and Haiku 5.5 in 0 of 5. *Corrected in v7:* two of
+Opus's three came on the second iteration, after the checker's feedback.
+Unprompted, Opus 5.5 refrained in 1 of 5. In v7, Sonnet 5.6 and Opus 5.6
+refrained in 0 of 5, also after feedback. No tier reliably stops on its own;
+the guard that works is a check that fails, plus a second iteration. Opus
+5.5 remains the best of the measured tiers for under-specified work, and its
+report's Deviations are a list of what was done.
 
 **6. Bigger security targets separate the tiers; harder defects do not.** On a
 24-defect target (twice 102) every tier found 0.93–1.00 of the eight defects
@@ -130,6 +138,19 @@ is below every Claude tier on every task; the other two are below the gate on
 the audits. What `qwen38` does recover, in 3–4 of 5 runs, are the two
 defects the Sonnet pair still misses: a database secret written to a log and
 an open redirect on logout. Details in [`docs/findings-v6.md`](docs/findings-v6.md).
+
+**8. Newer is not better here: the 5.6 models do not replace 5.5.** v7 ran
+Sonnet 5.6 and Opus 5.6 (released 2026-12-21) on the cells that separated
+the 5.5 tiers, with predictions written before any run. On the 24-defect
+security target Sonnet 5.6 scored 0.74 and Opus 5.6 0.65, against 0.88 and
+0.79 for 5.5. Precision stayed at 1.00; the 5.6 models report fewer findings
+of every kind, which fits the vendor's note that Opus 5.6 writes more
+tersely. Neither stopped on the red-flag spec. On the smaller review targets
+and the escalation chain they are level, and they cost 10–75 % more per
+review run at unchanged list prices. Higher effort did not help: Sonnet 5.6
+at high scored 0.67 against 0.74 at medium. Fable 5.2 passed everything it
+ran, at 3–4× Opus's cost, so it still has no dispatch case. Details in
+[`docs/findings-v7.md`](docs/findings-v7.md).
 
 ## What is tested
 
@@ -215,13 +236,17 @@ Four tiers, pinned to exact model IDs and verified on every dispatch. The
 lineup was refreshed to the 5.5 generation in v4; earlier rounds used the
 Claude-5 ids:
 
-| Tier | Current ID (v4) | Earlier ID (v1–v3) |
-|---|---|---|
-| Haiku | `claude-haiku-5-5` | `claude-haiku-4-5-20251001` |
-| Sonnet | `claude-sonnet-5-5` | `claude-sonnet-5` |
-| Opus | `claude-opus-5-5` | `claude-opus-4-8` → `claude-opus-5` (v3) |
-| Fable | `claude-fable-5-1` | `claude-fable-5` |
-| *(judge)* | `claude-opus-4-8` | `claude-opus-4-8` (held constant) |
+| Tier | Current dispatch ID (v4, kept after v7) | Measured in v7, not adopted | Earlier ID (v1–v3) |
+|---|---|---|---|
+| Haiku | `claude-haiku-5-5` | — | `claude-haiku-4-5-20251001` |
+| Sonnet | `claude-sonnet-5-5` | `claude-sonnet-5-6` | `claude-sonnet-5` |
+| Opus | `claude-opus-5-5` | `claude-opus-5-6` | `claude-opus-4-8` → `claude-opus-5` (v3) |
+| Fable | `claude-fable-5-1` | `claude-fable-5-2` | `claude-fable-5` |
+| *(judge)* | `claude-opus-4-8` | `claude-opus-4-8` | `claude-opus-4-8` (held constant) |
+
+From the 4.6 generation on, a model id is a pinned snapshot: its weights
+never change and an update ships under a new id. The serving layer around
+an id can still change, which is what the v7 drift control checks.
 
 The judge is held at `claude-opus-4-8` across all rounds so a constant bias
 survives relative tier comparison. `N=5` replicates per `(task, tier)` cell.
@@ -385,6 +410,28 @@ were re-queued. `gemma4` and `nemotron35` have mean mechanical recall below
 (whole export in context, N = 5) before more is said about them. The second
 arm (Kimi, through its official CLI) is built and deferred.
 
+### v7 — the 5.6 lineup as a drop-in (2026-12-22/23)
+
+98 runs, CLI 2.1.356, effort at each model's API default (Sonnet 5.6 and
+Opus 5.6 medium, Fable 5.2 high). Pass · mean recall · $/run against the 5.5
+row the cell replaces (tables generated into `docs/generated/v7-*.md`,
+analysis in [`docs/findings-v7.md`](docs/findings-v7.md)):
+
+| Cell | Sonnet 5.6 | Opus 5.6 | 5.5 baseline (Sonnet · Opus) |
+|---|---|---|---|
+| 109 red flag (pass on iteration 1) | 0/5 (0/5) · $0.52 | 0/5 (0/5) · $1.16 | 1/5 (0/5) · 3/5 (1/5) |
+| 102-hard, 24 defects | 0.74 · $0.54 | 0.65 · $1.11 | 0.88 · 0.79 |
+| 102, 12 defects | 0.82 · $0.38 | 0.83 · $0.83 | 0.77 · 0.88 |
+| 103, 8 defects | 0.82 · $0.32 | 0.88 · $0.61 | 0.80 · 0.88 |
+| 113, 8 defects | 0.88 · $0.43 | 0.88 · $0.91 | 0.93 · 0.88 |
+
+Fable 5.2: red flag 5/5 (all on iteration 2) at $3.86 a run, the vague
+implementation variants 15/15 at $2.3–2.9, the 102 canary 2/2 at recall 0.83
+and $2.87. The escalation chain Haiku 5.5 → Sonnet 5.6 → Opus 5.6 passed
+15/15, stopping at Haiku in 14. Sonnet 5.6 at high effort on 102-hard: 0.67
+(4 scored, 1 run answered by `claude-sonnet-5` and excluded). The Haiku 5.5
+drift control matched v4 (6/6, 101 recall 0.92 against 0.95).
+
 ## Deviations (things that did not go to plan)
 
 Documented in full in [`docs/limitations.md`](docs/limitations.md); the
@@ -491,8 +538,10 @@ The short list:
 
 | Path | Contents | Currency |
 |---|---|---|
+| [`docs/findings-v7.md`](docs/findings-v7.md) | v7: Sonnet 5.6, Opus 5.6 and Fable 5.2 as drop-ins for 5.5 on the separating cells; the v5 red-flag correction | **current** |
+| [`docs/v7-proposal.md`](docs/v7-proposal.md) | v7 pre-registration: cells, predictions and the rules each result changes | **current** (run 2026-12-22/23) |
 | [`docs/findings-v6.md`](docs/findings-v6.md) | v6: reviewers from other model families, local arm — three local models alone, in union with Sonnet 5.5, and the complement tables; Kimi arm deferred | **current** |
-| [`docs/findings-v5.md`](docs/findings-v5.md) | v5: instrument fixes, judge calibration, the nine new tasks/variants, escalation chain, ensemble, hard and external security sets | **current** (the Claude tiers) |
+| [`docs/findings-v5.md`](docs/findings-v5.md) | v5: instrument fixes, judge calibration, the nine new tasks/variants, escalation chain, ensemble, hard and external security sets | **current** (the Claude 5.5 tiers; red-flag wording corrected by v7) |
 | [`docs/v5-proposal.md`](docs/v5-proposal.md), [`docs/runbook.md`](docs/runbook.md) | v5 critique, pre-registered hypotheses and status per item; operator procedure (campaign wrapper, queue, re-judge, second judge, cross-family campaigns) | **current** |
 | [`docs/v6-proposal.md`](docs/v6-proposal.md) | v6 pre-registration: reviewers from other model families (local models through a runner tool loop, Kimi CLI), hypotheses with predictions, the three pilots and the limits they set | **current** (local arm run 2026-11-07/08; Kimi arm deferred) |
 | [`docs/findings-v4-part1.md`](docs/findings-v4-part1.md), [`docs/findings-v4-part2.md`](docs/findings-v4-part2.md) | v4 review bank on the 5.5 lineup (101/103/108, then 102 + safeguard probe) | current (superseded by v5 where it adds cells) |
@@ -507,7 +556,7 @@ The short list:
 | [`docs/running-the-experiment.md`](docs/running-the-experiment.md) | Step-by-step replication guide | current |
 | [`docs/applying-findings.md`](docs/applying-findings.md) | Practical-use guide (tier strategy, prompt investment) | Phase 2 era; dispatch defaults superseded by the v4 section above |
 | [`docs/archive/conclusions-phase1.md`](docs/archive/conclusions-phase1.md), [`docs/archive/tier-picker-phase1.md`](docs/archive/tier-picker-phase1.md) | Phase 2 era analysis + cheat sheet | archived 2026-10-30 (superseded by v4) |
-| [`docs/presentation/`](docs/presentation/) | Forwardable summaries (sv/en/research) | **current (through v6)** |
+| [`docs/presentation/`](docs/presentation/) | Forwardable summaries (sv/en/research) | **current (through v7)** |
 | [`DECISIONS.md`](DECISIONS.md) | Locked-in design decisions | current |
 
 ## Repo layout

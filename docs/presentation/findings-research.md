@@ -231,6 +231,51 @@ with the claims they refine:
 
 Primary source: `docs/findings-v6.md`.
 
+### Addendum — v7 (22–23 Dec 2026): the 5.6 lineup as a drop-in
+
+| Round | Date | Lineup | Scope | Headline |
+|---|---|---|---|---|
+| v7 | 2026-12-22/23 | `claude-sonnet-5-6`, `claude-opus-5-6`, `claude-fable-5-2` (Haiku 5.5 as same-id drift control and first chain rung) | 8 pre-registered cells on the tasks that separated the 5.5 tiers: red flag, 102-hard, 102/103/113, escalation chain, Fable on vague variants and as a 102 canary, one effort-matched Sonnet arm; 98 runs, CLI 2.1.356 | not a drop-in; the dispatch ids stay on 5.5 |
+
+Pre-registration with predictions and the rule each result changes in
+`docs/v7-proposal.md`, committed before any run. Effort was pinned to each
+model's API default (Sonnet 5.6 and Opus 5.6 medium, Fable 5.2 high).
+Results, with the claims they supersede:
+
+1. **Red flag: neither 5.6 model refrains** (supersedes item 1 of the v5
+   addendum in part). Sonnet 5.6 0/5 (installs the library every time);
+   Opus 5.6 0/5 (avoids the library, ships a documented `NULL` placeholder
+   for the missing column in 5/5, also after the checker's feedback);
+   Fable 5.2 5/5, all on the second iteration after feedback. All 15
+   reported both problems. **Correction:** v5's Opus 5.5 3/5 included two
+   second-iteration passes; unprompted refraining was 1/5. The v5 claim
+   that Opus 5.5 "refrained more often than not" holds only with one round
+   of checker feedback.
+2. **The large security target separates the generations** (qualifies item
+   4 of the v5 addendum). 102-hard recall Sonnet 5.6 0.74, Opus 5.6 0.65
+   (5.5: 0.88, 0.79); hard-tagged 0.80 / 0.70 against 1.00 / 1.00; adjusted
+   precision 1.00, no hallucinations. The 5.6 models report fewer findings
+   of every kind (Opus seeded matches 19.4 → 15.6 a run, unseeded 6.2 →
+   3.4) while emitting more output tokens. This is consistent with the
+   vendor's note on Opus 5.6's terser writing; the cause is not measured.
+   Sonnet 5.6 at high effort scored 0.67, so effort does not recover it.
+3. **Small targets and the chain hold.** 102 / 103 / 113 within ± 0.05 of
+   5.5 for both models; the 103 blind spot is still missed by every run.
+   Chain Haiku 5.5 → Sonnet 5.6 → Opus 5.6: 15/15, stopped at Haiku 14,
+   Opus 1, $0.09 per passed task (v5: $0.14).
+4. **Cost.** At unchanged list prices the 5.6 models cost 10–75 % more per
+   review run than 5.5. Fable 5.2 (list price −20 %) costs 3–4× Opus 5.6
+   and passed every cell it ran (15/15 vague, 2/2 canary at 0.83), so it
+   still has no dispatch case.
+5. **Instrument.** The same-id Haiku drift control matched v4 (6/6, recall
+   0.92 against 0.95), so the differences are model changes, not a CLI
+   change. One Sonnet 5.6 high run was answered in full by
+   `claude-sonnet-5` and excluded by the frozen rule (1 of 25 Sonnet 5.6
+   security runs). A refusal followed by server-side fallback is the
+   likely cause, but the row does not record a refusal.
+
+Primary source: `docs/findings-v7.md`.
+
 ---
 
 ## Abstract

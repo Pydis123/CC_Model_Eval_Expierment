@@ -1,6 +1,10 @@
 # v7 proposal: the 5.6 lineup as a drop-in for 5.5
 
-**Status:** pre-registration, written 2026-12-22 before any v7 run. The
+**Status:** run 2026-12-22/23 (98 runs, queue complete); results in
+`docs/findings-v7.md`. The text below is the pre-registration as committed
+in `0e7044d`, unchanged except for this line.
+
+**Pre-registration,** written 2026-12-22 before any v7 run. The
 configs (`experiment_config-v7-*.json`) and the queue (`campaign-queue-v7.txt`)
 are committed with this file. The operator starts the queue; no assistant
 session dispatches.
