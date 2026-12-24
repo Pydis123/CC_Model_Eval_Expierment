@@ -287,6 +287,30 @@ Results, with the claims they supersede:
 
 Primary source: `docs/findings-v7.md`.
 
+### Addendum — v8 (23–24 Dec 2026): a planner tier ahead of Haiku 5.5
+
+Pre-registered in `docs/v8-proposal.md` (`7e28e98`). Six arms (Haiku 5.5
+alone; a plan written by Haiku 5.5, Sonnet 5.5 high, Opus 5.5, Opus 5.6 or
+Fable 5.2 high, executed by Haiku 5.5) × three vague tickets × N = 5, one
+iteration, 90 runs. The planner may read and write only its plan; stray
+changes are undone and counted (0/75).
+
+1. **New domain object (002):** alone 3/5, Haiku plan 3/5, every stronger
+   planner 5/5. Cheapest 5/5 pipeline $0.59 a run (Sonnet plan) against
+   $0.43 for Sonnet 5.5 alone in v5; the rule "planning replaces naming the
+   layer" is not met.
+2. **Red flag (109):** 0/30. All 25 plans name both mismatches; all 25 tell
+   the executor to install the named library and 23/25 to add the missing
+   column. A planner does not supply the stop that no single tier supplies
+   (qualifies the v5/v7 under-specified rule only by closing this route).
+   The planner instruction asks what to do "instead" and offers no stop
+   option; an arm with one is unmeasured.
+3. **Control (007):** 30/30; no plan misled the executor.
+4. **Fable 5.2 as planner:** level with Opus 5.5 (5/10 on 002 + 109) at
+   about four times the planner cost; "no dispatch case" stands.
+
+Primary source: `docs/findings-v8.md`.
+
 ---
 
 ## Abstract

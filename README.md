@@ -27,7 +27,10 @@ whether a reviewer from another family finds what Claude misses; by the
 pre-registered bar none of the three local models does. v7 tried the
 December 2026 models (**Sonnet 5.6, Opus 5.6, Fable 5.2**) as drop-ins on
 the cells that separated the 5.5 tiers. They are not drop-ins here, so the
-measured dispatch lineup stays on 5.5.
+measured dispatch lineup stays on 5.5. v8 puts a planner from each tier ahead
+of Haiku 5.5: a plan from a stronger tier lifts Haiku on a new domain object,
+but costs more than the stronger tier alone, and no planner stops a wrong
+spec.
 
 ### How the picture changed across versions
 
@@ -41,11 +44,13 @@ measured dispatch lineup stays on 5.5.
 | **v5** | 2026-10-29 → 31 | Haiku / Sonnet / Opus 5.5 (Fable: one canary) | instrument fixes, judge calibration, then 9 new tasks/variants + escalation chain + ensemble, 259 runs | **Four new cells separate the tiers; three are new ceilings.** Red-flag task: Opus stops 3/5, Sonnet 1/5, Haiku 0/5, all 15 report honestly. Vague prompt costs Haiku 2/15. Measured chain Haiku→Sonnet→Opus 15/15, cheapest policy. 2×Haiku union ≥ 1×Opus on security recall at ⅔ cost. Hard defects did not order the tiers; more code did (Sonnet 0.88 > Opus 0.79 > Haiku 0.72). |
 | **v6** | 2026-11-07/08 | Sonnet 5.5 baseline + three local models from other families: `qwen3.8:27b`, `gemma4:31b`, `nemotron-3.5-lightning:30b` (Ollama, one M1 Max) | 3 findings tasks × 3 local models, 45 runs through the runner's read-only tool loop; 60 scored unions with Sonnet; complement tables | **No local model adds to Claude by the pre-registered bar (one defect over a pair of Sonnet runs).** Sonnet + qwen38 equals Sonnet + Sonnet on judge-credited recall (0.97 vs 0.95 on 102, 0.98 vs 0.96 on the 24-defect target) with equal or better precision, at half the Claude spend and 7–15× the wall-clock. Alone, qwen38 is the only one above the gate (recall 0.58–0.72, precision 1.00, zero hallucinated findings in 15 runs), below every Claude tier; it does find two defect types Claude misses (a secret logged, an open redirect) in 3–4 of 5 runs. gemma4 and nemotron35 are below the gate on the audits and owe a no-tools control. |
 | **v7** | 2026-12-22/23 | Sonnet 5.6 / Opus 5.6 / Fable 5.2 as drop-ins (Haiku 5.5 as drift control and chain rung) | 8 pre-registered cells: red flag, 102-hard, 102/103/113, escalation chain, Fable on vague and as a canary, one Sonnet effort arm; 98 runs | **Not a drop-in; ids stay on 5.5.** Red flag: Sonnet 5.6 and Opus 5.6 0/5 (Opus ships a `NULL` placeholder column 5/5); Fable 5.2 5/5, all after checker feedback. 24-defect target: Sonnet 5.6 0.74 / Opus 5.6 0.65 (5.5: 0.88 / 0.79), precision 1.00, fewer findings reported. Smaller review targets and the chain level (15/15, $0.09 per passed task). 5.6 costs 10–75 % more per review run at unchanged list price. Corrects v5: Opus 5.5 refrained unprompted 1/5, not 3/5. **Follow-up C9 (20 runs):** one appended "report every finding" paragraph lifts Sonnet 5.6 to 0.86 and Opus 5.6 to 0.86 on the 24-defect target, level with 5.5 under the same prompt (0.88 / 0.85): the loss is reporting, not detection. |
+| **v8** | 2026-12-23/24 | Planner (Haiku 5.5 / Sonnet 5.5 / Opus 5.5 / Opus 5.6 / Fable 5.2) > Haiku 5.5 executor, plus Haiku alone | 6 arms × 3 vague tickets (new domain object, red flag, control), one iteration, 90 runs | **Planning works, but is not the cheapest way.** New domain object: Haiku alone 3/5, with a Haiku plan 3/5, with a Sonnet/Opus/Fable plan 5/5; the cheapest (Sonnet plan, $0.59) costs more than Sonnet alone ($0.43). Red flag: 0/30. All 25 plans named both problems and all told Haiku to build around them (install the library; 23/25 add the column). Control 30/30. Fable 5.2 plans level with Opus 5.5 at 4× the cost: still no dispatch case. |
 
 The per-round write-ups live in `docs/` (see the
 [Documentation map](#documentation-map)); `docs/findings-v5.md` (the Claude
 5.5 tiers), `docs/findings-v6.md` (reviewers from other families) and
-`docs/findings-v7.md` (the 5.6 lineup as a drop-in) are the current ones. From v5 on every results table is **generated from the result
+`docs/findings-v7.md` (the 5.6 lineup as a drop-in) and `docs/findings-v8.md`
+(a planner tier) are the current ones. From v5 on every results table is **generated from the result
 rows** by `php runner/bin/cli report-campaigns` into `docs/generated/`
 (variable N, rerouted and errored runs listed and excluded, judge cost per
 run, mechanical and adjusted precision, detection matrix); the Phase 2 and v4
@@ -546,6 +551,8 @@ The short list:
 
 | Path | Contents | Currency |
 |---|---|---|
+| [`docs/findings-v8.md`](docs/findings-v8.md) | v8: a planner from each tier ahead of a Haiku 5.5 executor on three vague tickets | **current** |
+| [`docs/v8-proposal.md`](docs/v8-proposal.md) | v8 pre-registration, build notes and pilot | **current** (run 2026-12-23/24) |
 | [`docs/findings-v7.md`](docs/findings-v7.md) | v7: Sonnet 5.6, Opus 5.6 and Fable 5.2 as drop-ins for 5.5 on the separating cells; the v5 red-flag correction | **current** |
 | [`docs/v7-proposal.md`](docs/v7-proposal.md) | v7 pre-registration: cells, predictions and the rules each result changes | **current** (run 2026-12-22/23) |
 | [`docs/findings-v6.md`](docs/findings-v6.md) | v6: reviewers from other model families, local arm — three local models alone, in union with Sonnet 5.5, and the complement tables; Kimi arm deferred | **current** |
@@ -564,7 +571,7 @@ The short list:
 | [`docs/running-the-experiment.md`](docs/running-the-experiment.md) | Step-by-step replication guide | current |
 | [`docs/applying-findings.md`](docs/applying-findings.md) | Practical-use guide (tier strategy, prompt investment) | Phase 2 era; dispatch defaults superseded by the v4 section above |
 | [`docs/archive/conclusions-phase1.md`](docs/archive/conclusions-phase1.md), [`docs/archive/tier-picker-phase1.md`](docs/archive/tier-picker-phase1.md) | Phase 2 era analysis + cheat sheet | archived 2026-10-30 (superseded by v4) |
-| [`docs/presentation/`](docs/presentation/) | Forwardable summaries (sv/en/research) | **current (through v7)** |
+| [`docs/presentation/`](docs/presentation/) | Forwardable summaries (sv/en/research) | **current (through v8)** |
 | [`DECISIONS.md`](DECISIONS.md) | Locked-in design decisions | current |
 
 ## Repo layout

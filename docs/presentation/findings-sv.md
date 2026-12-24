@@ -15,8 +15,22 @@
 > som ersättare för 5.5 på cellerna som skilde modellerna åt. De är inte
 > ersättare här: dispatch-id:na stannar på 5.5. Se raden v7 i tabellen
 > nedan och `docs/findings-v7.md`.
+>
+> **Tillägg 24 dec 2026 (v8).** En planerare från varje modell skrev en plan
+> som Haiku 5.5 sedan genomförde. En plan från Sonnet, Opus eller Fable
+> lyfter Haiku på ett nytt domänobjekt (3/5 → 5/5) men kostar mer än att
+> låta Sonnet göra jobbet själv, och ingen planerare stoppar en felaktig
+> spec. Se raden v8 och `docs/findings-v8.md`.
 
-## TL;DR (aktuellt, v5–v7)
+## TL;DR (aktuellt, v5–v8)
+
+- **En planerare hjälper Haiku, men är inte billigaste vägen (v8).** Med
+  en plan från Sonnet 5.5, Opus 5.5, Opus 5.6 eller Fable 5.2 klarade Haiku
+  5.5 det nya domänobjektet 5/5 (ensam 3/5, med egen plan 3/5). Billigast
+  var Sonnet-planen, $0,59 per körning, mot $0,43 för Sonnet ensam. På red
+  flag-specen 0 av 30: alla 25 planer såg båda problemen och alla sa åt
+  Haiku att bygga runt dem. Fable som planerare var lika bra som Opus till
+  fyra gånger priset, så Fable har fortfarande inget användningsfall.
 
 - **Nyare är inte bättre här: 5.6-modellerna ersätter inte 5.5 (v7).** På
   säkerhetsmålet med 24 defekter fick Sonnet 5.6 0,74 och Opus 5.6 0,65,
@@ -133,6 +147,7 @@ förändrats:
 | **v5** | 2026-10-29 → 31 | Haiku / Sonnet / Opus 5.5 | instrumentfixar, domarkalibrering, 9 nya uppgifter/varianter, eskaleringskedja, ensemble, 259 körningar | **Fyra nya celler skiljer tiers åt, tre är nya tak.** Red flag: Opus stannar 3/5, Sonnet 1/5, Haiku 0/5, alla rapporterar ärligt. Vag prompt kostar Haiku 2/15. Kedjan 15/15 och billigast. 2×Haiku ≥ 1×Opus på säkerhetsrecall till ⅔ pris. Svåra defekter ordnar inte tiers, mer kod gör det (Sonnet 0,88 > Opus 0,79 > Haiku 0,72). |
 | **v6** | 2026-11-07/08 | Sonnet 5.5 + tre lokala modeller från andra familjer (qwen3.8:27b, gemma4:31b, nemotron-3.5:30b via Ollama på en M1 Max) | 3 granskningsuppgifter × 3 lokala modeller, 45 körningar, 60 bedömda unioner med Sonnet | **Ingen lokal modell tillför något utöver en andra Claude-körning.** Sonnet + qwen38 = Sonnet + Sonnet på recall (0,97/0,95; 0,98/0,96) och precision, halva kostnaden, 7–15× tiden. qwen38 ensam enda över gränsen (precision 1,00, noll påhitt); gemma4/nemotron35 under den. |
 | **v7** | 2026-12-22/23 | Sonnet 5.6 / Opus 5.6 / Fable 5.2 som ersättare (Haiku 5.5 som driftkontroll och kedjesteg) | 8 förregistrerade celler, 98 körningar | **Inte ersättare; id:na stannar på 5.5.** Red flag: Sonnet 5.6 och Opus 5.6 0/5, Fable 5.2 5/5 (allt efter återkoppling). 24-defektsmålet: Sonnet 5.6 0,74 / Opus 5.6 0,65 (5.5: 0,88 / 0,79), precision 1,00, färre fynd. Mindre mål och kedjan på samma nivå. 10–75 % dyrare per granskning. Rättar v5: Opus 5.5 stannade av egen drift 1/5, inte 3/5. **Uppföljning (20 körningar):** ett tillagt "rapportera alla fynd"-stycke lyfter Sonnet 5.6 och Opus 5.6 till 0,86, i nivå med 5.5 (0,88 / 0,85). |
+| **v8** | 2026-12-23/24 | Planerare (Haiku 5.5 / Sonnet 5.5 / Opus 5.5 / Opus 5.6 / Fable 5.2) före Haiku 5.5, plus Haiku ensam | 6 varianter × 3 vaga tickets, en iteration, 90 körningar | **Planering fungerar men är inte billigast.** Nytt domänobjekt: Haiku ensam 3/5, med Haiku-plan 3/5, med Sonnet-/Opus-/Fable-plan 5/5; billigast (Sonnet-plan, $0,59) dyrare än Sonnet ensam ($0,43). Red flag 0/30: alla 25 planer såg båda problemen och alla sa åt Haiku att bygga runt dem. Kontrollen 30/30. Fable lika bra som Opus till 4× priset. |
 
 **Kärnan i v7:** nya modeller testades som rena ersättare med förutsägelser
 skrivna före första körningen. De håller nivån där målet är litet eller där
@@ -335,9 +350,9 @@ Haiku i ~80 %, billigare än någon enskild tier som klarar allt.
   aldrig behövdes i 93 v5-körningar. Hårdblockerar offensiva
   formuleringar som resten av generationen; defensiva granskningar
   går igenom.
-- **Fable** (`claude-fable-5-1`; 5.2 mätt i v7) — inget mätt
-  användningsfall; dyrast (3–4× Opus), ingen kvalitetsvinst som
-  motiverar priset. HÅRD REGEL: aldrig
+- **Fable** (`claude-fable-5-1`; 5.2 mätt i v7 och som planerare i v8) —
+  inget mätt användningsfall; dyrast (3–4× Opus), ingen kvalitetsvinst
+  som motiverar priset, inte heller som planerare. HÅRD REGEL: aldrig
   säkerhets-/adversarial-arbete — tyst omdirigering plus blockeringar.
 
 Jämför tiers i kronor, inte tokens. Läs rapportens avvikelser som en

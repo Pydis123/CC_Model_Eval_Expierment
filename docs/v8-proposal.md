@@ -2,7 +2,7 @@
 
 **Status:** pre-registered 2026-12-23 (`7e28e98`); built the same day, before
 any run (§8). The predictions in §4 and the rules in §5 are unchanged since
-`7e28e98`.
+`7e28e98`. **Run 2026-12-23/24 (90 runs); results in `docs/findings-v8.md`.**
 
 No task prompt, ground truth or probe framing was opened for this document.
 Every baseline number is computed from stored result rows.

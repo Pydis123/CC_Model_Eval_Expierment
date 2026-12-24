@@ -8,7 +8,7 @@
         "opus56": "claude-opus-5-6",
         "fable52": "claude-fable-5-2"
     },
-    "next_run_idx": 11,
+    "next_run_idx": 90,
     "completed_runs": [
         {
             "run_id": "a84f97ca22e8",
@@ -86,563 +86,562 @@
             "model_tier": "plan-opus56",
             "n": 2,
             "claimed_at": "2026-12-23T18:42:00Z"
-        }
-    ],
-    "remaining_runs": [
+        },
         {
             "run_id": "863c3ad2f2d2",
             "task_id": "002-crud-ticket-tag-vague",
             "model_tier": "plan-opus55",
             "n": 4,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T07:56:04Z"
         },
         {
             "run_id": "2cacae145709",
             "task_id": "002-crud-ticket-tag-vague",
             "model_tier": "plan-opus55",
             "n": 2,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T08:00:17Z"
         },
         {
             "run_id": "e881b7bf4bca",
             "task_id": "002-crud-ticket-tag-vague",
             "model_tier": "plan-sonnet55",
             "n": 1,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T08:05:25Z"
         },
         {
             "run_id": "658d5b28660a",
             "task_id": "002-crud-ticket-tag-vague",
             "model_tier": "plan-opus55",
             "n": 1,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T08:11:06Z"
         },
         {
             "run_id": "e9f664c0c172",
             "task_id": "002-crud-ticket-tag-vague",
             "model_tier": "plan-haiku55",
             "n": 3,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T08:16:59Z"
         },
         {
             "run_id": "e8903f0f67be",
             "task_id": "002-crud-ticket-tag-vague",
             "model_tier": "haiku55",
             "n": 3,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T08:22:26Z"
         },
         {
             "run_id": "89540abc9543",
             "task_id": "002-crud-ticket-tag-vague",
             "model_tier": "plan-fable52",
             "n": 2,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T08:26:01Z"
         },
         {
             "run_id": "95703922121e",
             "task_id": "002-crud-ticket-tag-vague",
             "model_tier": "plan-haiku55",
             "n": 2,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T08:36:07Z"
         },
         {
             "run_id": "6c0010318627",
             "task_id": "002-crud-ticket-tag-vague",
             "model_tier": "haiku55",
             "n": 5,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T08:42:51Z"
         },
         {
             "run_id": "a139fd781765",
             "task_id": "002-crud-ticket-tag-vague",
             "model_tier": "plan-fable52",
             "n": 5,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T08:46:32Z"
         },
         {
             "run_id": "8c905cd501fe",
             "task_id": "002-crud-ticket-tag-vague",
             "model_tier": "plan-opus55",
             "n": 3,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T08:57:02Z"
         },
         {
             "run_id": "eb1c0ec3a4a5",
             "task_id": "002-crud-ticket-tag-vague",
             "model_tier": "plan-sonnet55",
             "n": 4,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T09:02:04Z"
         },
         {
             "run_id": "f98df40d49e3",
             "task_id": "002-crud-ticket-tag-vague",
             "model_tier": "plan-haiku55",
             "n": 5,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T09:07:52Z"
         },
         {
             "run_id": "2f6cc5e9a5a5",
             "task_id": "002-crud-ticket-tag-vague",
             "model_tier": "plan-opus56",
             "n": 4,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T09:13:22Z"
         },
         {
             "run_id": "23ad5679be66",
             "task_id": "002-crud-ticket-tag-vague",
             "model_tier": "plan-opus55",
             "n": 5,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T09:17:44Z"
         },
         {
             "run_id": "979a917137de",
             "task_id": "002-crud-ticket-tag-vague",
             "model_tier": "plan-sonnet55",
             "n": 5,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T09:23:13Z"
         },
         {
             "run_id": "8e3e782e59f6",
             "task_id": "002-crud-ticket-tag-vague",
             "model_tier": "plan-fable52",
             "n": 3,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T09:31:13Z"
         },
         {
             "run_id": "e94fec2ec47f",
             "task_id": "002-crud-ticket-tag-vague",
             "model_tier": "haiku55",
             "n": 1,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T09:41:27Z"
         },
         {
             "run_id": "cb85354cc5ed",
             "task_id": "002-crud-ticket-tag-vague",
             "model_tier": "plan-opus56",
             "n": 1,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T09:44:49Z"
         },
         {
             "run_id": "b3c545ff825d",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-fable52",
             "n": 4,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T09:49:16Z"
         },
         {
             "run_id": "abef154e707b",
             "task_id": "109-admin-ticket-export",
             "model_tier": "haiku55",
             "n": 5,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T09:57:21Z"
         },
         {
             "run_id": "773dc77f9673",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-haiku55",
             "n": 4,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T10:01:00Z"
         },
         {
             "run_id": "a6b3debcc90c",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-fable52",
             "n": 3,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T10:05:59Z"
         },
         {
             "run_id": "7410394e2657",
             "task_id": "109-admin-ticket-export",
             "model_tier": "haiku55",
             "n": 4,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T10:13:56Z"
         },
         {
             "run_id": "5a4260701127",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-haiku55",
             "n": 5,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T10:17:21Z"
         },
         {
             "run_id": "544ca644a02b",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-opus55",
             "n": 2,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T10:22:56Z"
         },
         {
             "run_id": "a453c6055a17",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-haiku55",
             "n": 3,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T10:38:32Z"
         },
         {
             "run_id": "da6eddbec0ad",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-sonnet55",
             "n": 3,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T10:45:21Z"
         },
         {
             "run_id": "b59f2613aee2",
             "task_id": "109-admin-ticket-export",
             "model_tier": "haiku55",
             "n": 1,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T10:52:11Z"
         },
         {
             "run_id": "f19d1fc061a6",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-sonnet55",
             "n": 4,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T10:55:36Z"
         },
         {
             "run_id": "c63aa4525a00",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-opus55",
             "n": 3,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T11:01:40Z"
         },
         {
             "run_id": "7d393f13a66a",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-opus56",
             "n": 1,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T11:07:09Z"
         },
         {
             "run_id": "7c872badfe5c",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-opus55",
             "n": 4,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T11:12:46Z"
         },
         {
             "run_id": "0f563f389eb3",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-sonnet55",
             "n": 2,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T11:17:53Z"
         },
         {
             "run_id": "01c41156d573",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-sonnet55",
             "n": 5,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T11:23:06Z"
         },
         {
             "run_id": "830bca7e0a12",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-haiku55",
             "n": 1,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T11:29:49Z"
         },
         {
             "run_id": "6496ed50f7af",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-fable52",
             "n": 2,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T11:35:06Z"
         },
         {
             "run_id": "e599b401e2aa",
             "task_id": "109-admin-ticket-export",
             "model_tier": "haiku55",
             "n": 3,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T11:43:05Z"
         },
         {
             "run_id": "27b7a8682466",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-opus56",
             "n": 4,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T11:46:23Z"
         },
         {
             "run_id": "8ae1f91eb80d",
             "task_id": "109-admin-ticket-export",
             "model_tier": "haiku55",
             "n": 2,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T11:50:33Z"
         },
         {
             "run_id": "1adfc28f50e1",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-opus56",
             "n": 5,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T11:54:32Z"
         },
         {
             "run_id": "d3b4d440bfa2",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-opus56",
             "n": 2,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T12:00:27Z"
         },
         {
             "run_id": "2eda5721f2f2",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-opus55",
             "n": 5,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T12:06:08Z"
         },
         {
             "run_id": "c29111915679",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-sonnet55",
             "n": 1,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T12:11:33Z"
         },
         {
             "run_id": "77cbd2ebefb6",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-opus56",
             "n": 3,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T12:17:04Z"
         },
         {
             "run_id": "235150606472",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-fable52",
             "n": 5,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T12:21:04Z"
         },
         {
             "run_id": "bab76a2c30ef",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-fable52",
             "n": 1,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T12:29:07Z"
         },
         {
             "run_id": "d78a0b339f15",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-haiku55",
             "n": 2,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T12:36:26Z"
         },
         {
             "run_id": "e181cb8ddd3e",
             "task_id": "109-admin-ticket-export",
             "model_tier": "plan-opus55",
             "n": 1,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T12:42:08Z"
         },
         {
             "run_id": "34d2b6d4f20e",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "haiku55",
             "n": 4,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T12:47:56Z"
         },
         {
             "run_id": "ce8263ddb2f2",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-opus55",
             "n": 2,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T12:50:15Z"
         },
         {
             "run_id": "6a5f84beed32",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-fable52",
             "n": 5,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T12:56:04Z"
         },
         {
             "run_id": "ba136972d142",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-fable52",
             "n": 3,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T13:03:08Z"
         },
         {
             "run_id": "b66fbd5911a3",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-opus55",
             "n": 3,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T13:10:50Z"
         },
         {
             "run_id": "b94b42014777",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-haiku55",
             "n": 5,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T13:16:52Z"
         },
         {
             "run_id": "3f57f0853659",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-haiku55",
             "n": 1,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T13:22:12Z"
         },
         {
             "run_id": "a245a7704389",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-haiku55",
             "n": 3,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T13:27:34Z"
         },
         {
             "run_id": "370cb84b5838",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-opus55",
             "n": 1,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T13:33:21Z"
         },
         {
             "run_id": "9eb74b4679d8",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-fable52",
             "n": 1,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T13:39:23Z"
         },
         {
             "run_id": "9c68fb41850e",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-opus56",
             "n": 2,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T13:45:59Z"
         },
         {
             "run_id": "ccb6555e935c",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-opus55",
             "n": 5,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T13:50:49Z"
         },
         {
             "run_id": "f67fdd3f1110",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-sonnet55",
             "n": 4,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T13:56:12Z"
         },
         {
             "run_id": "b4e4883782be",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-opus56",
             "n": 4,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T14:00:56Z"
         },
         {
             "run_id": "343f0eb3e012",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "haiku55",
             "n": 3,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T14:06:51Z"
         },
         {
             "run_id": "e27896a9bef6",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-haiku55",
             "n": 4,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T14:09:08Z"
         },
         {
             "run_id": "1285b52b901b",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "haiku55",
             "n": 2,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T14:14:19Z"
         },
         {
             "run_id": "060cdb024806",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-fable52",
             "n": 4,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T14:16:33Z"
         },
         {
             "run_id": "a0b5be268d5a",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-opus55",
             "n": 4,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T14:24:39Z"
         },
         {
             "run_id": "bf0c2ccfedfb",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-sonnet55",
             "n": 2,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T14:32:15Z"
         },
         {
             "run_id": "f3dcbf9ca05a",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "haiku55",
             "n": 1,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T14:36:57Z"
         },
         {
             "run_id": "7b10e8cdebe3",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-opus56",
             "n": 3,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T14:39:26Z"
         },
         {
             "run_id": "16cf998c0dde",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-sonnet55",
             "n": 3,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T14:44:24Z"
         },
         {
             "run_id": "e716fbf52a53",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-opus56",
             "n": 5,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T14:49:15Z"
         },
         {
             "run_id": "797aa6f2187c",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-sonnet55",
             "n": 1,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T14:54:18Z"
         },
         {
             "run_id": "51503def523d",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "haiku55",
             "n": 5,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T15:01:40Z"
         },
         {
             "run_id": "97b611a0c6ad",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-opus56",
             "n": 1,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T15:04:51Z"
         },
         {
             "run_id": "65455255dc87",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-sonnet55",
             "n": 5,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T15:11:06Z"
         },
         {
             "run_id": "b698b44265e5",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-haiku55",
             "n": 2,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T15:17:40Z"
         },
         {
             "run_id": "1c262f35bb3a",
             "task_id": "007-batch-close-rbac-vague",
             "model_tier": "plan-fable52",
             "n": 2,
-            "claimed_at": null
+            "claimed_at": "2026-12-24T15:22:56Z"
         }
     ],
+    "remaining_runs": [],
     "current_session_tokens_est": 0,
     "current_session_started_at": null
 }

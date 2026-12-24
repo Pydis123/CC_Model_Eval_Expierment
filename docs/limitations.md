@@ -940,3 +940,18 @@ the rows should know:
 - **Fix:** run-all now reads the pins from state (config pins only as a
   fallback) and never records against an empty pin. The 11 rows stand;
   the campaign resumes from run 12 under the same config.
+
+## 2026-12-24 — v8-planner ran (90 runs); what the rows carry
+
+- **Interrupted once:** the false swap halt above stopped the queue at run
+  11 on 2026-12-23 19:48; the operator resumed it 2026-12-24 08:56 with the
+  fix (`f5f88be`). Runs 1–11 and 12–90 ran under the same config, CLI
+  2.1.357 and pins; the gap is wall-clock only.
+- **The planner instruction offers no stop.** `tasks/append-planner.md`
+  asks for mismatches "and what to do instead"; every 109 plan chose a
+  workaround. The 109 result is "planners with this instruction", not
+  "planners".
+- **One executor, one iteration, no feedback.** Fable's v7 red-flag 5/5 came
+  on iteration 2 after checker feedback; v8 gives none, by design (§3).
+- **The cost comparison to single tiers uses v5 rows** (Sonnet 5.5 alone
+  $0.43, Opus 5.5 $0.82 on 002), run on CLI 2.1.31x two months earlier.

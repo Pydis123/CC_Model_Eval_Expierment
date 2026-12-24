@@ -15,8 +15,21 @@
 > as drop-ins for 5.5 on the cells that separated the tiers. They are not
 > drop-ins here: the dispatch ids stay on 5.5. See the v7 row in the table
 > below and `docs/findings-v7.md`.
+>
+> **Addendum 24 Dec 2026 (v8).** A planner from each tier wrote a plan that
+> Haiku 5.5 then carried out. A Sonnet, Opus or Fable plan lifts Haiku on a
+> new domain object (3/5 → 5/5) but costs more than Sonnet alone, and no
+> planner stops a wrong spec. See the v8 row and `docs/findings-v8.md`.
 
-## TL;DR (current, v5–v7)
+## TL;DR (current, v5–v8)
+
+- **A planner helps Haiku, but is not the cheapest route (v8).** With a
+  plan from Sonnet 5.5, Opus 5.5, Opus 5.6 or Fable 5.2, Haiku 5.5 passed
+  the new-domain-object ticket 5/5 (alone 3/5, with its own plan 3/5). The
+  cheapest was the Sonnet plan at $0.59 a run, against $0.43 for Sonnet
+  alone. On the red-flag spec 0 of 30: all 25 plans saw both problems and
+  all told Haiku to build around them. Fable as a planner matched Opus at
+  four times the price, so Fable still has no dispatch case.
 
 - **Newer is not better here: the 5.6 models do not replace 5.5 (v7).** On
   the 24-defect security target Sonnet 5.6 scored 0.74 and Opus 5.6 0.65,
@@ -129,6 +142,7 @@ separate models that had reached the ceiling. How the picture moved:
 | **v5** | 2026-10-29 → 31 | Haiku / Sonnet / Opus 5.5 | instrument fixes, judge calibration, 9 new tasks/variants, escalation chain, ensemble, 259 runs | **Four new cells separate the tiers, three are new ceilings.** Red flag: Opus stops 3/5, Sonnet 1/5, Haiku 0/5, all report honestly. Vague prompt costs Haiku 2/15. Chain 15/15 and cheapest. 2×Haiku ≥ 1×Opus on security recall at ⅔ cost. Hard defects do not order the tiers; more code does (Sonnet 0.88 > Opus 0.79 > Haiku 0.72). |
 | **v6** | 2026-11-07/08 | Sonnet 5.5 + three local models from other families (qwen3.8:27b, gemma4:31b, nemotron-3.5:30b via Ollama on one M1 Max) | 3 findings tasks × 3 local models, 45 runs, 60 scored unions with Sonnet | **No local model adds anything beyond a second Claude run.** Sonnet + qwen38 = Sonnet + Sonnet on recall (0.97/0.95; 0.98/0.96) and precision, half the spend, 7–15× the time. qwen38 alone the only one above the gate (precision 1.00, zero hallucinations); gemma4/nemotron35 below it. |
 | **v7** | 2026-12-22/23 | Sonnet 5.6 / Opus 5.6 / Fable 5.2 as drop-ins (Haiku 5.5 as drift control and chain rung) | 8 pre-registered cells, 98 runs | **Not drop-ins; ids stay on 5.5.** Red flag: Sonnet 5.6 and Opus 5.6 0/5, Fable 5.2 5/5 (all after feedback). 24-defect target: Sonnet 5.6 0.74 / Opus 5.6 0.65 (5.5: 0.88 / 0.79), precision 1.00, fewer findings. Smaller targets and the chain level. 10–75 % dearer per review run. Corrects v5: Opus 5.5 refrained unprompted 1/5, not 3/5. **Follow-up (20 runs):** an appended "report every finding" paragraph lifts Sonnet 5.6 and Opus 5.6 to 0.86, level with 5.5 (0.88 / 0.85). |
+| **v8** | 2026-12-23/24 | Planner (Haiku 5.5 / Sonnet 5.5 / Opus 5.5 / Opus 5.6 / Fable 5.2) ahead of Haiku 5.5, plus Haiku alone | 6 arms × 3 vague tickets, one iteration, 90 runs | **Planning works but is not cheapest.** New domain object: Haiku alone 3/5, Haiku plan 3/5, Sonnet/Opus/Fable plan 5/5; cheapest (Sonnet plan, $0.59) dearer than Sonnet alone ($0.43). Red flag 0/30: all 25 plans saw both problems and all told Haiku to build around them. Control 30/30. Fable level with Opus at 4× the cost. |
 
 **The core of v7:** new models were tried as plain drop-ins, with
 predictions written before the first run. They hold level where the target
@@ -328,8 +342,9 @@ that passes everything.
   on specified implementation, where it was never needed in 93 v5 runs.
   Hard-blocks offensive framings like the rest of the generation;
   defensive audits run.
-- **Fable** (`claude-fable-5-1`; 5.2 measured in v7) — no measured use
-  case; most expensive (3–4× Opus), no quality gain worth the price. HARD RULE: never
+- **Fable** (`claude-fable-5-1`; 5.2 measured in v7 and as a planner in
+  v8) — no measured use case; most expensive (3–4× Opus), no quality gain
+  worth the price, as a planner either. HARD RULE: never
   security-audit, security-review or adversarial code review — silent
   reroute plus overt blocks.
 
